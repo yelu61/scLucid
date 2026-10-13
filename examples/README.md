@@ -4,23 +4,24 @@ This directory contains runnable scripts and project-style notebooks organized b
 **analysis layer**. The examples are meant to demonstrate how the same scLucid
 contracts can serve users with different levels of control.
 
-The layers should not become separate products. Workflow scripts, simple API
-scripts, and advanced notebooks must all preserve the same core handoff:
-
-```python
-adata.uns["sclucid"][module]["workflow_config"]
-adata.uns["sclucid"][module]["steps_executed"]
-adata.uns["sclucid"][module]["review_summary"]
-```
+The layers share analytical functions and matrix conventions. Workflow scripts
+write module-level review summaries; the canonical notebooks preserve explicit
+QC and annotation decisions and upstream stage identities. See
+[`03_notebooks/README.md`](03_notebooks/README.md) for their handoff and rerun rules.
 
 ## Recommended Path Through the Examples
 
+Install `scLucid[analysis,de]` for the canonical notebook defaults (or
+`pip install -e ".[analysis,de]"` from the working checkout). Optional integration,
+CNV and other backends have separate extras; see the
+[installation guide](../docs/user/installation.md).
+
 | User need | Start here | Why |
 |---|---|---|
-| Recommended first screen | `02_simple_api/qc_preprocess_review.py` | Uses the four-action read-only review → explicit apply contract. |
+| Recommended first screen | `02_key_api/qc_preprocess_review.py` | Uses the four-action read-only review → explicit apply contract. |
 | Compatibility pipeline | `01_workflow/basic_pipeline.py` | Preserves the previous QC → preprocessing → analysis entrypoint during migration. |
-| Fully auditable project notebook | `03_advanced_notebooks/Step1A-QC_Audit.ipynb` then `Step1B-Preprocessing_Audit.ipynb` | Shows manual audit checkpoints while still writing scLucid review contracts. |
-| Evidence-first annotation | `03_advanced_notebooks/Step2-Annotation_and_Malignancy.ipynb` | Delegates the analysis acceptance path to `scripts/run_analysis_acceptance.py`. |
+| Cell-by-cell project analysis | `03_notebooks/Step1-Data_preprosessing.ipynb` then Step2–4 | Inspect parameters and diagnostics, select results and resume from stage outputs. |
+| Annotation review | `03_notebooks/Step2-Celltype_annotation.ipynb` | Inspect markers and annotation choices, with optional malignancy evidence. |
 
 ## 00_data_io/ — Input Preparation
 
@@ -47,7 +48,7 @@ Workflow examples use the maintained light-dependency QC/preprocess path. R
 bridges, ScDblFinder wrappers, CellBender/SoupX/DecontX, and project-level
 ambient RNA correction are not part of these defaults.
 
-## 02_simple_api/ — Composable, Reviewable Steps
+## 02_key_api/ — Composable, Reviewable Steps
 
 For **analysts who need control**. Inspect, tweak, or replace individual stages.
 
@@ -61,6 +62,8 @@ For **analysts who need control**. Inspect, tweak, or replace individual stages.
 | `annotation_workflow.py` | Curated annotation recipe for marker/enrichment evidence, manual mapping, module scoring, and composition plots. |
 | `annotation_report.py` | Reviewer-facing annotation report export. |
 | `qc_evaluation.py` | QC decision evaluation and benchmark-style reporting. |
+| `q1_composition_state.py` | Explicit project specification → fixed population features → separate abundance/state effects, unit sensitivity, figures and source records. Supports sequential `# %%` execution. |
+| `sample_research_tasks.py` | Synthetic demonstration of Q1, paired changes and Q2; its fixture-specific assertions are not a real-project template. |
 
 **When to use**: You want to understand what each step does and adjust parameters.
 **Primary policy APIs**: `scl.recommend_qc_policy()`, `scl.apply_qc_policy()`, `scl.recommend_preprocess_policy()`, `scl.apply_preprocess_policy()`.
@@ -69,39 +72,35 @@ The low-level teaching scripts additionally show maintained composable calls
 such as `calculate_qc_metric()`, `filter_cells()`, `normalize_data()`, and
 `find_hvgs()`, but they do not define product defaults.
 
-Manual simple-API scripts must not stop at producing modified AnnData. If a
-manual path is promoted to a project template, it should finalize the same review
-contract as the workflow layer. Until package-level finalizers exist, use the
-advanced notebooks as the reference for how to normalize and export manual
-review summaries.
+Manual scripts should preserve the applied parameters and input/output
+provenance. `finalize_manual_review_summary()` is available for scripts that
+need a workflow-compatible module review; it is not a substitute for checking
+that a notebook's saved upstream stage is still current.
 
 Optional enhancements such as scran, Harmony, scVI/scANVI, BBKNN, SOLO, or
 DoubletDetection should be enabled only when their dependencies and biological
 rationale are explicit.
 
-## 03_advanced_notebooks/ — Full Transparency
+## 03_notebooks/ — Full Transparency
 
 For **real exploratory projects** where every decision must be auditable.
 
-Use the split advanced sequence when presenting a real project-style analysis:
+Use the single canonical stepwise sequence:
 
 | Notebook | What it shows |
 |---|---|
-| `Step1A-QC_Audit.ipynb` | QC benchmark path, threshold evidence, module maturity, and `Step1-sce_cleaned.h5ad`. |
-| `Step1B-Preprocessing_Audit.ipynb` | QC handoff, layer audit, preprocessing parameter/layer evidence, and `Step2-sce_preprocessed.h5ad`. |
-| `Step2-Annotation_and_Malignancy.ipynb` | Evidence-first analysis acceptance via `scripts/run_analysis_acceptance.py`: clustering review, annotation evidence, consensus labels, post-hoc QC cluster review, optional malignancy interpretation, and `Step3-sce_annotated.h5ad`. |
-| `Step3-Standard_Downstream.ipynb` | Sample-level composition/proportion, pseudobulk differential expression, covariate-aware downstream inference, and enrichment. |
-| `Step4-Signature_and_Target_Analysis.ipynb` | Project-specific signatures, focused cell states, and target-oriented exports. |
+| `Step1-Data_preprosessing.ipynb` | Input, QC review, full-gene counts and preprocessing; `Step1-sce_cleaned.h5ad` and `Step1-sce_preprocessed.h5ad`. |
+| `Step2-Celltype_annotation.ipynb` | Clustering, marker evidence, annotation review and optional malignancy; `Step2-sce_annotated.h5ad`. |
+| `Step3-Composition_Pseudobulk_DE.ipynb` | Sample-level composition, pseudobulk comparisons and optional enrichment. |
+| `Step4-Optional_Advanced_Analyses.ipynb` | Selected program scores, candidate genes and supporting analyses. |
 
-The legacy unsplit notebooks are retained as references, not as the
-product-facing path:
-
-- `Step1-QC_and_Preprocessing.ipynb`
-- `Step2-Celltype_annotation.ipynb`
+The former split audit series is archived under
+`.archive/notebook_consolidation_20260921/`; it is not a second maintained path.
 
 QC and preprocessing are `REVIEW` layers, not scientifically locked `CORE`
-modules. Analysis/Tumor feature development is frozen until their acceptance
-gates pass. Doublet-heavy,
+modules. Bounded Q1/Q2 prototypes and necessary repairs may proceed under the
+[roadmap](../docs/roadmap/index.md), without passing or changing the full
+scientific release gates. Doublet-heavy,
 high-mitochondrial, stress-high, and low tumor-purity signals should first be
 surfaced as review evidence, then acted on after project-specific manual
 confirmation.
@@ -145,7 +144,7 @@ Examples should stay:
 - clear about whether they are canonical, teaching references, or legacy references
 
 Examples should not become the only place where package policy is defined. If a
-recommended workflow changes, update `docs/source/usage_layers.rst` first, then
+recommended workflow changes, update `docs/user/usage_layers.md`, then
 keep examples consistent with it.
 
 ## Maintenance Checklist

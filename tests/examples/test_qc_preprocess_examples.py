@@ -11,8 +11,8 @@ from anndata import AnnData, read_h5ad
 import scLucid as scl
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SIMPLE_EXAMPLES = REPO_ROOT / "examples" / "02_simple_api"
-ADVANCED_EXAMPLES = REPO_ROOT / "examples" / "03_advanced_notebooks"
+SIMPLE_EXAMPLES = REPO_ROOT / "examples" / "02_key_api"
+ADVANCED_EXAMPLES = REPO_ROOT / "examples" / "03_notebooks"
 USER_DOCS = REPO_ROOT / "docs" / "user"
 
 
@@ -112,7 +112,7 @@ def test_simple_api_examples_are_syntax_valid():
 
 def test_preprocess_examples_preserve_four_space_semantics():
     manual_source = (SIMPLE_EXAMPLES / "preprocess_step_by_step.py").read_text()
-    notebook_source = _notebook_source("Step1B-Preprocessing_Audit.ipynb")
+    notebook_source = _notebook_source("Step1-Data_preprosessing.ipynb")
 
     for source in (manual_source, notebook_source):
         assert "normalized_full" in source

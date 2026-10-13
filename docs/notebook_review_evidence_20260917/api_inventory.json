@@ -1,0 +1,113 @@
+{
+  "execution_status": "NOT_RUN",
+  "notebooks": [
+    {
+      "path": "/Users/luye/Scripts/scLucid/Step1-Data_preprosessing.ipynb",
+      "cells": 27,
+      "code_cells": 17,
+      "api_calls": [
+        "scl.pp.HVGConfig",
+        "scl.pp.IntegrationConfig",
+        "scl.pp.NormalizationConfig",
+        "scl.pp.ScalingConfig",
+        "scl.pp.batch_correction",
+        "scl.pp.find_hvgs",
+        "scl.pp.normalize_data",
+        "scl.pp.scale_data",
+        "scl.pp.select_hvg_sets",
+        "scl.qc.DoubletConfig",
+        "scl.qc.FilterConfig",
+        "scl.qc.MarkingConfig",
+        "scl.qc.MetricsReportingConfig",
+        "scl.qc.QCThresholds",
+        "scl.qc.calculate_qc_metric",
+        "scl.qc.diagnose_ambient_rna",
+        "scl.qc.filter_cells",
+        "scl.qc.predict_doublets",
+        "scl.qc.recommend_qc_thresholds",
+        "scl.set_figure_params",
+        "scl.setup_logging",
+        "scl.utils.assert_raw_counts",
+        "scl.utils.read_10x",
+        "scl.utils.validate_sample_metadata",
+        "scl.utils.write_h5ad_safe"
+      ],
+      "definitions": [],
+      "external_project_imports": [],
+      "errors": []
+    },
+    {
+      "path": "/Users/luye/Scripts/scLucid/Step2-Celltype_annotation.ipynb",
+      "cells": 31,
+      "code_cells": 20,
+      "api_calls": [
+        "scl.al.ClusteringConfig",
+        "scl.al.DifferentialConfig",
+        "scl.al.apply_annotation_mapping",
+        "scl.al.cluster_cells",
+        "scl.al.find_markers",
+        "scl.al.run_celltypist",
+        "scl.al.run_module_scoring_workflow",
+        "scl.pp.HVGConfig",
+        "scl.pp.ScalingConfig",
+        "scl.pp.find_hvgs",
+        "scl.pp.scale_data",
+        "scl.pp.select_hvg_sets",
+        "scl.set_figure_params",
+        "scl.setup_logging",
+        "scl.tumor.apply_malignancy_review",
+        "scl.tumor.run_cnv_analysis",
+        "scl.utils.assert_raw_counts",
+        "scl.utils.subset_adata",
+        "scl.utils.validate_sample_metadata",
+        "scl.utils.write_h5ad_safe"
+      ],
+      "definitions": [],
+      "external_project_imports": [],
+      "errors": []
+    },
+    {
+      "path": "/Users/luye/Scripts/scLucid/Step3-Composition_Pseudobulk_DE.ipynb",
+      "cells": 17,
+      "code_cells": 10,
+      "api_calls": [
+        "scl.al.EnrichmentConfig",
+        "scl.al.ProportionConfig",
+        "scl.al.PseudobulkDEConfig",
+        "scl.al.celltype_proportion_analysis",
+        "scl.al.compute_celltype_proportion",
+        "scl.al.run_enrichment",
+        "scl.al.run_pseudobulk_de",
+        "scl.set_figure_params",
+        "scl.setup_logging",
+        "scl.utils.assert_raw_counts",
+        "scl.utils.validate_sample_metadata",
+        "scl.utils.write_h5ad_safe"
+      ],
+      "definitions": [],
+      "external_project_imports": [],
+      "errors": []
+    },
+    {
+      "path": "/Users/luye/Scripts/scLucid/Step4-Optional_Advanced_Analyses.ipynb",
+      "cells": 14,
+      "code_cells": 8,
+      "api_calls": [
+        "scl.al.compare_sample_scores",
+        "scl.al.run_module_scoring_workflow",
+        "scl.al.summarize_sample_scores",
+        "scl.set_figure_params",
+        "scl.setup_logging",
+        "scl.utils.assert_raw_counts",
+        "scl.utils.validate_sample_metadata",
+        "scl.utils.write_h5ad_safe"
+      ],
+      "definitions": [],
+      "external_project_imports": [],
+      "errors": []
+    }
+  ],
+  "duplicate_definitions": [],
+  "api_checked": true,
+  "source": "/Users/luye/Scripts/scLucid/src/scLucid/__init__.py"
+}

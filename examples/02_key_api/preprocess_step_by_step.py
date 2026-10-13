@@ -2,7 +2,7 @@
 
 This teaching example shows how to call low-level scLucid preprocessing APIs
 while still producing a workflow-compatible review contract. For a shorter
-stage-level template, prefer ``examples/02_simple_api/qc_preprocess_review.py``.
+stage-level template, prefer ``examples/02_key_api/qc_preprocess_review.py``.
 """
 
 from __future__ import annotations
