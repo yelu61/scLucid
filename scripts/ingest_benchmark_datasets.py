@@ -119,7 +119,7 @@ DATASET_META: dict[str, dict[str, Any]] = {
         "output_name": "kang2018.pbmc.h5ad",
         "title": "Kang et al. 2018 IFN-stimulated PBMC",
         "geo": "GSE96583",
-        "pmid": "29490908",
+        "pmid": "29227470",
         "citation": (
             "Kang HM, Subramaniam M, Targ S, et al. "
             "Multiplexed droplet single-cell RNA-sequencing using natural genetic variation. "

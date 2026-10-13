@@ -2,7 +2,7 @@
 """Run the evidence-first analysis acceptance workflow.
 
 This runner is the scriptable counterpart of
-``examples/03_advanced_notebooks/Step2-Annotation_and_Malignancy.ipynb``. It
+``examples/03_notebooks/Step2-Celltype_annotation.ipynb``. It
 expects a preprocessed AnnData object and writes a compact set of artifacts that
 make clustering, annotation, and optional malignancy interpretation reviewable.
 """
@@ -34,7 +34,7 @@ from scLucid.analysis import (
 )
 from scLucid.utils import sanitize_for_hdf5
 
-DEFAULT_INPUT_PATH = Path("data/processed/Step2-sce_preprocessed.h5ad")
+DEFAULT_INPUT_PATH = Path("data/processed/Step1-sce_preprocessed.h5ad")
 DEFAULT_OUTPUT_DIR = Path("results/analysis_acceptance")
 DEFAULT_RESOLUTIONS = (0.5, 0.6, 0.8)
 

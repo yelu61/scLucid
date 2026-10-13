@@ -74,7 +74,7 @@ DATASETS: tuple[DatasetSpec, ...] = (
         figure2_panels=(),
         figure3_panels=(),
         required_obs=("sample", "patient", "condition", "dataset"),
-        benchmark_notes="Six-patient GSE111672 fixture with author annotations; useful for generalization but not independent QC truth.",
+        benchmark_notes="Local GSE111672 fixture contains two scRNA patients (PDAC-A/PDAC-B), not the six-patient study-wide multimodal inventory. Author-filtered counts and labels support execution/reference checks, not independent QC truth.",
     ),
     DatasetSpec(
         key="zilionis2019.nsclc",

@@ -10,7 +10,7 @@ def _write(path, payload):
     return path
 
 
-def test_maturity_gate_keeps_downstream_frozen_until_all_inputs_pass(tmp_path):
+def test_maturity_gate_allows_bounded_tasks_without_promoting_scientific_readiness(tmp_path):
     qc = _write(
         tmp_path / "qc.json",
         {
@@ -35,6 +35,14 @@ def test_maturity_gate_keeps_downstream_frozen_until_all_inputs_pass(tmp_path):
     assert report["gates"]["preprocess_controlled_acceptance"]["status"] == "PASS"
     assert report["gates"]["preprocess_external_release"]["status"] == "BLOCKED"
     assert report["downstream_feature_development"] == "FROZEN"
+    scope = report["development_scope"]
+    assert scope["bounded_task_prototypes"] == ["Q1", "Q2"]
+    assert "checks must pass" in scope["prototype_requirements"]
+    assert scope["necessary_reliability_fixes"] == "ALLOWED"
+    assert scope["broad_feature_expansion"] == "FROZEN"
+    assert scope["scientific_release_promoted_by_prototype"] is False
+    assert report["module_status"]["qc"] == "REVIEW"
+    assert report["module_status"]["preprocess"] == "REVIEW"
 
 
 def test_maturity_gate_requires_executed_dataset_portfolio(tmp_path):

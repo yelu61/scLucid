@@ -1,4 +1,4 @@
-# scLucid QC + Preprocess Validation
+# scLucid Validation And Research-Task Pilots
 
 This directory contains benchmark scaffolds for turning local real datasets into
 reviewable evidence. The goal is not to prove that every default is optimal.
@@ -21,10 +21,73 @@ build the no-score head readiness report with
 `validation/qc/build_full_qc_validation_report.py`. Simulation-only and
 contract-only outcomes never satisfy an external scientific endpoint.
 
-`validation_outputs/current/` is the only canonical generated evidence tree.
+`validation_outputs/current/` is the canonical generated release-gate evidence tree.
 Legacy and exploratory runners write to `validation_outputs/work/`; that tree is
 disposable and is never read as release evidence. A result enters `current/`
 only through an explicit evidence-run binding and a regenerated maturity gate.
+
+Dated research-task pilot directories can retain source-bound local execution
+evidence without release promotion. Their manifest, source hashes, output files
+and stated scope must be checked together. Do not delete them as disposable
+`work/` output or treat their existence as a scientific release pass. Missing
+indexed release artifacts are an availability gap, not permission to recreate
+PASS labels from metric snapshots. Current availability is recorded in the
+[roadmap](../docs/roadmap/index.md#current-evidence-availability).
+
+## Research-task pilots
+
+- [Q1 project example](../examples/02_key_api/q1_composition_state.py): requires
+  an explicit specification, reviewed H5AD input and real precomputed state
+  scores. The [Kang runner](analysis/run_q1_kang_pilot.py) was replayed against
+  current source in `validation_outputs/initial_preview_20261005/step4/kang_replay/`;
+  its `verification.json` and `q1_results/run.json` bind that execution. The older
+  `validation_outputs/q1_kang_20260925_final/` remains historical. This is non-tumor
+  execution/numerical-agreement evidence,
+  not isolated treatment causality or tumor performance.
+- [GSE236581 metadata preparation](analysis/prepare_q1_gse236581.py): joins
+  original metadata and GEO stage/tissue records without inventing clinical
+  eligibility. The verified output manifest is
+  `validation_outputs/gse236581_q1_preparation_20260925_verified/preparation.json`.
+  Clinical selection and the original frozen analysis design are separate in
+  `validation_outputs/gse236581_q1_design_20260925/study_design.json`.
+  Neither metadata preparation nor a matrix-header check validates expression
+  counts, QC decisions or biological effects.
+- [GSE236581 expression preparation](analysis/prepare_gse236581_expression.py)
+  streams the entire matrix, verifies coordinates/values/gzip and barcode order,
+  and computes full-feature library sums before extracting the frozen GZMA/PRF1
+  score. Its two-gene H5AD is a **score subset, not a full preprocessing input**.
+  [The application runner](analysis/run_q1_gse236581.py) executes the fixed
+  15-patient composition and separate T-lineage expression contrast with numeric
+  references, patient omissions, pseudocount and coverage sensitivity, tables
+  and figures. Completed evidence is in
+  `validation_outputs/initial_preview_20261005/step3/acceptance.json` and
+  `step3/q1_application/complete_final/verification.json` under that run root.
+  Both counts and detected-feature totals agree with author metadata for all
+  975,275 cells; this is input consistency, not independent biological truth.
+- [Real notebook foundation runner](analysis/run_preview_foundation.py) runs
+  the canonical four notebooks on local Moncada counts, pauses for explicit
+  annotation review and resumes from the saved checkpoint. Its `step2` acceptance
+  covers counts/metadata preservation, reruns and stale-result rejection.
+  Author-filtered inputs and reference-assisted annotation do not measure QC
+  or annotation accuracy; official source-matrix identity remains unverified.
+- [Lee CRC reuse](analysis/run_q1_lee_reuse.py) executes the unchanged Q1 project
+  example on 10 paired tumor/adjacent-normal patients (20 samples, 39,197 cells).
+  All 12 result rows, seven finite joint-BH tests and five non-estimable rows are
+  retained, together with all 120 patient-omission results. Evidence is under
+  `validation_outputs/initial_preview_20261005/step4/lee_reuse/`. This is workflow
+  reuse, not therapy replication or verification of author annotations; official
+  source-matrix identity remains unverified.
+- [Q1 estimator checks](analysis/check_q1_estimators.py) freeze a Gaussian null
+  simulation before execution, compare all effects/intervals/p-values with an
+  independent reference and retain degenerate/insufficient-pair states. They
+  test the specified assumptions and contracts, not tumor-data performance. The
+  fixed 1,000 simulations yielded 59 rejections at alpha 0.05 and 941 intervals
+  covering the null; exact Monte Carlo intervals and every replicate are retained
+  under `validation_outputs/initial_preview_20261005/step4/estimator_checks/`.
+
+These paths are relative to the repository root. Task definitions and scientific
+limits belong in the [claim map](../docs/CLAIM_EVIDENCE_MAP.md); the
+[roadmap](../docs/roadmap/index.md) owns the remaining acceptance work.
 
 ## Dataset Evidence Map
 

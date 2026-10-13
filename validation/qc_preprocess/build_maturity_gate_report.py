@@ -56,7 +56,16 @@ def build_report(
             "preprocess": "CORE" if overall == "READY" else "REVIEW",
             "analysis": ("CORE" if overall == "READY" and analysis_portfolio_ready else "REVIEW"),
         },
+        # Retain this compatibility field for broad feature expansion. Bounded
+        # task work is a scheduling decision, not scientific release evidence.
         "downstream_feature_development": ("UNFROZEN" if overall == "READY" else "FROZEN"),
+        "development_scope": {
+            "bounded_task_prototypes": ["Q1", "Q2"],
+            "prototype_requirements": "Task-specific input, design and dependency checks must pass before execution.",
+            "necessary_reliability_fixes": "ALLOWED",
+            "broad_feature_expansion": "UNFROZEN" if overall == "READY" else "FROZEN",
+            "scientific_release_promoted_by_prototype": False,
+        },
         "gates": {
             "qc_locked_scientific_acceptance": {
                 "status": "PASS" if qc_release_ready else "BLOCKED",
@@ -122,7 +131,8 @@ def build_report(
             "Execute the maintained four-action path in all three real projects and record UX evidence.",
             "Repeat preprocessing regret and Pareto review on external tumor projects.",
             "Run every required P0 portfolio endpoint; registration or downloadability is not a pass.",
-            "Unfreeze Analysis/Tumor only if every gate passes.",
+            "Proceed with bounded Q1/Q2 prototypes and necessary fixes under task-specific checks; "
+            "defer broad Analysis/Tumor expansion until every scientific gate passes.",
         ],
     }
 

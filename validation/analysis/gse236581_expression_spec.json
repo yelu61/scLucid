@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "question_id": "Q1",
+  "status": "FROZEN_BEFORE_EXPRESSION_EFFECTS",
+  "frozen_utc": "2026-10-05T09:42:50.632036+00:00",
+  "cohort_design": "validation_outputs/gse236581_q1_design_20260925/study_design.json",
+  "population": "T",
+  "population_column": "MajorCellType",
+  "score_key": "cytolytic_2gene_log1p",
+  "genes": [
+    "GZMA",
+    "PRF1"
+  ],
+  "definition_version": "scLucid-preview-20261005-v1",
+  "source": {
+    "title": "Molecular and genetic properties of tumors associated with local immune cytolytic activity",
+    "doi": "10.1016/j.cell.2014.12.033",
+    "pmid": "25594174",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4856474/",
+    "original_measurement": "Bulk-tissue CYT: geometric mean of GZMA and PRF1 in TPM with 0.01 offset."
+  },
+  "cell_score": "0.5 * (log1p(10000 * GZMA_raw_UMI / full_gene_library_UMI) + log1p(10000 * PRF1_raw_UMI / full_gene_library_UMI))",
+  "sample_score": "Arithmetic mean of cell_score over author MajorCellType=T within each selected specimen. Other lineages have no score in this analysis.",
+  "estimand": "Equal-patient mean Post-minus-Pre difference in the T-lineage sample score among complete eligible pairs.",
+  "primary_min_cells": 20,
+  "sensitivity_min_cells": 50,
+  "method": "paired_t",
+  "min_complete_pairs": 3,
+  "confidence_level": 0.95,
+  "multiplicity": "One prespecified T-lineage state contrast (one-test family); composition remains its separately frozen six-test BH family.",
+  "sensitivities": [
+    "Leave one patient out",
+    "Repeat T coverage at 50 cells; report eligible pair IDs",
+    "Report GZMA and PRF1 separately as descriptive components without additional inferential selection"
+  ],
+  "input_requirements": [
+    "Full gzip integrity and declared entry count",
+    "Finite nonnegative integer counts; valid unique coordinates",
+    "Barcodes match source metadata order; selected specimens/patients match frozen design",
+    "Both genes exist uniquely, no replacement genes",
+    "Full-feature library sums computed before selecting score genes; positive for selected cells"
+  ],
+  "claim_boundary": "Externally anchored two-gene cytolytic expression proxy adapted to single-cell UMI data; not the original bulk TPM CYT score and not a validated killing assay, intrinsic-state attribution, treatment mechanism, response predictor or independent replication. Changes can include T-subtype mixture, RNA content, capture and biopsy/surgery differences. Cohort is development/application only.",
+  "reasoning_brief": {
+    "schema_name": "ReasoningBrief",
+    "schema_version": "0.2-draft",
+    "question_id": "Q1",
+    "decision_to_inform": "Can the explicit Q1 task separate observed captured-cell composition and a fixed within-lineage expression measurement with reproducible patient-level uncertainty?",
+    "primary_question": "Among the fixed 15 CRC neoadjuvant PD-1 monotherapy pairs, how does the observed T-lineage cytolytic expression proxy differ between Pre and Post?",
+    "experimental_unit": "Patient",
+    "assumptions": [
+      "Author labels and barcode mappings are source references, not independently validated truth",
+      "Patients are independent; score differences are summarized by paired t intervals",
+      "Coverage restriction changes the estimand population; missing state is not zero"
+    ],
+    "alternative_explanations": [
+      "T-subtype proportions change within the broad T annotation",
+      "Library complexity and RNA composition change",
+      "13 of 15 pairs change sampling approach from biopsy to surgery",
+      "Elapsed time and treatment are inseparable"
+    ],
+    "falsifiers": [
+      "A direction is not stable to leave-one-patient-out or coverage threshold",
+      "Opposing component-gene changes undermine a coherent cytolytic interpretation",
+      "Insufficient paired coverage makes the contrast non-estimable"
+    ],
+    "validation_ladder": [
+      "Full input/numeric checks",
+      "Paired sensitivity and component readout",
+      "Distinct-project reuse; not treatment replication",
+      "Future independent cohort and functional measurements required for stronger claims"
+    ],
+    "claim_boundary": {
+      "supported": [
+        "Execution and descriptive paired association if input checks pass"
+      ],
+      "exploratory": [
+        "Within-T expression proxy differences"
+      ],
+      "unsupported": [
+        "Treatment causality",
+        "Cell-intrinsic reprogramming",
+        "Killing activity or response prediction"
+      ]
+    },
+    "smallest_decisive_next_step": "Verify full counts, compute the frozen proxy and report every eligible pair and effect interval."
+  }
+}
