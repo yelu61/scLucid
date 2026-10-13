@@ -11,6 +11,7 @@ Provides tools for:
 from .diversity import (
     DiversityAnalyzer,
     calculate_diversity_indices,
+    calculate_malignant_ith_scores,
     estimate_intratumoral_heterogeneity,
 )
 from .regional import (
@@ -26,6 +27,7 @@ from .temporal import (
 
 __all__ = [
     "calculate_diversity_indices",
+    "calculate_malignant_ith_scores",
     "estimate_intratumoral_heterogeneity",
     "DiversityAnalyzer",
     "analyze_regional_heterogeneity",

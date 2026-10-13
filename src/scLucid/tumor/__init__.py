@@ -66,6 +66,7 @@ from .evolution.trajectory import (
 # Tumor Heterogeneity
 from .heterogeneity.diversity import (
     calculate_diversity_indices,
+    calculate_malignant_ith_scores,
     calculate_transcriptional_diversity,
     estimate_intratumoral_heterogeneity,
 )
@@ -234,6 +235,7 @@ __all__ = [
     # Heterogeneity
     "calculate_diversity_indices",
     "estimate_intratumoral_heterogeneity",
+    "calculate_malignant_ith_scores",
     "calculate_transcriptional_diversity",
     "analyze_regional_heterogeneity",
     "identify_spatial_patterns",
