@@ -1,7 +1,7 @@
 {
   "_metadata": {
     "version": "1.0.0",
-    "last_updated": "2025-02-07",
+    "last_updated": "2026-10-13",
     "schema": "scLucid_genesets_v1",
     "resource_type": "genesets_cancer_signatures",
     "curation_status": "seed_scoring_resource",
@@ -41,6 +41,15 @@
         "zotero_item_key": "RNXMRWIT",
         "role": "primary_tumor_transcriptional_ith_hallmarks",
         "notes": "Nature 2023: 41 malignant-cell consensus meta-programs grouped into 11 hallmarks of transcriptional intratumour heterogeneity."
+      },
+      {
+        "name": "Xiong2020_ImmuneCellsSig",
+        "source_ids": [
+          "SRC0221",
+          "SRC0222"
+        ],
+        "role": "literature_therapy_response_and_trem2hi_signature",
+        "notes": "Xiong 2020 Nat Commun ImmuneCells.Sig (108 genes, Supplementary Data 9) and the 40-gene TREM2hi macrophage set (Supplementary Fig. 7a). SRC0222 (Xiao 2021) documents inconsistent cross-dataset prediction; entries are exploratory program scores, not standalone predictors."
       }
     ],
     "sources": [
@@ -48,7 +57,7 @@
       "TCGA marker gene publications",
       "Therapy response and resistance studies"
     ],
-    "total_signatures": 49,
+    "total_signatures": 51,
     "categories": [
       "EMT",
       "Stemness",
@@ -106,7 +115,8 @@
         "Chemotherapy_sensitive",
         "Chemotherapy_resistant",
         "Immunotherapy_responsive",
-        "Immunotherapy_nonresponsive"
+        "Immunotherapy_nonresponsive",
+        "Xiong2020_ImmuneCells_Sig_108"
       ],
       "TME": [
         "Immune_infiltrated",
@@ -137,6 +147,7 @@
         "Tryptophan_degradation",
         "IL4I1_macrophage_program",
         "TREM2_macrophage_signature",
+        "Xiong2020_TREM2hi_Macrophage_40",
         "FOLR2_macrophage_signature",
         "TAM_collagen_program"
       ],
@@ -710,6 +721,19 @@
           "cell_identity_annotation",
           "global_annotation"
         ]
+      },
+      "Xiong2020_ImmuneCellsSig": {
+        "source_ids": [
+          "SRC0221",
+          "SRC0222"
+        ],
+        "resource_role": "exploratory TREM2hi macrophage / ImmuneCells.Sig program scoring",
+        "not_for": [
+          "cell_identity_annotation",
+          "global_annotation",
+          "standalone_response_prediction",
+          "clinical_decision"
+        ]
       }
     },
     "TCellSI_quiescence": {
@@ -1046,6 +1070,209 @@
         ],
         "review_status": "needs_review",
         "category": "Myeloid_Macrophage"
+      }
+    },
+    "Xiong2020_TREM2hi_Macrophage_40": {
+      "genes": [
+        "TREM2",
+        "SPP1",
+        "RNASE1",
+        "MT1G",
+        "SEPP1",
+        "FOLR2",
+        "NUPR1",
+        "KLHDC8B",
+        "CCL18",
+        "MMP12",
+        "APOC2",
+        "C3",
+        "C1QA",
+        "C1QB",
+        "C1QC",
+        "C2",
+        "MMP14",
+        "CD276",
+        "FN1",
+        "MRC1",
+        "CCL13",
+        "LYVE1",
+        "PDCD1LG2",
+        "MMP9",
+        "TGFB2",
+        "ARG2",
+        "CYTL1",
+        "CLDN7",
+        "TMEM171",
+        "PRUNE2",
+        "ITGA3",
+        "STC1",
+        "LY86-AS1",
+        "TM4SF19",
+        "ALDH1L2",
+        "TRAF3IP2",
+        "MAP2K5",
+        "ZNF219",
+        "TSHZ3",
+        "STC2"
+      ],
+      "description": "Xiong 2020 40-gene TREM2hi macrophage set (Supplementary Fig. 7a): TREM2hi feature genes plus complement, M2-polarization and other DE genes. GSVA-scored in bulk melanoma ICT cohorts, where scores were higher in non-responders; use as a TAM/TREM2hi program score, not as a standalone response predictor.",
+      "metadata": {
+        "source_collection": "Xiong2020_ImmuneCellsSig",
+        "source_ids": [
+          "SRC0221"
+        ],
+        "evidence_role": "program_scoring",
+        "use_for": [
+          "program_scoring",
+          "tumor_interpretation"
+        ],
+        "not_for": [
+          "cell_identity_annotation",
+          "global_annotation",
+          "standalone_response_prediction",
+          "clinical_decision"
+        ],
+        "review_status": "reviewed",
+        "category": "Myeloid_Macrophage",
+        "verification": "Gene list transcribed from Supplementary Fig. 7a heatmap labels (41467_2020_18546_MOESM1_ESM.pdf) on 2026-10-13; 40 genes match the stated count.",
+        "alias_notes": "Symbols kept as published; SEPP1 is the historical symbol for SELENOP, LY86-AS1 is an antisense lncRNA.",
+        "distinct_from": "TREM2_macrophage_signature (12-gene MNP_VERSE seed, unchanged) and Xiong2020_ImmuneCells_Sig_108 (full ICT outcome signature)."
+      }
+    },
+    "Xiong2020_ImmuneCells_Sig_108": {
+      "genes": [
+        "ADAM21",
+        "ALDH1L2",
+        "APBB2",
+        "APOC2",
+        "ARSF",
+        "ASAH2",
+        "ASPM",
+        "BIRC5",
+        "C6orf223",
+        "CACNG1",
+        "CCL18",
+        "CD177",
+        "CD244",
+        "CDCA5",
+        "CDH1",
+        "CEACAM6",
+        "CILP2",
+        "CLDN7",
+        "CLNK",
+        "CORO7",
+        "CR2",
+        "CRTAM",
+        "CYTL1",
+        "DHRS9",
+        "DLK1",
+        "DUSP13",
+        "EIF4A2",
+        "ENTHD1",
+        "FBLN1",
+        "FBLN2",
+        "FMOD",
+        "FOLR2",
+        "FOXI1",
+        "GBP1P1",
+        "GDF1",
+        "GIMAP4",
+        "GPR31",
+        "GRIA1",
+        "GRM7",
+        "ITGA3",
+        "JMJD7",
+        "KIR2DL4",
+        "KIRREL2",
+        "KLHDC8B",
+        "KRT4",
+        "LALBA",
+        "LEF1",
+        "LINC00243",
+        "LYSMD2",
+        "MAEL",
+        "MAP2K5",
+        "MATN3",
+        "MFAP2",
+        "MKI67",
+        "MMP12",
+        "MMP9",
+        "MT1G",
+        "MUSK",
+        "MXRA8",
+        "MYL1",
+        "MYO1G",
+        "NACA2",
+        "NACA3P",
+        "NUDT10",
+        "NUPR1",
+        "OTOF",
+        "PCLAF",
+        "PKDCC",
+        "PLA2G2D",
+        "PPA2",
+        "PPP4R3C",
+        "PRPH",
+        "PRUNE2",
+        "RASL12",
+        "RIMS2",
+        "RNASE1",
+        "ROR1",
+        "RPL36AP41",
+        "RRM2",
+        "SCGB2A2",
+        "SELENOP",
+        "SH2D2A",
+        "SHC3",
+        "SLC16A3",
+        "SPATA13",
+        "SPC24",
+        "SPP1",
+        "STC1",
+        "STC2",
+        "STOML3",
+        "SYT6",
+        "TDRD15",
+        "TEAD2",
+        "TK1",
+        "TM4SF19",
+        "TMEM171",
+        "TRAF3IP2",
+        "TREM2",
+        "TRPC4",
+        "TSHZ3",
+        "TUBA8",
+        "TYMS",
+        "UBE2C",
+        "UNC80",
+        "ZNF219",
+        "ZNF462",
+        "ZNF610",
+        "ZNF880"
+      ],
+      "description": "ImmuneCells.Sig (Xiong 2020, Supplementary Data 9): 108-gene ICT outcome signature built with cancerclass nearest-centroid from TREM2hi macrophage, Tgd_c21 and B_c22 subpopulations; originally scored as a z-score in pre-treatment bulk melanoma biopsies. A 2021 comment (Xiao et al.) reported inconsistent prediction across RNA-seq datasets; use only as an exploratory program score with that limitation visible.",
+      "metadata": {
+        "source_collection": "Xiong2020_ImmuneCellsSig",
+        "source_ids": [
+          "SRC0221",
+          "SRC0222"
+        ],
+        "evidence_role": "exploratory_therapy_response_signature",
+        "use_for": [
+          "program_scoring",
+          "tumor_interpretation"
+        ],
+        "not_for": [
+          "cell_identity_annotation",
+          "global_annotation",
+          "standalone_response_prediction",
+          "clinical_decision"
+        ],
+        "review_status": "reviewed",
+        "category": "Therapy_Response",
+        "verification": "Gene list extracted from Supplementary Data 9 (41467_2020_18546_MOESM12_ESM.xlsx, 108 symbols) on 2026-10-13.",
+        "alias_notes": "Symbols kept as published; some may be outdated or pseudogene symbols (e.g. C6orf223, GBP1P1, NACA3P, RPL36AP41, LINC00243) and may not match current annotations.",
+        "known_limitations": "Xiao 2021 (SRC0222) reports inconsistent prediction capability across RNA-seq datasets; original validation was in melanoma bulk cohorts (GSE78220, GSE91061, PRJEB23709, MGSP)."
       }
     },
     "FOLR2_macrophage_signature": {

@@ -5,9 +5,9 @@
 # ============================================================================
 
 [metadata]
-version = "1.2"
-last_updated = "2026-05-20"
-total_references = 220
+version = "1.3"
+last_updated = "2026-10-13"
+total_references = 222
 
 [[references]]
 source_id = "SRC0001"
@@ -2007,3 +2007,21 @@ year = "2024"
 doi = "10.1016/j.xcrm.2024.101582"
 journal = "Cell Rep Med"
 url = "https://doi.org/10.1016/j.xcrm.2024.101582"
+
+[[references]]
+source_id = "SRC0221"
+title = "A gene expression signature of TREM2hi macrophages and γδ T cells predicts immunotherapy response"
+year = "2020"
+doi = "10.1038/s41467-020-18546-x"
+pmid = "33033253"
+journal = "Nature Communications"
+url = "https://www.nature.com/articles/s41467-020-18546-x"
+
+[[references]]
+source_id = "SRC0222"
+title = "Inconsistent prediction capability of ImmuneCells.Sig across different RNA-seq datasets"
+year = "2021"
+doi = "10.1038/s41467-021-24303-5"
+pmid = "34234113"
+journal = "Nature Communications"
+url = "https://www.nature.com/articles/s41467-021-24303-5"
