@@ -57,37 +57,34 @@ class EcosystemAnalyzer:
         pd.DataFrame
             Ecosystem composition
         """
-        if self.cell_type_key not in adata.obs.columns:
-            raise ValueError(f"Cell type column {self.cell_type_key} not found")
-
-        results = []
-
+        if adata.n_obs == 0:
+            raise ValueError("Ecosystem composition requires observed cells")
+        columns = [self.cell_type_key] + ([groupby] if groupby else [])
+        if (
+            adata.obs[columns].isna().any().any()
+            or adata.obs[columns].astype(str).apply(lambda col: col.str.strip().eq("")).any().any()
+        ):
+            raise ValueError("Ecosystem labels must be complete and nonempty")
+        if groupby == self.cell_type_key:
+            raise ValueError("Sample grouping must differ from cell type")
         if groupby is None:
-            # Single analysis
-            composition = adata.obs[self.cell_type_key].value_counts(normalize=True)
-
-            result = {"group": "all"}
-            for cell_type, freq in composition.items():
-                result[f"{cell_type}_freq"] = freq
-            result["total_cells"] = len(adata)
-
-            results.append(result)
+            counts = adata.obs[self.cell_type_key].value_counts()
+            counts = counts[counts > 0]
+            count_table = pd.DataFrame([counts], index=pd.Index(["all"], name="group"))
         else:
-            # Grouped analysis
-            for group in adata.obs[groupby].unique():
-                mask = adata.obs[groupby] == group
-                group_adata = adata[mask]
+            from ...analysis.proportion.stats import compute_celltype_proportion
 
-                composition = group_adata.obs[self.cell_type_key].value_counts(normalize=True)
-
-                result = {"group": group}
-                for cell_type, freq in composition.items():
-                    result[f"{cell_type}_freq"] = freq
-                result["total_cells"] = len(group_adata)
-
-                results.append(result)
-
-        self.composition_ = pd.DataFrame(results)
+            count_table = compute_celltype_proportion(
+                adata, celltype_col=self.cell_type_key, sample_col=groupby, normalize=False
+            )
+        composition = count_table.div(count_table.sum(axis=1), axis=0)
+        composition.columns = [f"{column}_freq" for column in composition.columns]
+        composition["total_cells"] = count_table.sum(axis=1)
+        composition.index.name = "group"
+        self.composition_ = composition.reset_index()
+        self.composition_.attrs["denominator"] = (
+            "all cells in the supplied object within each group"
+        )
         return self.composition_
 
     def calculate_ecosystem_diversity(
@@ -119,6 +116,7 @@ class EcosystemAnalyzer:
 
         for group_name, group_adata in groups:
             composition = group_adata.obs[self.cell_type_key].value_counts(normalize=True)
+            composition = composition[composition > 0]
             proportions = composition.values
 
             # Shannon diversity
@@ -148,36 +146,44 @@ class EcosystemAnalyzer:
         self,
         adata: AnnData,
         n_clusters: int = 3,
+        *,
+        sample_key: Optional[str] = None,
+        patient_key: Optional[str] = None,
+        random_state: int = 42,
     ) -> pd.Series:
-        """
-        Identify ecosystem subtypes based on composition.
+        """Exploratory KMeans of sample compositions, not validated ecotypes.
 
-        Parameters
-        ----------
-        adata : AnnData
-            Expression data
-        n_clusters : int
-            Number of ecosystem subtypes
-
-        Returns:
-        -------
-        pd.Series
-            Ecosystem subtype assignments
+        ``sample_key`` is required. When patients have repeated samples, use a
+        prespecified sample selection/aggregation first; this method refuses to
+        overweight repeated patients when ``patient_key`` is supplied.
         """
         from sklearn.cluster import KMeans
 
-        # Get composition matrix
-        composition = self.analyze_ecosystem_composition(adata)
-
-        # Select frequency columns
-        freq_cols = [c for c in composition.columns if c.endswith("_freq")]
-        X = composition[freq_cols].fillna(0).values
-
-        # Cluster
-        kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
-        labels = kmeans.fit_predict(X)
-
-        return pd.Series(labels, index=composition["group"], name="ecosystem_subtype")
+        if sample_key is None:
+            raise ValueError("sample_key is required for ecosystem subtypes")
+        composition = self.analyze_ecosystem_composition(adata, groupby=sample_key)
+        if patient_key:
+            metadata = adata.obs[[sample_key, patient_key]].drop_duplicates()
+            if (
+                metadata.isna().any().any()
+                or metadata.astype(str).apply(lambda col: col.str.strip().eq("")).any().any()
+            ):
+                raise ValueError("Sample/patient metadata must be complete")
+            if metadata[sample_key].duplicated().any() or metadata[patient_key].duplicated().any():
+                raise ValueError("Provide one sample per patient before ecosystem clustering")
+        X = composition.filter(like="_freq").to_numpy()
+        if not isinstance(n_clusters, int) or not 2 <= n_clusters < len(X):
+            raise ValueError("n_clusters must be at least 2 and less than the number of samples")
+        if len(np.unique(X, axis=0)) < n_clusters:
+            raise ValueError("Too few distinct sample compositions for requested clusters")
+        labels = KMeans(n_clusters=n_clusters, random_state=random_state, n_init=10).fit_predict(X)
+        result = pd.Series(labels, index=composition["group"], name="ecosystem_subtype")
+        result.attrs.update(
+            evidence_level="exploratory",
+            sample_key=sample_key,
+            claim_boundary="Composition clusters; stability and external validation required",
+        )
+        return result
 
 
 def analyze_ecosystem_composition(

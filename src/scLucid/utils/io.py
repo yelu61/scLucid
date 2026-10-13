@@ -19,13 +19,19 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Literal, Optional, Union
 
 import anndata
+import numpy as np
 import pandas as pd
 import scanpy as sc
 from anndata import AnnData
 from scipy import io
 
 from .contracts import SCLUCID_ROOT, LayerKeys, UnsKeys, ensure_sclucid_namespace
-from .helpers import assess_matrix_semantics, subset_adata
+from .helpers import (
+    assert_raw_counts,
+    assess_matrix_semantics,
+    subset_adata,
+    validate_sample_metadata,
+)
 from .sanitize import sanitize_for_hdf5
 from .storage import write_h5ad_safe
 
@@ -854,4 +860,129 @@ def _read_10x_manually(sample_path: str) -> AnnData:
             "Over 50% of genes have zero expression. Check if matrix is correctly oriented."
         )
 
+    return adata
+
+
+def load_samples_from_manifest(
+    manifest: pd.DataFrame,
+    *,
+    project_root: Optional[Union[str, Path]] = None,
+    sample_col: str = "sample_id",
+    metadata_cols: Optional[List[str]] = None,
+    path_col: str = "matrix_path",
+    species: Optional[str] = None,
+    counts_layer: Optional[str] = "counts",
+    cache: bool = False,
+) -> anndata.AnnData:
+    """Load and concatenate per-sample matrices described by a sample manifest.
+
+    Each manifest row names one sample and a path to its cell-called raw UMI
+    matrix (a 10X directory/.h5, or a per-sample .h5ad). The returned object
+    keeps the full gene universe: ``X`` and ``layers['counts']`` both hold raw
+    counts; no normalization is applied here.
+
+    Parameters
+    ----------
+    manifest
+        DataFrame with one row per sample. Must contain ``sample_col``,
+        ``path_col``, and every column in ``metadata_cols``, with unique,
+        nonempty sample IDs.
+    project_root
+        Base directory for resolving relative ``path_col`` values. Required
+        when any path is relative.
+    sample_col, metadata_cols, path_col
+        Column names in ``manifest``. ``metadata_cols`` values are copied into
+        ``adata.obs`` for every cell of the corresponding sample.
+    species
+        Passed to :func:`read_10x` for 10X inputs; ignored for .h5ad inputs.
+    counts_layer
+        Layer holding raw counts for .h5ad inputs. Set to ``None`` only when
+        the .h5ad ``X`` is known to be raw counts. 10X inputs always use their
+        guaranteed ``layers['counts']``.
+    cache
+        Passed to :func:`read_10x`.
+
+    Returns:
+    -------
+    AnnData
+        Concatenated object with per-sample metadata in ``obs`` and raw counts
+        in ``X`` and ``layers['counts']``, validated against the manifest.
+
+    Raises:
+    ------
+    ValueError
+        If the manifest is malformed, feature universes differ between
+        samples, or cell/feature IDs are duplicated.
+    FileNotFoundError
+        If any ``path_col`` target does not exist.
+    """
+    metadata_cols = list(metadata_cols or [])
+    required = [sample_col, *metadata_cols, path_col]
+    missing = set(required) - set(manifest.columns)
+    if missing:
+        raise ValueError(f"Manifest is missing required columns: {sorted(missing)}")
+    if manifest[required].isna().any().any():
+        raise ValueError(f"Manifest needs complete columns: {required}")
+    if manifest[sample_col].duplicated().any():
+        raise ValueError("Sample IDs must be unique.")
+    if manifest[required].apply(lambda s: s.astype(str).str.strip().eq("")).any().any():
+        raise ValueError("Manifest values must be nonempty.")
+
+    root = Path(project_root).expanduser() if project_root is not None else None
+
+    sample_objects: Dict[str, anndata.AnnData] = {}
+    reference_var: Optional[pd.DataFrame] = None
+    for row in manifest.to_dict("records"):
+        path = Path(str(row[path_col])).expanduser()
+        if not path.is_absolute():
+            if root is None:
+                raise ValueError(
+                    f"Relative matrix path '{path}' requires project_root to resolve against."
+                )
+            path = root / path
+        if not path.exists():
+            raise FileNotFoundError(path)
+
+        if path.suffix == ".h5ad":
+            obj = sc.read_h5ad(path)
+            matrix = obj.X if counts_layer is None else obj.layers[counts_layer]
+        else:
+            obj = read_10x(path, cache=cache, species=species)
+            matrix = obj.layers["counts"]
+        assert_raw_counts(matrix, str(row[sample_col]))
+
+        if not obj.var_names.is_unique or not obj.obs_names.is_unique:
+            raise ValueError("Resolve duplicate feature/cell IDs before concatenation.")
+        if reference_var is None:
+            reference_var = obj.var.copy()
+        elif set(obj.var_names) != set(reference_var.index):
+            raise ValueError(
+                f"Feature universe differs: {row[sample_col]}; "
+                "reconcile references explicitly."
+            )
+
+        obj = anndata.AnnData(X=matrix.copy(), obs=obj.obs.copy(), var=obj.var.copy())
+        obj = obj[:, reference_var.index].copy()
+        for key in [sample_col, *metadata_cols]:
+            obj.obs[key] = row[key]
+        sample_objects[str(row[sample_col])] = obj
+
+    adata = anndata.concat(sample_objects, join="inner", merge="same", index_unique="::")
+    # Concatenation qualifies cell IDs but preserves source columns such as
+    # ``barcode``. AnnData cannot serialize a named index whose namesake column
+    # contains the original (now different) IDs; keep that column unchanged.
+    index_name = adata.obs.index.name
+    if index_name in adata.obs.columns and not np.array_equal(
+        adata.obs.index.to_numpy(), adata.obs[index_name].to_numpy()
+    ):
+        adata.obs.index.name = None
+    adata.var = reference_var.copy()
+    adata.layers["counts"] = adata.X.copy()
+    validate_sample_metadata(
+        adata,
+        manifest,
+        sample_col=sample_col,
+        metadata_cols=metadata_cols,
+        require_all_samples=True,
+    )
     return adata

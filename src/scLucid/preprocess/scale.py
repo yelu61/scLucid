@@ -401,10 +401,7 @@ def scale_data(
         `adata.layers[output_layer]` for downstream compatibility.
     """
     # --- 1. Establish the final configuration ---
-    if config is None:
-        active_config = ScalingConfig()
-    else:
-        active_config = apply_config_overrides(config, **kwargs)
+    active_config = apply_config_overrides(config or ScalingConfig(), **kwargs)
 
     log.info(
         f"Scaling data in .X (shape: {adata.shape}) using '{active_config.scale_method}' method."
@@ -467,7 +464,11 @@ def scale_data(
     # --- 3. Scale the data ---
     try:
         if active_config.scale_method == "zscore":
-            sc.pp.scale(adata, max_value=active_config.max_value, zero_center=True)
+            sc.pp.scale(
+                adata,
+                max_value=active_config.max_value,
+                zero_center=active_config.zero_center,
+            )
 
         elif active_config.scale_method == "robust":
             if scipy.sparse.issparse(adata.X):
@@ -499,7 +500,9 @@ def scale_data(
     adata.uns.setdefault("sclucid", {}).setdefault("preprocess", {})["scaling"] = {
         "params": active_config.to_dict(),  # Pydantic's built-in serialization
         "output_layer": output_layer,
-        "zero_center": active_config.scale_method == "zscore",
+        "zero_center": (
+            active_config.zero_center if active_config.scale_method == "zscore" else False
+        ),
         "model_type": (
             "gaussian_consistent_mad_robust_zscore"
             if active_config.scale_method == "robust"

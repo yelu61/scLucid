@@ -1,0 +1,38 @@
+{
+  "unit_col": "patient",
+  "feature_cols": [
+    "tumor_program",
+    "macrophage_program",
+    "tcell_program"
+  ],
+  "covariates": [
+    "inflammation",
+    "site"
+  ],
+  "feature_definition": "synthetic programs v1; fixed feature definitions and normalization",
+  "feature_scale": "program_score",
+  "min_units": 6,
+  "covariate_types": {
+    "inflammation": "continuous",
+    "site": "categorical"
+  },
+  "n_bootstrap": 100,
+  "random_state": 42,
+  "pairs": [
+    [
+      "tumor_program",
+      "macrophage_program"
+    ],
+    [
+      "tumor_program",
+      "tcell_program"
+    ],
+    [
+      "macrophage_program",
+      "tcell_program"
+    ]
+  ],
+  "method": "partial_pearson",
+  "multiplicity_family": "all estimable declared pairs in this call",
+  "claim_boundary": "Cross-unit association; not functional cooperation, spatial proximity or communication"
+}

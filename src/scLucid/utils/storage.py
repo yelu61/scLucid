@@ -472,7 +472,8 @@ def write_h5ad_safe(
         Compression passed to ``AnnData.write_h5ad``.
     sanitize_uns
         Sanitize ``adata.uns['sclucid']`` before writing so nested provenance
-        records are HDF5-compatible.
+        records are HDF5-compatible. The original in-memory namespace is
+        restored after writing, including when writing fails.
     atomic
         Write to a temporary file in the same directory and rename on success.
     lightweight
@@ -492,9 +493,6 @@ def write_h5ad_safe(
 
     adata_to_write = adata.copy() if lightweight else adata
 
-    if sanitize_uns and "sclucid" in adata_to_write.uns:
-        adata_to_write.uns["sclucid"] = sanitize_for_hdf5(adata_to_write.uns["sclucid"])
-
     if lightweight:
         for layer in drop_layers:
             if layer in adata_to_write.layers:
@@ -512,7 +510,10 @@ def write_h5ad_safe(
         if temp_path.exists():
             temp_path.unlink()
 
+    original_namespace = adata_to_write.uns.get("sclucid")
     try:
+        if sanitize_uns and original_namespace is not None:
+            adata_to_write.uns["sclucid"] = sanitize_for_hdf5(original_namespace)
         adata_to_write.write_h5ad(write_path, compression=compression)
         if temp_path is not None:
             temp_path.replace(output_path)
@@ -520,6 +521,9 @@ def write_h5ad_safe(
         if temp_path is not None and temp_path.exists():
             temp_path.unlink()
         raise
+    finally:
+        if sanitize_uns and original_namespace is not None:
+            adata_to_write.uns["sclucid"] = original_namespace
 
     return output_path
 

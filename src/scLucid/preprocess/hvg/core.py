@@ -1580,15 +1580,24 @@ def find_hvgs(
 
         adata.var[output_key] = updated_mask
         gene_type_counts.update(excluded_counts)
-        backfilled_mask, backfill_report = _backfill_hvgs_after_exclusion(
-            adata,
-            np.asarray(adata.var[output_key], dtype=bool),
-            target_n=int(n_top_genes),
-            output_key=output_key,
-            exclude_types=exclude_gene_types,
-            species=species,
-        )
-        adata.var[output_key] = backfilled_mask
+        if method == "custom":
+            # Consensus evidence (>= min_n_samples) takes precedence over the
+            # n_top_genes target: backfilling would re-admit genes that failed
+            # the stated cross-sample consensus rule.
+            log.info(
+                "[HVG] Skipping backfill for method='custom': the min_n_samples "
+                "consensus rule outranks the n_top_genes target."
+            )
+        else:
+            backfilled_mask, backfill_report = _backfill_hvgs_after_exclusion(
+                adata,
+                np.asarray(adata.var[output_key], dtype=bool),
+                target_n=int(n_top_genes),
+                output_key=output_key,
+                exclude_types=exclude_gene_types,
+                species=species,
+            )
+            adata.var[output_key] = backfilled_mask
 
     protection_report = {"enabled": False}
     if getattr(active_config, "protect_genes", True):
@@ -1622,7 +1631,7 @@ def find_hvgs(
     # --- Store metadata in .uns ---
     # Use a helper function to ensure the dictionary is savable
     savable_params = _to_savable_dict(active_config.to_dict())  # Pydantic's built-in serialization
-    adata.uns.setdefault("sclucid", {}).setdefault("preprocess", {})["hvg"] = {
+    hvg_run_report = {
         "output_key": output_key,
         "method": method,
         "requested_flavor": requested_flavor,
@@ -1638,6 +1647,11 @@ def find_hvgs(
         "consensus_report": consensus_report,
         "method_report": method_report,
     }
+    preprocess_ns = adata.uns.setdefault("sclucid", {}).setdefault("preprocess", {})
+    preprocess_ns["hvg"] = hvg_run_report  # latest run (compatibility slot)
+    # Per-key archive: repeated find_hvgs calls with different output keys no
+    # longer overwrite each other's reports.
+    preprocess_ns.setdefault("hvg_runs", {})[output_key] = hvg_run_report
 
     if plot:
         plot_save_path = Path(save_dir) / "hvg_metrics.png" if save_dir else None

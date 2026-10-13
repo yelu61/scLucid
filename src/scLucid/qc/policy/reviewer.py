@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import uuid
 from typing import Any
 
@@ -14,6 +13,7 @@ from sklearn.mixture import GaussianMixture
 
 from ...decision import DecisionCard, QCPolicy, RunEvidence
 from ...utils.context import AnalysisContext, infer_analysis_context
+from ...utils.helpers import _policy_input_fingerprint, assert_raw_counts
 from ...utils.sanitize import sanitize_for_hdf5
 
 _PROFILE_RULES = {
@@ -41,27 +41,20 @@ def _profile_name(context: AnalysisContext) -> str:
     return "snrna" if "nuc" in assay or assay.startswith("sn") else "scrna"
 
 
-def _fingerprint(adata: AnnData) -> dict[str, Any]:
-    digest = hashlib.sha256()
-    for name in adata.obs_names.astype(str):
-        digest.update(name.encode("utf-8"))
-        digest.update(b"\0")
-    matrix = _matrix(adata)
-    matrix_digest = hashlib.sha256()
-    if sparse.issparse(matrix):
-        csr = matrix.tocsr()
-        matrix_digest.update(np.ascontiguousarray(csr.data).tobytes())
-        matrix_digest.update(np.ascontiguousarray(csr.indices).tobytes())
-        matrix_digest.update(np.ascontiguousarray(csr.indptr).tobytes())
-    else:
-        matrix_digest.update(np.ascontiguousarray(matrix).tobytes())
-    return {
-        "n_obs": int(adata.n_obs),
-        "n_vars": int(adata.n_vars),
-        "obs_names_sha256": digest.hexdigest(),
-        "matrix_source": "layers[counts]" if "counts" in adata.layers else "X",
-        "matrix_sha256": matrix_digest.hexdigest(),
-    }
+def _fingerprint(adata: AnnData, context: AnalysisContext) -> dict[str, Any]:
+    fingerprint = _policy_input_fingerprint(
+        adata,
+        context=context,
+        obs_keys=(
+            "total_counts", "n_genes_by_counts", "pct_counts_mt",
+            "pct_counts_in_top_20_genes", "predicted_doublet", "stress_high",
+        ),
+        var_keys=("mt",) if "pct_counts_mt" not in adata.obs else (),
+    )
+    coverage = adata.uns.get("sclucid", {}).get("qc", {}).get("metrics", {}).get("params", {}).get("metric_availability", {})
+    if "mt" in coverage:
+        fingerprint["mt_metric_available"] = bool(coverage["mt"])
+    return fingerprint
 
 
 def _matrix(adata: AnnData):
@@ -120,10 +113,12 @@ def _metric_frame(adata: AnnData, context: AnalysisContext) -> tuple[pd.DataFram
     )
     mt = None
     mt_source = "unavailable"
-    if "pct_counts_mt" in adata.obs:
+    metric_params = adata.uns.get("sclucid", {}).get("qc", {}).get("metrics", {}).get("params", {})
+    mt_measured = metric_params.get("metric_availability", {}).get("mt", True)
+    if "pct_counts_mt" in adata.obs and mt_measured:
         mt = adata.obs["pct_counts_mt"].to_numpy(float)
         mt_source = "obs[pct_counts_mt]"
-    else:
+    elif "pct_counts_mt" not in adata.obs:
         mt_mask = _mt_mask(adata, context.species)
         if bool(mt_mask.any()):
             mt_counts = _row_sum(matrix[:, mt_mask])
@@ -487,6 +482,7 @@ def recommend_evidence_calibrated_qc(
     context: AnalysisContext | dict[str, Any],
 ) -> DecisionCard:
     """Return a read-only, evidence-calibrated QC decision card."""
+    assert_raw_counts(_matrix(adata))
     resolved = infer_analysis_context(adata, context=context)
     profile = _profile_name(resolved)
     rules = dict(_PROFILE_RULES[profile])
@@ -648,7 +644,7 @@ def recommend_evidence_calibrated_qc(
         context=resolved,
         profile=profile,
         sample_key=resolved.sample_key,
-        input_fingerprint=_fingerprint(adata),
+        input_fingerprint=_fingerprint(adata, resolved),
         sample_decisions=sample_decisions,
         candidate_policies=policy_candidate_records,
         remove_obs_names=remove_names,
@@ -746,8 +742,11 @@ def apply_evidence_calibrated_qc(adata: AnnData, policy: QCPolicy) -> RunEvidenc
     """Apply a reviewed QC policy and return execution evidence."""
     if policy.status == "BLOCKED":
         raise RuntimeError("Blocked QC policies cannot be applied: " + "; ".join(policy.blockers))
-    if _fingerprint(adata) != policy.input_fingerprint:
-        raise ValueError("QC policy input fingerprint does not match this AnnData object.")
+    if policy.input_fingerprint.get("schema_version") != "sclucid_policy_input_v2":
+        raise ValueError("QC policy input fingerprint is incomplete or outdated; rerun QC review.")
+    assert_raw_counts(_matrix(adata))
+    if _fingerprint(adata, policy.context) != policy.input_fingerprint:
+        raise ValueError("QC policy input fingerprint does not match this AnnData object; rerun QC review.")
 
     result = adata.copy()
     remove = result.obs_names.astype(str).isin(policy.remove_obs_names)

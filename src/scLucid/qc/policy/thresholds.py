@@ -348,7 +348,9 @@ def recommend_qc_thresholds(
     candidates: Dict[str, List[Dict[str, Any]]] = {}
     default_level_name: Optional[str] = None
     if method == "mad" and default_multiplier is not None:
-        default_level_name = f"mad_x{default_multiplier}"
+        # ':g' keeps integer multipliers (3) and float ones (3.0) on the same
+        # label as the ladder levels below, avoiding a spurious fallback.
+        default_level_name = f"mad_x{default_multiplier:g}"
 
     for metric in metrics:
         data = adata.obs[metric].dropna()
@@ -358,7 +360,7 @@ def recommend_qc_thresholds(
 
         if method == "mad":
             for multiplier in mad_multipliers:
-                level_name = f"mad_x{multiplier}"
+                level_name = f"mad_x{multiplier:g}"
                 lower_bound, upper_bound = compute_mad_bounds(
                     values, nmads=multiplier, direction="both"
                 )

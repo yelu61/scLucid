@@ -14,7 +14,7 @@ from scLucid.plotting.plotting_utils import _is_interactive_backend
 
 from .adaptive_threshold import AdaptiveThresholdCalculator, compute_mad_bounds
 from ..artifacts import record_mark_evidence
-from ..config import MarkingConfig
+from ..config import MarkingConfig, QCThresholds
 
 log = logging.getLogger(__name__)
 
@@ -620,7 +620,40 @@ def mark_low_quality_cell(
     adata.uns["sclucid"]["qc"]["marking_params"] = {
         "thresholds": thresholds.to_dict(),
         "sample_thresholds": sample_thresholds if sample_thresholds else {},
+        "adaptive_metrics": list(cfg.adaptive_metrics),
+        "adaptive_method": cfg.adaptive_method if cfg.adaptive_metrics else None,
     }
+
+    # === SAMPLE-AWARE ADAPTIVE MARKING (optional) ===
+    # Per-batch data-driven thresholds for datasets with strong batch effects
+    # (e.g., multi-center studies, fresh vs. frozen samples). Count metrics are
+    # flagged at the lower tail, percentage metrics at the upper tail.
+    if cfg.adaptive_metrics:
+        calculator = AdaptiveThresholdCalculator(adata, sample_key)
+        for metric in cfg.adaptive_metrics:
+            if metric not in adata.obs.columns:
+                raise ValueError(
+                    f"Adaptive metric '{metric}' not found in adata.obs. "
+                    "Run calculate_qc_metric() first."
+                )
+            log.info(f"Calculating adaptive thresholds for {metric}...")
+            batch_thresholds = calculator.suggest_thresholds(
+                metric, method=cfg.adaptive_method, percentile=cfg.adaptive_percentile
+            )
+            outlier_mask = pd.Series(False, index=adata.obs_names)
+            for batch, batch_threshold in batch_thresholds.items():
+                batch_mask = adata.obs[sample_key] == batch
+                values = adata.obs.loc[batch_mask, metric]
+                if metric in ["n_genes_by_counts", "total_counts"]:
+                    batch_outliers = values < batch_threshold["lower"]
+                else:
+                    batch_outliers = values > batch_threshold["upper"]
+                outlier_mask.loc[batch_mask] = batch_outliers.astype(bool).to_numpy()
+            adata.obs[f"outlier_{metric}_adaptive"] = outlier_mask
+            log.info(
+                f"Marked {outlier_mask.sum()} cells as outliers for {metric} "
+                f"({outlier_mask.sum() / len(outlier_mask):.2%})"
+            )
 
     # === SUMMARY STATISTICS ===
 
@@ -693,52 +726,50 @@ def mark_low_quality_cells_adaptive(
     method: str = "hierarchical",
     **kwargs,
 ) -> AnnData:
-    """
-    Enhanced version of mark_low_quality_cell with batch-aware thresholds.
+    """Legacy shim: batch-aware adaptive marking via ``mark_low_quality_cell``.
 
-    This is particularly useful for datasets with strong batch effects
-    (e.g., multi-center studies, fresh vs. frozen samples).
+    Equivalent modern usage::
+
+        adata = mark_low_quality_cell(
+            adata,
+            sample_key=batch_key,
+            config=MarkingConfig(
+                thresholds=QCThresholds(
+                    min_genes=None, max_genes=None, min_counts=None,
+                    max_counts=None, pc_mt=None, pc_hb=None,
+                ),
+                qc_metrics_mad=[],
+                adaptive_metrics=metrics,
+                adaptive_method=method,
+            ),
+        )
+
+    Kept importable for existing project notebooks; not part of the public
+    ``scLucid.qc`` namespace.
     """
+    if method not in {"hierarchical", "independent", "pooled"}:
+        raise ValueError(
+            f"Unknown method: {method!r}. Choose from 'hierarchical', 'independent', 'pooled'."
+        )
     warnings.warn(
-        "mark_low_quality_cells_adaptive is a legacy helper. Prefer "
-        "recommend_qc_thresholds/decide_qc_thresholds followed by "
-        "build_qc_decisions or run_qc(...), which records unified "
-        "qc_decision/qc_reason evidence.",
+        "mark_low_quality_cells_adaptive is a legacy shim. Use "
+        "mark_low_quality_cell with MarkingConfig(adaptive_metrics=[...]) instead.",
         FutureWarning,
         stacklevel=2,
     )
-    calculator = AdaptiveThresholdCalculator(adata, batch_key)
-
-    for metric in metrics:
-        log.info(f"Calculating adaptive thresholds for {metric}...")
-
-        # Analyze batch effects (side effect: logs batch effect info)
-        calculator._calculate_batch_effects(metric)
-
-        # Get adaptive thresholds
-        thresholds = calculator._suggest_adaptive_thresholds(metric, method=method)
-
-        # Apply batch-specific thresholds
-        outlier_mask = pd.Series(False, index=adata.obs_names)
-
-        for batch, batch_thresholds in thresholds.items():
-            batch_mask = adata.obs[batch_key] == batch
-            values = adata.obs.loc[batch_mask, metric]
-
-            if metric in ["n_genes_by_counts", "total_counts"]:
-                # Lower threshold for count metrics
-                batch_outliers = values < batch_thresholds["lower"]
-            else:
-                # Upper threshold for percentage metrics
-                batch_outliers = values > batch_thresholds["upper"]
-
-            outlier_mask.loc[batch_mask] = batch_outliers.astype(bool).to_numpy()
-
-        adata.obs[f"outlier_{metric}_adaptive"] = outlier_mask
-
-        log.info(
-            f"Marked {outlier_mask.sum()} cells as outliers for {metric} "
-            f"({outlier_mask.sum() / len(outlier_mask):.2%})"
-        )
-
-    return adata
+    config = MarkingConfig(
+        thresholds=QCThresholds(
+            min_genes=None,
+            max_genes=None,
+            min_counts=None,
+            max_counts=None,
+            pc_mt=None,
+            pc_hb=None,
+        ),
+        qc_metrics_mad=[],
+        adaptive_metrics=list(metrics),
+        adaptive_method=method,
+        plot_outliers=False,
+        show_plots=False,
+    )
+    return mark_low_quality_cell(adata, sample_key=batch_key, config=config, **kwargs)

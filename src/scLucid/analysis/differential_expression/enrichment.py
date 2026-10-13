@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import gseapy as gp
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from anndata import AnnData
 
@@ -76,13 +77,18 @@ def run_enrichment(
     Notes:
         - Offline mode requires GMT files in scLucid/resources/
         - Results stored at: adata.uns['sclucid']['analysis']['de']['{key_added}']
-        - Background gene list automatically set to all genes in adata
+        - ORA uses the explicit background gene list. Strict ORA requires one;
+          otherwise all genes in adata remain the compatibility default.
+        - de_threshold ORA selects by adjusted p-value and signed effect;
+          top_n preserves legacy rank-based selection.
+        - results_all always preserves unfiltered tables. cutoff_pval=None
+          also returns and exports all rows, including q=1 and missing q values.
     """
     # Configuration
     if config is None:
         config = EnrichmentConfig(**kwargs)
     else:
-        config = config.model_copy(update=kwargs)
+        config = EnrichmentConfig.model_validate({**config.model_dump(), **kwargs})
 
     # Load DE results
     root = adata.uns.get("sclucid", {}).get("analysis", {}).get("de", {})
@@ -119,8 +125,22 @@ def run_enrichment(
             f"in {config.mode} mode"
         )
 
-    # Background genes
-    background_genes = list(adata.var_names)
+    # A background size cannot restrict gene-set membership to tested genes.
+    background_genes = []
+    if config.method in ["ora", "both"]:
+        if config.strict_mode and config.background is None:
+            raise ValueError("Strict ORA requires an explicit background of tested gene names.")
+        supplied_background = (
+            config.background if config.background is not None else list(adata.var_names)
+        )
+        if not supplied_background or any(not str(gene).strip() for gene in supplied_background):
+            raise ValueError("ORA background must contain non-empty gene names.")
+        background_genes = list(dict.fromkeys(map(str, supplied_background)))
+        if len(background_genes) != len(supplied_background):
+            if config.strict_mode:
+                raise ValueError("Strict ORA background must contain unique gene names.")
+            log.warning("Removed duplicate ORA background gene names.")
+    background_set = set(background_genes)
 
     # Prepare gene sets
     gmt_files_to_run = {}
@@ -160,24 +180,29 @@ def run_enrichment(
         # Online mode: gene set names are used directly
         gmt_files_to_run = {gs: gs for gs in gene_sets_list}
 
-    # Select GSEA ranking column
+    # Threshold-based ORA needs effects and adjusted p-values, not a ranking score.
+    needs_rank = config.method in ["gsea", "both"] or config.ora_selection == "top_n"
     rank_col = config.rank_col_gsea
-    if config.prefer_score_for_enrichment and "scores" in marker_df.columns:
+    if needs_rank and config.prefer_score_for_enrichment and "scores" in marker_df.columns:
         rank_col = "scores"
         log.debug("Using 'scores' for GSEA ranking (prefer_score_for_enrichment=True)")
-    elif rank_col not in marker_df.columns:
+    elif needs_rank and rank_col not in marker_df.columns:
         fallback = "scores" if "scores" in marker_df.columns else "logfoldchanges"
         log.warning(f"GSEA rank column '{rank_col}' not found. Falling back to '{fallback}'")
         rank_col = fallback
 
-    if rank_col not in marker_df.columns:
-        raise KeyError(f"GSEA requires a ranking column ('{rank_col}') in the marker DataFrame")
+    if needs_rank and rank_col not in marker_df.columns:
+        raise KeyError(f"Enrichment requires a ranking column ('{rank_col}') in the DE table")
 
     # Run enrichment for each group
     enrichment_results: Dict[str, Dict[str, pd.DataFrame]] = {}
+    enrichment_results_all: Dict[str, Dict[str, pd.DataFrame]] = {}
+    selection_audit: Dict[str, Any] = {}
 
     for cluster in group_order:
         cluster_results: Dict[str, pd.DataFrame] = {}
+        cluster_results_all: Dict[str, pd.DataFrame] = {}
+        selection_audit[str(cluster)] = {}
         sub = marker_df[marker_df[group_col] == cluster]
 
         if sub.empty:
@@ -186,21 +211,74 @@ def run_enrichment(
 
         # === ORA (Over-Representation Analysis) ===
         if config.method in ["ora", "both"]:
-            gene_list = (
-                sub.sort_values(rank_col, ascending=False)["names"]
-                .head(config.n_top_genes_ora)
-                .astype(str)
-                .tolist()
+            directions = (
+                ["up", "down"] if config.ora_direction == "both" else [config.ora_direction]
             )
-
-            if len(gene_list) < config.min_genes_for_ora:
-                log.warning(
-                    f"Skipping ORA for '{cluster}': only {len(gene_list)} genes "
-                    f"(< {config.min_genes_for_ora})"
-                )
-            else:
-                all_ora_results = []
-
+            all_ora_results = []
+            for direction in directions:
+                if config.ora_selection == "de_threshold":
+                    effect_col = next(
+                        (col for col in ["logfoldchanges", "log2fc"] if col in sub), None
+                    )
+                    padj_col = next(
+                        (col for col in ["pvals_adj", "padj", "pval_adj"] if col in sub), None
+                    )
+                    if effect_col is None or padj_col is None:
+                        raise KeyError(
+                            "de_threshold ORA requires logfoldchanges/log2fc and adjusted p-values."
+                        )
+                    effect = pd.to_numeric(sub[effect_col], errors="coerce")
+                    padj = pd.to_numeric(sub[padj_col], errors="coerce")
+                    selected = (
+                        np.isfinite(effect)
+                        & np.isfinite(padj)
+                        & padj.ge(0)
+                        & padj.lt(config.max_padj)
+                    )
+                    selected &= (
+                        effect.gt(config.min_abs_log2fc)
+                        if direction == "up"
+                        else effect.lt(-config.min_abs_log2fc)
+                    )
+                    genes = sub.loc[selected, "names"]
+                else:
+                    genes = sub.sort_values(rank_col, ascending=direction == "down")["names"].head(
+                        config.n_top_genes_ora
+                    )
+                gene_list = list(dict.fromkeys(genes.dropna().astype(str)))
+                outside = sorted(set(gene_list) - background_set)
+                if outside and config.strict_mode:
+                    raise ValueError(
+                        f"ORA genes outside the background for '{cluster}': {outside[:10]}"
+                    )
+                if outside:
+                    log.warning(
+                        "Removed %s ORA genes outside the background for '%s'.",
+                        len(outside),
+                        cluster,
+                    )
+                    gene_list = [gene for gene in gene_list if gene in background_set]
+                selection_audit[str(cluster)][f"ora_{direction}"] = {
+                    "selection": config.ora_selection,
+                    "n_input_rows": int(len(sub)),
+                    "n_selected_genes": len(gene_list),
+                    "n_outside_background": len(outside),
+                    "n_background_genes": len(background_genes),
+                    "selected_genes": gene_list,
+                    "status": (
+                        "READY"
+                        if len(gene_list) >= config.min_genes_for_ora
+                        else "INSUFFICIENT_GENES"
+                    ),
+                }
+                if len(gene_list) < config.min_genes_for_ora:
+                    log.warning(
+                        "Skipping ORA for '%s' (%s): only %s genes.",
+                        cluster,
+                        direction,
+                        len(gene_list),
+                    )
+                    continue
                 for category, gmt in gmt_files_to_run.items():
                     try:
                         if config.mode == "online":
@@ -208,7 +286,7 @@ def run_enrichment(
                                 gene_list=gene_list,
                                 gene_sets=gmt,
                                 organism=config.organism,
-                                background=len(background_genes),
+                                background=background_genes,
                                 outdir=None,
                                 cutoff=1.0,
                             )
@@ -216,13 +294,23 @@ def run_enrichment(
                             enr_ora = gp.enrich(
                                 gene_list=gene_list,
                                 gene_sets=gmt,
-                                background=len(background_genes),
+                                background=background_genes,
                                 outdir=None,
                                 cutoff=1.0,
                             )
 
+                        # GSEApy returns [] when no selected gene overlaps this library.
+                        # This is a valid empty ORA result, including in strict mode.
+                        if isinstance(enr_ora.results, list) and not enr_ora.results:
+                            log.info(
+                                "No ORA overlaps for '%s', category '%s' (%s).",
+                                cluster, category, direction,
+                            )
+                            continue
                         res = enr_ora.results.copy()
                         res["gene_set_category"] = category
+                        res["ora_direction"] = direction
+                        res["ora_selection"] = config.ora_selection
                         all_ora_results.append(res)
 
                     except Exception as e:
@@ -231,25 +319,31 @@ def run_enrichment(
                         if config.strict_mode:
                             raise RuntimeError(err_msg) from e
 
-                if all_ora_results:
-                    ora_df = pd.concat(all_ora_results, ignore_index=True)
-                    ora_df = standardize_enrichment_cols(ora_df)
-
-                    if "pval_adj" in ora_df.columns:
-                        ora_df = ora_df[ora_df["pval_adj"] < config.cutoff_pval]
-
-                    cluster_results["ora"] = ora_df
-                else:
-                    cluster_results["ora"] = pd.DataFrame()
+            ora_df = (
+                standardize_enrichment_cols(pd.concat(all_ora_results, ignore_index=True))
+                if all_ora_results
+                else pd.DataFrame()
+            )
+            cluster_results_all["ora"] = ora_df.copy()
+            if config.cutoff_pval is not None and "pval_adj" in ora_df.columns:
+                ora_df = ora_df[
+                    pd.to_numeric(ora_df["pval_adj"], errors="coerce") < config.cutoff_pval
+                ]
+            cluster_results["ora"] = ora_df
 
         # === GSEA (Gene Set Enrichment Analysis) ===
         if config.method in ["gsea", "both"]:
             # Build ranked gene list
-            rnk = (
-                sub.drop_duplicates(subset="names", keep="first")
-                .set_index("names")[rank_col]
-                .sort_values(ascending=False)
-            )
+            rnk = sub.drop_duplicates(subset="names", keep="first").set_index("names")[rank_col]
+            rnk = pd.to_numeric(rnk, errors="coerce")
+            # Stable ties and no backend re-sort make exported rankings reproducible.
+            rnk = rnk[np.isfinite(rnk)].sort_values(ascending=False, kind="mergesort")
+            selection_audit[str(cluster)]["gsea"] = {
+                "rank_col": rank_col,
+                "n_input_rows": int(len(sub)),
+                "n_ranked_genes": int(len(rnk)),
+                "tie_order": "input_order",
+            }
 
             if rnk.empty:
                 log.warning(f"Skipping GSEA for '{cluster}': no ranked genes available")
@@ -264,6 +358,7 @@ def run_enrichment(
                             permutation_num=config.gsea_permutations,
                             min_size=config.gsea_min_size,
                             max_size=config.gsea_max_size,
+                            ascending=None,
                             outdir=None,
                             seed=config.gsea_seed,
                             processes=config.gsea_processes,
@@ -282,15 +377,19 @@ def run_enrichment(
                 if all_gsea_results:
                     gsea_df = pd.concat(all_gsea_results, ignore_index=True)
                     gsea_df = standardize_enrichment_cols(gsea_df)
-
-                    if "pval_adj" in gsea_df.columns:
-                        gsea_df = gsea_df[gsea_df["pval_adj"] < config.cutoff_pval]
+                    cluster_results_all["gsea"] = gsea_df.copy()
+                    if config.cutoff_pval is not None and "pval_adj" in gsea_df.columns:
+                        gsea_df = gsea_df[
+                            pd.to_numeric(gsea_df["pval_adj"], errors="coerce") < config.cutoff_pval
+                        ]
 
                     cluster_results["gsea"] = gsea_df
                 else:
                     cluster_results["gsea"] = pd.DataFrame()
+                    cluster_results_all["gsea"] = pd.DataFrame()
 
         enrichment_results[str(cluster)] = cluster_results
+        enrichment_results_all[str(cluster)] = cluster_results_all
 
         # Save individual results
         if config.save_dir:
@@ -302,11 +401,21 @@ def run_enrichment(
                         / f"{_safe_filename(str(cluster))}_{method}_enrichment.csv"
                     )
                     res_df.to_csv(output_path, index=False)
+            for method, res_df in cluster_results_all.items():
+                if not res_df.empty:
+                    output_path = (
+                        Path(config.save_dir)
+                        / f"{_safe_filename(str(cluster))}_{method}_enrichment_all.csv"
+                    )
+                    res_df.to_csv(output_path, index=False)
 
     # Store results
     store_root = adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("de", {})
     store_root[config.key_added] = {
         "results": enrichment_results,
+        "results_all": enrichment_results_all,
+        "selection_audit": selection_audit,
+        "background_genes": background_genes,
         "params": sanitize_for_hdf5(config.to_dict()),
     }
 

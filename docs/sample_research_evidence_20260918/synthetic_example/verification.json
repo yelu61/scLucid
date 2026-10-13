@@ -1,0 +1,16 @@
+{
+  "synthetic_only": true,
+  "cells": 960,
+  "patients": 12,
+  "paired_samples": 24,
+  "joint_effect_rows": 4,
+  "omission_rows": 48,
+  "external_edges": 3,
+  "checks": [
+    "independent_counts",
+    "independent_score_means",
+    "patient_sample_clone_preservation",
+    "separate_abundance_state_effects",
+    "disjoint_validation_units"
+  ]
+}

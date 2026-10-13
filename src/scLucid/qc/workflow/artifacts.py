@@ -29,14 +29,13 @@ from ..ambient import (
 from ..ambient_backends import correct_ambient_rna as correct_ambient_rna_unified
 from ..artifacts import record_benchmark_review
 from ..config import QCWorkflowConfig
-from ..policy.benchmark import evaluate_qc_benchmark, export_qc_benchmark_report
+from ..policy.benchmark import _md_cell, evaluate_qc_benchmark, export_qc_benchmark_report
 from ..trace import enrich_qc_review_summary, validate_qc_review_summary
 
 log = logging.getLogger(__name__)
 
 
-def _is_tumor_aware(tissue_type: Optional[str]) -> bool:
-    return is_tumor_context(tissue_type)
+_is_tumor_aware = is_tumor_context
 
 
 def _diff_qc_recommendations(
@@ -504,13 +503,6 @@ def _store_qc_trace(
 def _detect_cell_type_key(adata: AnnData) -> Optional[str]:
     """Detect a likely cell type annotation column for benchmark stratification."""
     return resolve_cell_type_key(adata)
-
-
-def _md_cell(value: Any) -> str:
-    """Render a value safely inside a Markdown table cell."""
-    if value is None:
-        return ""
-    return str(value).replace("\n", " ").replace("|", "/")
 
 
 def _export_qc_review_summary(

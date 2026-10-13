@@ -7,7 +7,6 @@ empirical comparison demonstrates a Pareto improvement.
 
 from __future__ import annotations
 
-import hashlib
 import uuid
 from importlib.util import find_spec
 from typing import Any, Literal
@@ -19,6 +18,7 @@ from anndata import AnnData
 
 from ..decision import DecisionCard, PreprocessPolicy, RunEvidence
 from ..utils.context import AnalysisContext, infer_analysis_context
+from ..utils.helpers import _policy_input_fingerprint, assert_raw_counts
 from ..utils.sanitize import sanitize_for_hdf5
 from .config import HVGConfig, IntegrationConfig, NormalizationConfig
 from .hvg import find_hvgs
@@ -26,39 +26,16 @@ from .integrate import batch_correction, detect_integration_confounding
 from .normalize import normalize_data
 
 
-def _fingerprint(adata: AnnData) -> dict[str, Any]:
-    digest = hashlib.sha256()
-    for name in adata.obs_names.astype(str):
-        digest.update(name.encode("utf-8"))
-        digest.update(b"\0")
-    matrix = adata.layers.get("counts", adata.X)
-    matrix_digest = hashlib.sha256()
-    if sparse.issparse(matrix):
-        csr = matrix.tocsr()
-        matrix_digest.update(np.ascontiguousarray(csr.data).tobytes())
-        matrix_digest.update(np.ascontiguousarray(csr.indices).tobytes())
-        matrix_digest.update(np.ascontiguousarray(csr.indptr).tobytes())
-    else:
-        matrix_digest.update(np.ascontiguousarray(matrix).tobytes())
-    return {
-        "n_obs": int(adata.n_obs),
-        "n_vars": int(adata.n_vars),
-        "obs_names_sha256": digest.hexdigest(),
-        "matrix_source": "layers[counts]" if "counts" in adata.layers else "X",
-        "matrix_sha256": matrix_digest.hexdigest(),
-    }
+def _fingerprint(adata: AnnData, context: AnalysisContext) -> dict[str, Any]:
+    return _policy_input_fingerprint(adata, context=context)
 
 
 def _looks_like_counts(matrix) -> bool:
-    values = matrix.data if sparse.issparse(matrix) else np.asarray(matrix).ravel()
-    if values.size > 100_000:
-        values = values[:100_000]
-    return bool(
-        values.size
-        and np.all(np.isfinite(values))
-        and np.min(values) >= 0
-        and np.allclose(values, np.rint(values), atol=1e-6)
-    )
+    try:
+        assert_raw_counts(matrix)
+    except (TypeError, ValueError):
+        return False
+    return True
 
 
 def _is_umi_assay(context: AnalysisContext) -> bool:
@@ -207,7 +184,7 @@ def recommend_preprocess_policy(
         status=status,
         context=resolved,
         consumer=consumer,
-        input_fingerprint=_fingerprint(adata),
+        input_fingerprint=_fingerprint(adata, resolved),
         layer_contract={
             "counts": "layers[counts]",
             "normalized_full": "layers[normalized_full] and raw",
@@ -308,8 +285,11 @@ def apply_preprocess_policy(
         raise RuntimeError(
             "Blocked preprocessing policies cannot be applied: " + "; ".join(policy.blockers)
         )
-    if _fingerprint(adata) != policy.input_fingerprint:
-        raise ValueError("Preprocess policy input fingerprint does not match this AnnData object.")
+    if policy.input_fingerprint.get("schema_version") != "sclucid_policy_input_v2":
+        raise ValueError("Preprocess policy input fingerprint is incomplete or outdated; rerun preprocessing review.")
+    assert_raw_counts(adata.layers.get("counts", adata.X))
+    if _fingerprint(adata, policy.context) != policy.input_fingerprint:
+        raise ValueError("Preprocess policy input fingerprint does not match this AnnData object; rerun preprocessing review.")
     if policy.run_integration and not policy.execution.get("integration_allowed", False):
         raise RuntimeError(
             "Integration is blocked by the recorded batch-biology confounding review."

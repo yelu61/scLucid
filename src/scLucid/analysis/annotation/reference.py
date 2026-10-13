@@ -223,9 +223,17 @@ def run_celltypist(
     majority_voting: bool = True,
     use_raw: bool = True,
     key_added: str = "celltypist",
+    *,
+    layer: Optional[str] = None,
+    over_clustering: Optional[str] = None,
 ) -> AnnData:
     """
-    Run CellTypist for automated annotation. Stores results in adata.obs.
+    Run CellTypist on an explicit full-gene log1p expression source.
+
+    ``layer`` requires ``use_raw=False``. ``over_clustering`` names an existing
+    obs column for majority voting. Predictions remain reference-model labels,
+    not manual annotations or malignancy calls. Confidence is maximum model
+    probability for the original predicted label, not calibrated accuracy.
 
     Parameters
     ----------
@@ -243,18 +251,47 @@ def run_celltypist(
         if recommendation["tissue_match_warning"]:
             log.warning(recommendation["message"])
 
-    input_adata = adata.raw.to_adata() if use_raw and adata.raw is not None else adata
-    pred = celltypist.annotate(input_adata, model=model, majority_voting=majority_voting)
-    adata.obs[f"{key_added}_predicted_labels"] = pred.predicted_labels["predicted_labels"].reindex(
-        adata.obs.index
-    )
-    adata.obs[f"{key_added}_conf_score"] = pred.predicted_labels["conf_score"].reindex(
-        adata.obs.index
-    )
+    from scipy import sparse
+
+    if layer is not None and use_raw:
+        raise ValueError("Choose layer with use_raw=False, or use_raw=True without layer")
+    if use_raw and adata.raw is None:
+        raise ValueError("use_raw=True requires adata.raw; choose a log1p layer explicitly")
+    source = adata.raw if use_raw else adata
+    matrix = source.X if layer is None else adata.layers[layer]
+    if not adata.obs_names.is_unique or not source.var_names.is_unique or adata.n_obs == 0:
+        raise ValueError("CellTypist requires nonempty cells and unique cell/feature identifiers")
+    values = matrix.data if sparse.issparse(matrix) else np.asarray(matrix)
+    if not np.isfinite(values).all() or (values < 0).any():
+        raise ValueError("CellTypist requires finite nonnegative log1p expression")
+    input_adata = AnnData(X=matrix.copy(), obs=adata.obs.copy(), var=source.var.copy())
+    options = {}
+    if over_clustering is not None:
+        if over_clustering not in adata.obs or adata.obs[over_clustering].isna().any():
+            raise ValueError("over_clustering requires a complete obs column")
+        options["over_clustering"] = adata.obs[over_clustering].astype(str).to_numpy()
+    pred = celltypist.annotate(input_adata, model=model, majority_voting=majority_voting, **options)
+    labels = pred.predicted_labels
+    probabilities = pred.probability_matrix
+    for frame in (labels, probabilities):
+        if not frame.index.is_unique or set(frame.index) != set(adata.obs_names):
+            raise ValueError("CellTypist returned mismatched cell identifiers")
+    labels = labels.reindex(adata.obs_names)
+    probabilities = probabilities.reindex(adata.obs_names)
+    required = ["predicted_labels"] + (["majority_voting"] if majority_voting else [])
+    if not set(required).issubset(labels) or labels[required].isna().any().any():
+        raise ValueError("CellTypist returned incomplete labels")
+    numeric = probabilities.to_numpy(dtype=float)
+    if not numeric.size or not np.isfinite(numeric).all() or (numeric < 0).any() or (numeric > 1).any():
+        raise ValueError("CellTypist returned invalid probabilities")
+    # conf_score is added by CellTypist.to_adata, not by predicted_labels.
+    adata.obs[f"{key_added}_predicted_labels"] = labels["predicted_labels"]
+    adata.obs[f"{key_added}_conf_score"] = probabilities.max(axis=1)
+    majority_key = f"{key_added}_majority_voting"
     if majority_voting:
-        adata.obs[f"{key_added}_majority_voting"] = pred.predicted_labels[
-            "majority_voting"
-        ].reindex(adata.obs.index)
+        adata.obs[majority_key] = labels["majority_voting"]
+    elif majority_key in adata.obs:
+        del adata.obs[majority_key]
 
     confidences = pd.to_numeric(adata.obs[f"{key_added}_conf_score"], errors="coerce")
     median_conf = float(confidences.median()) if len(confidences) else 0.0
@@ -264,7 +301,9 @@ def run_celltypist(
         adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("annotation", {})
     )
     celltypist_info = {
-        "model": model,
+        "model": str(model),
+        "layer": layer, "use_raw": use_raw, "over_clustering": over_clustering,
+        "confidence_basis": "maximum model probability for predicted label",
         "majority_voting": majority_voting,
         "timestamp": str(pd.Timestamp.now()),
         "median_confidence": median_conf,
@@ -272,6 +311,7 @@ def run_celltypist(
     }
     annotation_ns[f"{key_added}_results"] = sanitize_for_hdf5(celltypist_info)
 
+    annotation_ns["out_of_reference_warning"] = {"warning": False}
     if low_conf_fraction > 0.2:
         annotation_ns["out_of_reference_warning"] = {
             "warning": True,

@@ -6,8 +6,10 @@ and stratifying patients based on molecular features.
 """
 
 import logging
+import warnings
 from typing import Dict, Optional
 
+import numpy as np
 import pandas as pd
 from anndata import AnnData
 from sklearn.ensemble import RandomForestClassifier
@@ -160,6 +162,8 @@ class ResponsePredictor:
         method: str = "signature",
         signatures: Optional[Dict] = None,
     ):
+        if method not in {"signature", "ml", "hybrid"}:
+            raise ValueError(f"Unknown therapy scoring method: {method!r}")
         self.method = method
         self.signatures = signatures or RESPONSE_SIGNATURES
         self.predictions_: Optional[pd.DataFrame] = None
@@ -205,10 +209,7 @@ class ResponsePredictor:
                 continue
 
             expr = adata[:, available].X.mean(axis=1)
-            if hasattr(expr, "toarray"):
-                expr = expr.toarray().flatten()
-
-            scores[signature_name] = expr
+            scores[signature_name] = np.asarray(expr).reshape(-1)
 
         self.predictions_ = pd.DataFrame(scores, index=adata.obs_names)
 
@@ -248,51 +249,44 @@ class ResponsePredictor:
             self._fit_ml(adata, response_labels)
 
     def predict_therapy_response(
-        self,
-        adata: AnnData,
-        therapy_type: str = "chemotherapy",
+        self, adata: AnnData, therapy_type: str = "chemotherapy",
     ) -> pd.DataFrame:
+        """Return exploratory scores, never calibrated probabilities or response labels.
+
+        Recompute on the supplied object; cached scores may describe other cells.
+        ML/hybrid prediction needs a validated held-out prediction path.
         """
-        Predict response to a specific therapy type.
-
-        Parameters
-        ----------
-        adata : AnnData
-            Expression data
-        therapy_type : str
-            Type of therapy ("chemotherapy", "immunotherapy", "targeted")
-
-        Returns:
-        -------
-        pd.DataFrame
-            Response predictions
-        """
-        if self.predictions_ is None:
-            self.fit(adata)
-
+        if self.method != "signature":
+            raise NotImplementedError(
+                "ML/hybrid therapy prediction requires a validated held-out prediction "
+                "path; training-set predictions are not therapy response evidence."
+            )
+        signature_pairs = {
+            "chemotherapy": ("chemotherapy_sensitive", "chemotherapy_resistant"),
+            "immunotherapy": ("immunotherapy_responsive", "immunotherapy_nonresponsive"),
+            "targeted": ("targeted_therapy_sensitive", "targeted_therapy_resistant"),
+        }
+        if therapy_type not in signature_pairs:
+            raise ValueError(f"Unknown therapy_type: {therapy_type!r}")
+        if not adata.obs_names.is_unique or not adata.var_names.is_unique:
+            raise ValueError("Therapy scoring requires unique cell and gene identifiers")
+        values = adata.X.data if hasattr(adata.X, "tocsr") else np.asarray(adata.X)
+        if not np.isfinite(values).all() or (values < 0).any():
+            raise ValueError("Therapy scoring requires finite nonnegative normalized expression")
+        positive, negative = signature_pairs[therapy_type]
+        coverage = {name: len(set(self.signatures.get(name, [])) & set(adata.var_names))
+                    for name in (positive, negative)}
+        if not all(coverage.values()):
+            raise ValueError("Both therapy signatures need overlapping genes; missing evidence is not zero")
+        self._fit_signature(adata)
         predictions = pd.DataFrame(index=adata.obs_names)
-
-        if therapy_type == "chemotherapy":
-            if "chemotherapy_sensitive" in self.predictions_.columns:
-                sensitive = self.predictions_["chemotherapy_sensitive"]
-                resistant = self.predictions_.get("chemotherapy_resistant", 0)
-                predictions["response_score"] = sensitive - resistant
-                predictions["predicted_response"] = predictions["response_score"] > 0
-
-        elif therapy_type == "immunotherapy":
-            if "immunotherapy_responsive" in self.predictions_.columns:
-                responsive = self.predictions_["immunotherapy_responsive"]
-                nonresponsive = self.predictions_.get("immunotherapy_nonresponsive", 0)
-                predictions["response_score"] = responsive - nonresponsive
-                predictions["predicted_response"] = predictions["response_score"] > 0
-
-        elif therapy_type == "targeted":
-            if "targeted_therapy_sensitive" in self.predictions_.columns:
-                sensitive = self.predictions_["targeted_therapy_sensitive"]
-                resistant = self.predictions_.get("targeted_therapy_resistant", 0)
-                predictions["response_score"] = sensitive - resistant
-                predictions["predicted_response"] = predictions["response_score"] > 0
-
+        predictions["response_score"] = self.predictions_[positive] - self.predictions_[negative]
+        predictions.attrs.update({
+            "evidence_level": "exploratory",
+            "claim_boundary": "Expression signature difference; not a calibrated probability or clinical response prediction",
+            "therapy_type": therapy_type,
+            "signature_gene_counts": coverage,
+        })
         return predictions
 
     def stratify_patients(
@@ -347,41 +341,53 @@ class ResponsePredictor:
         return strata
 
 
+def score_therapy_signatures(
+    adata: AnnData,
+    therapy_type: str = "chemotherapy",
+    key_added: str = "therapy_response",
+    *,
+    layer: Optional[str] = None,
+) -> pd.DataFrame:
+    """Score exploratory therapy-associated expression on nonnegative normalized data.
+
+    Provide a normalized/log1p layer, never scaled or batch-corrected expression.
+    No binary response, calibrated probability, or patient prediction is produced.
+    """
+    source = adata
+    if layer is not None:
+        if layer not in adata.layers:
+            raise KeyError(f"Layer {layer!r} is missing")
+        source = AnnData(X=adata.layers[layer], obs=adata.obs.copy(), var=adata.var.copy())
+    predictions = ResponsePredictor().predict_therapy_response(source, therapy_type)
+    adata.obs[f"{key_added}_response_score"] = predictions["response_score"]
+    # A rerun must not retain the former unsupported binary response call.
+    legacy = f"{key_added}_predicted_response"
+    if legacy in adata.obs:
+        del adata.obs[legacy]
+    metadata = dict(predictions.attrs)
+    metadata["expression_source"] = f"layers/{layer}" if layer is not None else "X"
+    adata.uns.setdefault("sclucid", {}).setdefault("tumor", {}).setdefault(
+        "therapy_signature_scores", {}
+    )[key_added] = metadata
+    log.info("Scored exploratory %s signatures for %s cells", therapy_type, len(predictions))
+    return predictions
+
+
 def predict_therapy_response(
     adata: AnnData,
     therapy_type: str = "chemotherapy",
     method: str = "signature",
     key_added: str = "therapy_response",
 ) -> pd.DataFrame:
-    """
-    Predict therapy response for all cells.
-
-    Parameters
-    ----------
-    adata : AnnData
-        Expression data
-    therapy_type : str
-        Type of therapy
-    method : str
-        Prediction method
-    key_added : str
-        Key prefix for storing results
-
-    Returns:
-    -------
-    pd.DataFrame
-        Response predictions
-    """
-    predictor = ResponsePredictor(method=method)
-    predictions = predictor.predict_therapy_response(adata, therapy_type)
-
-    # Store in adata
-    for col in predictions.columns:
-        adata.obs[f"{key_added}_{col}"] = predictions[col]
-
-    log.info(f"Predicted {therapy_type} response for {len(predictions)} cells")
-
-    return predictions
+    """Deprecated scoring alias; no binary response predictions are returned."""
+    warnings.warn(
+        "predict_therapy_response returns exploratory signature scores only; "
+        "use score_therapy_signatures. No clinical response labels are produced.",
+        FutureWarning, stacklevel=2,
+    )
+    if method != "signature":
+        raise NotImplementedError("Only exploratory signature scoring is available")
+    return score_therapy_signatures(adata, therapy_type, key_added)
 
 
 def stratify_patients(

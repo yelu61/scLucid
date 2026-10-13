@@ -8,7 +8,6 @@ tumor cells and microenvironment components.
 import logging
 from typing import Dict, List, Optional, Tuple
 
-import numpy as np
 import pandas as pd
 from anndata import AnnData
 
@@ -164,45 +163,17 @@ class InteractionAnalyzer:
         n_permutations: int = 100,
         pvalue_threshold: float = 0.05,
     ) -> pd.DataFrame:
+        """Unavailable until a valid null model and multiple-testing procedure exist.
+
+        Descriptive scores remain available through ``analyze_interactions``.
+        This method previously returned random placeholder p-values; those
+        results must not be used for inference.
         """
-        Find statistically significant interactions.
-
-        Parameters
-        ----------
-        adata : AnnData
-            Expression data
-        n_permutations : int
-            Number of permutations for significance testing
-        pvalue_threshold : float
-            P-value threshold
-
-        Returns:
-        -------
-        pd.DataFrame
-            Significant interactions
-        """
-        if self.interaction_scores_ is None:
-            raise ValueError("Run analyze_interactions first")
-
-        # Calculate empirical p-values via permutation
-        observed_scores = self.interaction_scores_["interaction_score"].values
-        pvalues = []
-
-        for _ in range(n_permutations):
-            # Shuffle cell labels
-            shuffled = adata.obs.copy()
-            for col in shuffled.columns:
-                shuffled[col] = np.random.permutation(shuffled[col].values)
-
-            # Recalculate (simplified - would need full recalculation in practice)
-            permuted_scores = np.random.permutation(observed_scores)
-
-        # Simplified p-value calculation
-        results = self.interaction_scores_.copy()
-        results["pvalue"] = np.random.uniform(0, 1, len(results))  # Placeholder
-        results["significant"] = results["pvalue"] < pvalue_threshold
-
-        return results[results["significant"]]
+        raise NotImplementedError(
+            "Interaction significance is unavailable: the former implementation "
+            "returned placeholder p-values. Use descriptive interaction scores "
+            "or an independently validated communication backend."
+        )
 
 
 def analyze_cell_interactions(

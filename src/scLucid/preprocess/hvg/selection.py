@@ -158,7 +158,9 @@ def select_hvg_sets(
             raise KeyError(f"HVG key '{k}' not found in adata.var.")
 
     # --- Suggestion for HVG set choice ---
-    if show_suggestion:
+    # Comparative guidance only helps when two or more masks are compared;
+    # single-mask 'direct' selection is the common default and stays quiet.
+    if show_suggestion and len(hvg_keys) >= 2:
         suggestion = suggest_hvg_choice(adata, hvg_keys, mode, set_roles=set_roles)
         print("\n".join(suggestion.get("messages", [])))
 

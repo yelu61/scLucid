@@ -82,6 +82,143 @@ def test_public_proportion_config_rejects_unimplemented_fisher():
         )
 
 
+@pytest.mark.parametrize("config_class", [ProportionConfig, PublicProportionConfig])
+def test_proportion_config_explicit_contrast_serializes_and_validates(config_class):
+    config = config_class(
+        celltype_col="cell_type",
+        sample_col="sample",
+        condition_col="condition",
+        contrast=("reference", "test"),
+    )
+    assert config.model_dump()["contrast"] == ("reference", "test")
+    with pytest.raises(ValidationError, match="distinct"):
+        config_class(
+            celltype_col="cell_type",
+            sample_col="sample",
+            condition_col="condition",
+            contrast=("same", "same"),
+        )
+
+
+@pytest.mark.parametrize("method", ["clr-t-test", "clr-wilcoxon", "clr-ols", "t-test"])
+def test_explicit_contrast_is_invariant_to_rows_and_reverses_effect(method):
+    prop_df = pd.DataFrame(
+        {"T": [0.6, 0.65, 0.7, 0.2, 0.3, 0.35], "B": [0.4, 0.35, 0.3, 0.8, 0.7, 0.65]},
+        index=["r1", "r2", "r3", "t1", "t2", "t3"],
+    )
+    condition = pd.Series(["Zref"] * 3 + ["Atest"] * 3, index=prop_df.index)
+    batch = pd.Series(["x", "y", "x"] * 2, index=prop_df.index)
+
+    def run(frame, contrast):
+        return (
+            run_statistical_test(
+                frame,
+                condition_col="condition",
+                test_method=method,
+                sample_to_cond=condition.reindex(frame.index),
+                sample_to_batch=batch,
+                contrast=contrast,
+                legacy_exploratory=method == "t-test",
+            )
+            .set_index("cell_type")
+            .sort_index()
+        )
+
+    forward = run(prop_df, ("Zref", "Atest"))
+    shuffled = run(prop_df.sample(frac=1, random_state=19), ("Zref", "Atest"))
+    reverse = run(prop_df.iloc[::-1], ("Atest", "Zref"))
+    assert set(forward["direction"]) == {"Atest - Zref"}
+    assert set(forward["contrast_source"]) == {"explicit"}
+    np.testing.assert_allclose(forward["mean_diff"], shuffled["mean_diff"])
+    np.testing.assert_allclose(forward["pval"], shuffled["pval"])
+    np.testing.assert_allclose(forward["mean_diff"], -reverse["mean_diff"])
+    np.testing.assert_allclose(forward["pval"], reverse["pval"])
+    np.testing.assert_allclose(forward["padj"], reverse["padj"])
+    if "ci_lower" in forward:
+        np.testing.assert_allclose(forward["ci_lower"], -reverse["ci_upper"])
+        np.testing.assert_allclose(forward["ci_upper"], -reverse["ci_lower"])
+
+
+def test_explicit_paired_contrast_keeps_mouse_pairs_when_shuffled():
+    prop_df = pd.DataFrame(
+        {"T": [0.2, 0.3, 0.4, 0.5, 0.55, 0.7], "B": [0.8, 0.7, 0.6, 0.5, 0.45, 0.3]},
+        index=["m1_L", "m2_L", "m3_L", "m1_R", "m2_R", "m3_R"],
+    )
+    condition = pd.Series(["L"] * 3 + ["R"] * 3, index=prop_df.index)
+    pair = pd.Series(["m1", "m2", "m3"] * 2, index=prop_df.index)
+    results = []
+    for contrast, seed in [(("L", "R"), 1), (("R", "L"), 2)]:
+        frame = prop_df.sample(frac=1, random_state=seed)
+        results.append(
+            run_statistical_test(
+                frame,
+                condition_col="side",
+                test_method="clr-paired-t-test",
+                sample_to_cond=condition.reindex(frame.index),
+                sample_to_pair=pair,
+                contrast=contrast,
+            )
+            .set_index("cell_type")
+            .sort_index()
+        )
+    forward, reverse = results
+    assert set(forward["n_pairs"]) == {3}
+    np.testing.assert_allclose(forward["mean_diff"], -reverse["mean_diff"])
+    np.testing.assert_allclose(forward["pval"], reverse["pval"])
+    np.testing.assert_allclose(forward["ci_lower"], -reverse["ci_upper"])
+
+
+@pytest.mark.parametrize("contrast", [("A", "missing"), ("A", "A"), ("", "B")])
+def test_explicit_contrast_rejects_invalid_or_unobserved_conditions(contrast):
+    frame = pd.DataFrame({"T": [0.2, 0.4], "B": [0.8, 0.6]}, index=["s1", "s2"])
+    condition = pd.Series(["A", "B"], index=frame.index)
+    with pytest.raises(ValueError, match="contrast"):
+        run_statistical_test(frame, "condition", "clr-t-test", condition, contrast=contrast)
+
+
+def test_explicit_contrast_does_not_silently_remove_third_condition():
+    frame = pd.DataFrame({"T": [0.2, 0.4, 0.6], "B": [0.8, 0.6, 0.4]})
+    condition = pd.Series(["A", "B", "C"])
+    with pytest.raises(ValueError, match="subset the input explicitly"):
+        run_statistical_test(frame, "condition", "clr-t-test", condition, contrast=("A", "B"))
+
+
+def test_workflow_alluvial_uses_equal_sample_means_and_explicit_order(monkeypatch):
+    from scLucid.analysis.proportion import pseudobulk
+
+    rows = []
+    samples = [("a1", "A", 90, 10), ("a2", "A", 1, 9), ("b1", "B", 4, 16), ("b2", "B", 6, 14)]
+    for sample, condition, n_t, n_b in samples:
+        rows.extend(
+            {"sample": sample, "condition": condition, "cell_type": cell_type}
+            for cell_type in ["T"] * n_t + ["B"] * n_b
+        )
+    adata = AnnData(np.ones((len(rows), 1)), obs=pd.DataFrame(rows))
+    adata = adata[np.random.default_rng(12).permutation(adata.n_obs)].copy()
+    plotted = []
+    monkeypatch.setattr(
+        pseudobulk,
+        "plot_celltype_alluvial",
+        lambda group_props, **kwargs: plotted.append(group_props.copy()),
+    )
+    config = ProportionConfig(
+        celltype_col="cell_type",
+        sample_col="sample",
+        condition_col="condition",
+        contrast=("B", "A"),
+        auto_configure=False,
+        test_method="clr-t-test",
+        plot_types=["alluvial"],
+    )
+    _, stats = celltype_proportion_analysis(adata, config)
+    assert len(plotted) == 1
+    assert list(plotted[0].index) == ["B", "A"]
+    assert plotted[0].loc["A", "T"] == pytest.approx(0.5)
+    np.testing.assert_allclose(plotted[0].sum(axis=1), 1.0)
+    assert set(stats["direction"]) == {"A - B"}
+    assert adata.uns["sclucid"]["proportion"]["design"]["contrast_source"] == "explicit"
+
+
 def test_deseq2_proportion_backend_returns_standard_columns():
     pytest.importorskip("pydeseq2")
     count_df = pd.DataFrame(

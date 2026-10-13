@@ -1,6 +1,6 @@
 """Configuration for proportion analysis submodule."""
 
-from typing import Dict, List, Literal, Optional
+from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import Field, field_validator
 
@@ -14,6 +14,16 @@ class ProportionConfig(SclucidBaseConfig):
     celltype_col: str = Field(description="Column for cell types")
     sample_col: str = Field(description="Column for sample IDs")
     condition_col: str = Field(description="Column for conditions")
+    contrast: Optional[Tuple[str, str]] = Field(
+        default=None, description="(reference, test); effects are test minus reference."
+    )
+
+    @field_validator("contrast")
+    @classmethod
+    def validate_contrast(cls, value: Optional[Tuple[str, str]]) -> Optional[Tuple[str, str]]:
+        if value is not None and (value[0] == value[1] or not all(x.strip() for x in value)):
+            raise ValueError("contrast must contain two distinct non-empty conditions")
+        return value
 
     # Optional fields
     pairing_col: Optional[str] = Field(default=None)

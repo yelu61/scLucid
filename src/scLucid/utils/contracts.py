@@ -188,9 +188,9 @@ API_LAYER_CONTRACTS: dict[APILayerName, APILayerContract] = {
             "scLucid.preprocess.batch_correction",
         ),
         example_artifacts=(
-            "examples/02_simple_api/qc_step_by_step.py",
-            "examples/02_simple_api/preprocess_step_by_step.py",
-            "examples/02_simple_api/qc_preprocess_review.py",
+            "examples/02_key_api/qc_step_by_step.py",
+            "examples/02_key_api/preprocess_step_by_step.py",
+            "examples/02_key_api/qc_preprocess_review.py",
         ),
         expected_outputs=(
             "inspectable intermediate AnnData state",
@@ -202,13 +202,13 @@ API_LAYER_CONTRACTS: dict[APILayerName, APILayerContract] = {
         name="advanced",
         purpose="Support full audit trails for real exploratory analysis projects.",
         primary_entrypoints=(
-            "examples/03_advanced_notebooks/Step1A-QC_Audit.ipynb",
-            "examples/03_advanced_notebooks/Step1B-Preprocessing_Audit.ipynb",
-            "examples/03_advanced_notebooks/Step2-Annotation_and_Malignancy.ipynb",
+            "examples/03_notebooks/Step1A-QC_Audit.ipynb",
+            "examples/03_notebooks/Step1B-Preprocessing_Audit.ipynb",
+            "examples/03_notebooks/Step2-Annotation_and_Malignancy.ipynb",
             "scripts/run_pbmc_golden_path.py",
         ),
         example_artifacts=(
-            "examples/03_advanced_notebooks/",
+            "examples/03_notebooks/",
             "scripts/run_pbmc_golden_path.py",
         ),
         expected_outputs=(

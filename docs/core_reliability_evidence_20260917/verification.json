@@ -1,0 +1,28 @@
+{
+  "date": "2026-09-17",
+  "tests": {
+    "passed": 171,
+    "skipped": 4,
+    "warnings": 103
+  },
+  "pytest_command": "env NUMBA_CACHE_DIR=/tmp/sclucid-numba MPLCONFIGDIR=/tmp/sclucid-mpl SCLUCID_SAFE_PARALLEL=1 /Users/luye/micromamba/envs/scrna-env/bin/python -m pytest tests/tumor tests/analysis/test_continuous_pseudobulk.py tests/analysis/test_clustering_graph_contract.py tests/analysis/test_clustering.py tests/analysis/test_de_workflows.py tests/analysis/test_direct_api_contracts.py tests/analysis/differential_expression -q --no-cov --disable-warnings",
+  "notebook_command": "env NUMBA_CACHE_DIR=/tmp/sclucid-numba MPLCONFIGDIR=/tmp/sclucid-mpl SCLUCID_SAFE_PARALLEL=1 /Users/luye/micromamba/envs/scrna-env/bin/python scripts/smoke_standard_notebooks.py --malignancy --annotation",
+  "notebook_cells_passed": 55,
+  "full_repository_suite_run": false,
+  "real_cohort_validation": false,
+  "files_sha256": {
+    "src/scLucid/analysis/clustering.py": "efc046bb77a952d3399f1458e6d6aa6acf4ac6c343c591e638222885bffd294e",
+    "src/scLucid/analysis/config.py": "ddb1cd85d8aef2b0ec388553ae97e76331c9ff4f22bc398d9668014f37b3eb1e",
+    "src/scLucid/analysis/differential_expression/de_core.py": "1503102da48718dfdabd995d3a2e18b17e408590c6d28f75d5d95c1b980e1eda",
+    "src/scLucid/tumor/microenvironment/interaction.py": "5ce11fcf49fd6abc9a3602da2408df5049544962ec5443aa103b262d81ceae77",
+    "src/scLucid/tumor/therapy/prediction.py": "98a47c4742092eda4e436cd4d47f4a9b83a5ed2c14971066f923897ded5b3f6a",
+    "src/scLucid/tumor/therapy/__init__.py": "a48057db1ec7482b3a9d81ad85410d4c7096f5cbfdf64a60a0b934a14b4c7ff0",
+    "src/scLucid/tumor/__init__.py": "645b9283b5e0c61797d05c34f608b073d866bfabd09a5b7140193b2d13771435",
+    "src/scLucid/tumor/malignancy/interpretation.py": "9a94a9b5905fdc087ab303783e90aa148fe89d5a3e975811323d47800c13838e",
+    "src/scLucid/tumor/steps.py": "f01655bd903318d82ef4d7c7a8fac53edf9d63b2dd9f778c838f10115ed139e2",
+    "src/scLucid/tumor/trace.py": "2ab1bbe0bf945dd1ec499e88531652c3e4a9a67cb3ed797a6bcd5c8702432eaf",
+    "tests/analysis/test_continuous_pseudobulk.py": "20a0cad3bc6b8f7962f9ee29d7927039cd13b9206660f1eedd1079d5857bafc8",
+    "tests/analysis/test_clustering_graph_contract.py": "19c9f7bf28df90c17391792c7431b998be173f1b3db77ea7b3d10af37892c6fe",
+    "tests/tumor/test_inference_boundaries.py": "d7be19444ed021208b904318846804ec5296845378c637776929044047cb166d"
+  }
+}

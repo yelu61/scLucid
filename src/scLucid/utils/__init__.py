@@ -100,6 +100,7 @@ from .evidence import (
     model_to_dict,
 )
 from .helpers import (
+    assert_raw_counts,
     assess_matrix_semantics,
     build_metadata_dicts,
     merge_obs_metadata,
@@ -108,10 +109,12 @@ from .helpers import (
     subset_adata,
     subset_from_annotations,
     use_layer_as_X,
+    validate_sample_metadata,
 )
 from .io import (
     export_adata_subset,
     load_10x_data,
+    load_samples_from_manifest,
     read_10x,
     read_h5ad,
     write_seurat_conversion_script,
@@ -132,7 +135,12 @@ from .manager import (
     load_gene_sets,
     load_marker_aliases,
 )
-from .manual_review import finalize_manual_review_summary
+from .manual_review import (
+    approve_qc_review,
+    finalize_manual_review_summary,
+    qc_review_candidate,
+    require_qc_review,
+)
 from .marker_sets import filter_marker_dict, flatten_marker_dict
 
 # Import profiling utilities
@@ -201,9 +209,12 @@ from .validation import (
     assert_preprocessing_ready,
     assert_qc_ready,
     check_layer_consistency,
+    record_preprocessed_handoff,
+    require_notebook_handoff,
     validate_adata,
     validate_analysis_results,
     validate_config,
+    validate_preprocessed_handoff,
     validate_workflow_contract,
 )
 from .validation_scaffold import (
@@ -249,6 +260,8 @@ except ImportError:
 
 # Define what should be accessible when importing from this module
 __all__ = [
+    "assert_raw_counts",
+    "validate_sample_metadata",
     # Validation
     "ValidationError",
     "validate_adata",
@@ -329,6 +342,9 @@ __all__ = [
     "flatten_marker_dict",
     "filter_marker_dict",
     "finalize_manual_review_summary",
+    "qc_review_candidate",
+    "approve_qc_review",
+    "require_qc_review",
     "DecisionRecord",
     "EVIDENCE_SCHEMA_VERSION",
     "EvidenceBundle",
@@ -403,6 +419,9 @@ __all__ = [
     "validate_analysis_results",
     "check_layer_consistency",
     "assert_qc_ready",
+    "validate_preprocessed_handoff",
+    "record_preprocessed_handoff",
+    "require_notebook_handoff",
     "assert_preprocessing_ready",
     "assert_analysis_ready",
     "COMPARATIVE_READINESS_LABEL",
@@ -417,6 +436,7 @@ __all__ = [
     "read_10x",
     "read_h5ad",
     "load_10x_data",
+    "load_samples_from_manifest",
     "export_adata_subset",
     "write_seurat_conversion_script",
     "build_metadata_dicts",

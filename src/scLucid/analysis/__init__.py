@@ -151,6 +151,8 @@ _export(
     [
         "score_by_gene_sets",
         "run_module_scoring_workflow",
+        "summarize_sample_scores",
+        "compare_sample_scores",
         "calculate_signature_matrix",
         "plot_signature_heatmap",
         "plot_delta_heatmap",
@@ -241,3 +243,6 @@ _export(
     ],
     optional=True,
 )
+
+_export("sample_features", ["build_population_features", "compare_population_features",
+    "leave_one_unit_out_scores", "compare_paired_changes"])

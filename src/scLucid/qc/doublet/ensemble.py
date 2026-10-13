@@ -639,21 +639,23 @@ def predict_doublets(
 
     Returns:
         AnnData object with doublet predictions added to .obs and .obsm.
+        ``doublet_algorithm_status`` records per-capture completion and
+        ``doublet_call_valid`` distinguishes completed calls from placeholder
+        False values. With ``on_algorithm_failure='raise'``, incomplete
+        requested runs raise before final predictions are merged.
     """
     # === 1. CONFIGURATION SETUP ===
-    cfg = DoubletConfig()
-    if config is not None:
-        cfg = config.model_copy(deep=True)
-        if kwargs:
-            cfg = cfg.model_copy(update=kwargs, deep=True)
-    elif kwargs:
-        cfg = cfg.model_copy(update=kwargs, deep=True)
+    cfg = DoubletConfig.model_validate(
+        {**(config.model_dump() if config is not None else {}), **kwargs}
+    )
 
     log.info("--- Running Final Doublet Prediction Workflow ---")
 
     # Validate input data
     if sample_key not in adata.obs.columns:
         raise ValueError(f"Sample key '{sample_key}' not found in adata.obs")
+    if adata.obs[sample_key].isna().any():
+        raise ValueError(f"Sample key '{sample_key}' contains missing detection-group identifiers")
 
     samples = adata.obs[sample_key].unique()
     if len(samples) == 0:
@@ -672,6 +674,10 @@ def predict_doublets(
     algo_pred_col = f"{cfg.method}_predicted"
     adata.obs[algo_score_col] = np.nan
     adata.obs[algo_pred_col] = False
+    # Invalidate any previous run before a possible failure on this object.
+    adata.obs[FINAL_PRED_COL] = False
+    adata.obs["doublet_algorithm_status"] = "disabled"
+    adata.obs["doublet_call_valid"] = False
 
     # Use a dispatcher for multi-algorithm support ---
     ALGORITHM_DISPATCHER = {
@@ -687,27 +693,66 @@ def predict_doublets(
         )
 
     # === 2. ALGORITHMIC DETECTION (Per-Sample) ===
-    if cfg.run_algorithm:
-        log.info(f"Running {cfg.method} doublet detection...")
-
-        for sample in samples:
+    algorithm_runs = []
+    for sample in samples:
+        sample_mask = adata.obs[sample_key] == sample
+        data_view = adata[sample_mask]
+        status, reason, n_scored = "disabled", "run_algorithm=False", 0
+        if cfg.run_algorithm:
             log.info(f"Processing sample '{sample}' with {cfg.method}...")
-            sample_mask = adata.obs[sample_key] == sample
-            data_view = adata[sample_mask]
-
             if data_view.n_obs < 50:
-                log.warning(
-                    f"Skipping {sample}: fewer than 50 cells (insufficient for reliable doublet detection)."
-                )
-                continue
+                status, reason = "skipped_insufficient_cells", "fewer than 50 cells"
+            else:
+                try:
+                    scores, predicted = ALGORITHM_DISPATCHER[cfg.method](data_view, sample, cfg)
+                    if scores is None or predicted is None:
+                        raise ValueError(
+                            "backend returned no scores or predictions; see backend log"
+                        )
+                    scores = np.asarray(scores, dtype=float).ravel()
+                    predicted = np.asarray(predicted).ravel()
+                    if scores.size != data_view.n_obs or predicted.size != data_view.n_obs:
+                        raise ValueError(
+                            "backend output length does not match detection-group cells"
+                        )
+                    if not np.isfinite(scores).all() or not np.isin(predicted, [False, True]).all():
+                        raise ValueError(
+                            "backend returned non-finite scores or invalid binary predictions"
+                        )
+                    adata.obs.loc[sample_mask, algo_score_col] = scores
+                    adata.obs.loc[sample_mask, algo_pred_col] = predicted.astype(bool)
+                    status, reason, n_scored = "success", "", int(scores.size)
+                except Exception as exc:
+                    status, reason = "failed", f"{type(exc).__name__}: {exc}"
+            if status != "success":
+                log.warning("Doublet detection incomplete for %s: %s", sample, reason)
+        adata.obs.loc[sample_mask, "doublet_algorithm_status"] = status
+        algorithm_runs.append(
+            {
+                "sample": str(sample),
+                "status": status,
+                "reason": reason,
+                "n_cells": int(data_view.n_obs),
+                "n_scored": n_scored,
+            }
+        )
 
-            scores, predicted = ALGORITHM_DISPATCHER[cfg.method](data_view, sample, cfg)
-
-            if scores is not None and predicted is not None:
-                adata.obs.loc[sample_mask, algo_score_col] = scores
-                adata.obs.loc[sample_mask, algo_pred_col] = predicted
-    else:
-        log.info("Skipping algorithmic detection as per configuration (run_algorithm=False).")
+    doublet_params = (
+        adata.uns.setdefault("sclucid", {}).setdefault("qc", {}).setdefault("doublet_params", {})
+    )
+    doublet_params.update(
+        {
+            "algorithm_runs": pd.DataFrame(algorithm_runs),
+            "detection_group_key": sample_key,
+            "on_algorithm_failure": cfg.on_algorithm_failure,
+        }
+    )
+    incomplete = [run for run in algorithm_runs if run["status"] not in {"success", "disabled"}]
+    if incomplete and cfg.on_algorithm_failure == "raise":
+        raise RuntimeError(
+            "Doublet detection incomplete; no valid final calls were produced: "
+            + "; ".join(f"{run['sample']}: {run['reason']}" for run in incomplete)
+        )
 
     # === 3. HEURISTIC DETECTION (Global) ===
     adata.obs[HEURISTIC_PRED_COL] = False
@@ -748,6 +793,11 @@ def predict_doublets(
         algorithm_pred_col=algo_pred_col,
     )
     adata.obs[FINAL_PRED_COL] = merged_pred
+    adata.obs["doublet_call_valid"] = (
+        adata.obs["doublet_algorithm_status"].eq("success")
+        if cfg.run_algorithm
+        else bool(cfg.use_heuristics)
+    )
 
     external_evidence = _collect_external_doublet_evidence(
         adata,

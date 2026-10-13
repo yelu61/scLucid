@@ -25,6 +25,7 @@ class ClusteringConfig(SclucidBaseConfig):
     resolution: float = Field(default=1.0, gt=0, description="Resolution for leiden/louvain")
     n_clusters: Optional[int] = Field(default=None, ge=2, description="For kmeans")
     use_rep: str = Field(default="X_pca", description="Embedding to use")
+    recompute_neighbors: bool = Field(default=False, description="Explicitly rebuild the graph before clustering")
     key_added: Optional[str] = Field(default=None, description="Key for adata.obs")
     random_state: int = Field(default=42)
     plot: bool = Field(default=False)
@@ -204,8 +205,9 @@ class PseudobulkDEConfig(SclucidBaseConfig):
     design_covariates: List[str] = Field(
         default_factory=list,
         description=(
-            "Sample-level covariates to include in the Python logCPM linear model "
-            "path, for example batch or patient identifiers."
+            "Sample-level covariates for covariate-aware backends. Numeric dtypes "
+            "are continuous; string, boolean and categorical dtypes are factors. "
+            "Cast numeric category codes to category; block_col is always categorical."
         ),
     )
     robust_cov_type: Literal["HC0", "HC1", "HC2", "HC3", "nonrobust"] = Field(
@@ -303,7 +305,9 @@ class EnrichmentConfig(SclucidBaseConfig):
 
     # General parameters
     max_padj: float = Field(default=0.05, gt=0, le=1)
-    cutoff_pval: float = Field(default=0.05, gt=0, le=1)
+    cutoff_pval: Optional[float] = Field(
+        default=0.05, gt=0, le=1, description="Result display cutoff; None retains all rows."
+    )
     key_added: str = Field(default="enrichment")
     n_plot_terms: int = Field(default=15, ge=1)
 
@@ -311,6 +315,9 @@ class EnrichmentConfig(SclucidBaseConfig):
     n_top_genes_ora: int = Field(default=100, ge=1)
     min_genes_for_ora: int = Field(default=10, ge=1)
     background: Optional[List[str]] = Field(default=None)
+    ora_selection: Literal["top_n", "de_threshold"] = Field(default="top_n")
+    min_abs_log2fc: float = Field(default=0.0, ge=0)
+    ora_direction: Literal["up", "down", "both"] = Field(default="up")
 
     # GSEA parameters
     rank_col_gsea: str = Field(default="logfoldchanges")
@@ -388,6 +395,16 @@ class ProportionConfig(SclucidBaseConfig):
     celltype_col: str = Field(description="Column for cell types")
     sample_col: str = Field(description="Column for sample IDs")
     condition_col: str = Field(description="Column for conditions")
+    contrast: Optional[Tuple[str, str]] = Field(
+        default=None, description="(reference, test); effects are test minus reference."
+    )
+
+    @field_validator("contrast")
+    @classmethod
+    def validate_contrast(cls, value: Optional[Tuple[str, str]]) -> Optional[Tuple[str, str]]:
+        if value is not None and (value[0] == value[1] or not all(x.strip() for x in value)):
+            raise ValueError("contrast must contain two distinct non-empty conditions")
+        return value
 
     # Optional fields
     pairing_col: Optional[str] = Field(default=None)

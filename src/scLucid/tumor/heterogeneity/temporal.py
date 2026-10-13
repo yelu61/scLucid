@@ -114,58 +114,58 @@ class TemporalAnalyzer:
         treatment_key: str = "treatment",
         response_key: str = "response",
         clone_key: str = "clone_id",
+        *,
+        patient_key: Optional[str] = None,
+        sample_key: Optional[str] = None,
     ) -> pd.DataFrame:
+        """Summarize each actual patient/sample/time observation separately.
+
+        Both identifiers are required. This is descriptive clonal diversity,
+        not a model of response or a reconstruction of lineage/causal dynamics.
         """
-        Analyze treatment response trajectories.
-
-        Parameters
-        ----------
-        adata : AnnData
-            Expression data with treatment information
-        treatment_key : str
-            Column containing treatment information
-        response_key : str
-            Column containing response status
-        clone_key : str
-            Column containing clone IDs
-
-        Returns:
-        -------
-        pd.DataFrame
-            Treatment response trajectories
-        """
-        results = []
-
-        time_points = sorted(adata.obs[self.time_key].unique())
-
-        for time_point in time_points:
-            mask = adata.obs[self.time_key] == time_point
-            time_adata = adata[mask]
-
-            result = {
-                "time_point": time_point,
-                "n_cells": time_adata.n_obs,
-            }
-
-            # Treatment status
-            if treatment_key in time_adata.obs.columns:
-                result["treatment"] = time_adata.obs[treatment_key].iloc[0]
-
-            # Response status
-            if response_key in time_adata.obs.columns:
-                result["response"] = time_adata.obs[response_key].iloc[0]
-
-            # Clonal composition
-            clone_counts = time_adata.obs[clone_key].value_counts()
-            result["n_clones"] = len(clone_counts)
-            result["shannon_diversity"] = -np.sum(
-                (clone_counts / clone_counts.sum())
-                * np.log(clone_counts / clone_counts.sum() + 1e-10)
+        if patient_key is None or sample_key is None:
+            raise ValueError(
+                "patient_key and sample_key are required; pooled time points are invalid"
             )
-
-            results.append(result)
-
-        return pd.DataFrame(results)
+        keys = [patient_key, sample_key, self.time_key, treatment_key, response_key, clone_key]
+        if len(keys) != len(set(keys)):
+            raise ValueError(
+                "Patient, sample, time, treatment, response and clone keys must differ"
+            )
+        frame = adata.obs[keys]
+        if (
+            frame.empty
+            or frame.isna().any().any()
+            or frame.astype(str).apply(lambda col: col.str.strip().eq("")).any().any()
+        ):
+            raise ValueError("Complete nonempty patient/sample/time and clone metadata required")
+        for col in [patient_key, self.time_key, treatment_key, response_key]:
+            if frame.groupby(sample_key, observed=True)[col].nunique().gt(1).any():
+                raise ValueError(f"Metadata '{col}' is inconsistent within sample '{sample_key}'")
+        rows = []
+        for sample, block in frame.groupby(sample_key, observed=True, sort=False):
+            counts = block[clone_key].value_counts()
+            counts = counts[counts > 0]
+            proportions = counts / counts.sum()
+            rows.append(
+                {
+                    "patient": block[patient_key].iloc[0],
+                    "sample": sample,
+                    "time_point": block[self.time_key].iloc[0],
+                    "treatment": block[treatment_key].iloc[0],
+                    "response": block[response_key].iloc[0],
+                    "n_cells": len(block),
+                    "n_clones": len(counts),
+                    "shannon_diversity": float(-(proportions * np.log(proportions)).sum()),
+                }
+            )
+        result = pd.DataFrame(rows)
+        result.attrs.update(
+            patient_key=patient_key,
+            sample_key=sample_key,
+            claim_boundary="Sample-level observed clone summaries; not response prediction or lineage direction",
+        )
+        return result
 
     def calculate_clone_turnover(
         self,
@@ -273,31 +273,18 @@ def analyze_treatment_response_trajectory(
     treatment_key: str = "treatment",
     response_key: str = "response",
     clone_key: str = "clone_id",
+    *,
+    patient_key: Optional[str] = None,
+    sample_key: Optional[str] = None,
 ) -> pd.DataFrame:
-    """
-    Analyze treatment response trajectories.
-
-    Parameters
-    ----------
-    adata : AnnData
-        Expression data with treatment information
-    time_key : str
-        Column containing time points
-    treatment_key : str
-        Column containing treatment information
-    response_key : str
-        Column containing response status
-    clone_key : str
-        Column containing clone IDs
-
-    Returns:
-    -------
-    pd.DataFrame
-        Treatment response trajectories
-    """
-    analyzer = TemporalAnalyzer(time_key=time_key)
-    return analyzer.analyze_treatment_response_trajectory(
-        adata, treatment_key, response_key, clone_key
+    """Sample-level descriptive clone summaries; explicit patient/sample IDs required."""
+    return TemporalAnalyzer(time_key=time_key).analyze_treatment_response_trajectory(
+        adata,
+        treatment_key,
+        response_key,
+        clone_key,
+        patient_key=patient_key,
+        sample_key=sample_key,
     )
 
 

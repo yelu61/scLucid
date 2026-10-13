@@ -134,6 +134,14 @@ class DoubletConfig(SclucidBaseConfig):
         default=True,
         description="If False, skips algorithmic detection. Useful for heuristic-only runs.",
     )
+    on_algorithm_failure: Literal["warn", "raise"] = Field(
+        default="warn",
+        description=(
+            "Policy for failed or insufficient-cell detection groups. 'warn' preserves "
+            "legacy execution with invalid calls marked for review; 'raise' stops before "
+            "merging predictions when any requested algorithm run is incomplete."
+        ),
+    )
     method: Literal[
         "scrublet",
         "scanpy_scrublet",
@@ -404,6 +412,28 @@ class MarkingConfig(SclucidBaseConfig):
     plot_outliers: bool = Field(default=True)
     cols_to_plot: Optional[List[str]] = Field(default=None)
     show_plots: bool = Field(default=True, description="Display plots interactively.")
+
+    # --- Sample-aware adaptive marking (optional) ---
+    adaptive_metrics: List[str] = Field(
+        default_factory=list,
+        description=(
+            "QC metrics to mark with per-batch adaptive thresholds "
+            "(AdaptiveThresholdCalculator), e.g. ['n_genes_by_counts', "
+            "'total_counts', 'pct_counts_mt']. Writes outlier_{metric}_adaptive "
+            "columns. Batches are the sample_key passed to mark_low_quality_cell."
+        ),
+    )
+    adaptive_method: Literal["hierarchical", "independent", "pooled"] = Field(
+        default="hierarchical",
+        description=(
+            "Adaptive threshold strategy. 'hierarchical' is an empirical-Bayes-style "
+            "heuristic shrinkage toward the global distribution, not a formal model."
+        ),
+    )
+    adaptive_percentile: float = Field(
+        default=95.0, gt=50.0, lt=100.0,
+        description="Percentile anchor for the independent/pooled adaptive strategies.",
+    )
 
     @field_validator("qc_metrics_mad")
     @classmethod

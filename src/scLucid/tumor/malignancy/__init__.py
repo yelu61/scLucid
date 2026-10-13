@@ -13,7 +13,7 @@ from .classification import (
     classify_malignant_cells,
     score_malignancy_potential,
 )
-from .interpretation import run_malignancy_interpretation
+from .interpretation import apply_malignancy_review, run_malignancy_interpretation
 from .scoring import (
     MalignancyScorer,
     calculate_proliferation_index,
@@ -36,6 +36,7 @@ __all__ = [
     "score_malignancy_potential",
     "MalignancyClassifier",
     "run_malignancy_interpretation",
+    "apply_malignancy_review",
     "calculate_stemness_score",
     "identify_cancer_stem_cells",
     "compare_stemness_between_groups",

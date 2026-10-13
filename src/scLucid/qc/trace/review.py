@@ -25,8 +25,7 @@ from . import (
 )
 
 
-def _is_tumor_context(tissue_type: Any) -> bool:
-    return _shared_is_tumor_context(tissue_type)
+_is_tumor_context = _shared_is_tumor_context
 
 
 def get_qc_module_contract() -> dict[str, Any]:

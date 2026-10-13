@@ -168,6 +168,14 @@ class ScalingConfig(SclucidBaseConfig):
     input_layer_for_regress: str = Field(default="normalized")
     scale_method: Literal["zscore", "robust", "minmax"] = Field(default="zscore")
     max_value: Optional[float] = Field(default=10.0, gt=0)
+    zero_center: bool = Field(
+        default=True,
+        description=(
+            "Zero-center each gene before scaling (zscore method only). "
+            "Set False to keep sparse inputs sparse on large datasets; note "
+            "that downstream PCA then runs on non-centered data."
+        ),
+    )
 
 
 class IntegrationConfig(SclucidBaseConfig):

@@ -5,6 +5,8 @@ This module provides common helper functions that can be used
 across different parts of the analysis pipeline.
 """
 
+import hashlib
+import json
 import logging
 from contextlib import contextmanager
 from typing import Any, Dict, List, Literal, Optional, Union
@@ -20,6 +22,8 @@ log = logging.getLogger(__name__)
 
 
 __all__ = [
+    "assert_raw_counts",
+    "validate_sample_metadata",
     "assess_matrix_semantics",
     "use_layer_as_X",
     "sanitize_for_hdf5",
@@ -29,6 +33,155 @@ __all__ = [
     "build_metadata_dicts",
     "print_sample_crosstab",
 ]
+
+
+def validate_sample_metadata(
+    adata: AnnData, manifest: pd.DataFrame, *, sample_col: str,
+    metadata_cols: List[str], require_all_samples: bool = False,
+) -> pd.DataFrame:
+    """Validate cell metadata against a unique, nonmissing sample manifest.
+
+    Return observed sample metadata in manifest order. Cell subsets are allowed
+    unless ``require_all_samples`` is true. No labels are inferred or repaired.
+    """
+    columns = list(dict.fromkeys([sample_col, *metadata_cols]))
+    for label, frame in (("manifest", manifest), ("obs", adata.obs)):
+        missing = set(columns) - set(frame.columns)
+        if missing:
+            raise ValueError(f"{label} is missing columns: {sorted(missing)}")
+        if frame[columns].isna().any().any():
+            raise ValueError(f"{label} has missing sample metadata")
+        if frame[columns].astype(str).apply(lambda x: x.str.strip().eq("")).any().any():
+            raise ValueError(f"{label} has empty sample metadata")
+    if adata.n_obs == 0 or not adata.obs_names.is_unique or not adata.var_names.is_unique:
+        raise ValueError("Nonempty cells and unique cell/feature identifiers are required")
+    expected = manifest[columns].astype(str).set_index(sample_col, drop=False)
+    if not expected.index.is_unique:
+        raise ValueError("Manifest sample identifiers must be unique")
+    samples = adata.obs[sample_col].astype(str)
+    unknown = set(samples) - set(expected.index)
+    if unknown:
+        raise ValueError(f"Unknown samples: {sorted(unknown)}")
+    if require_all_samples and set(samples) != set(expected.index):
+        raise ValueError("Not all manifest samples have observed cells")
+    for col in columns:
+        if not np.array_equal(adata.obs[col].astype(str).to_numpy(), samples.map(expected[col]).to_numpy()):
+            raise ValueError(f"obs[{col}] differs from the sample manifest")
+    return expected.loc[expected.index.isin(samples)].reset_index(drop=True)
+
+
+def assert_raw_counts(matrix, label: str = "counts", *, chunk_size: int = 1_000_000) -> None:
+    """Validate every stored value as finite, nonnegative integer counts.
+
+    Unlike ``assess_matrix_semantics``, this is an exhaustive numeric check,
+    with no density/depth heuristics or subsampling. It does not establish
+    provenance or whether the full gene universe was retained. Sparse matrices
+    are never densified. Empty matrices are rejected; all-zero matrices pass.
+    """
+    if chunk_size < 1:
+        raise ValueError("chunk_size must be positive")
+    if matrix is None or len(matrix.shape) != 2 or 0 in matrix.shape:
+        raise ValueError(f"{label} must be a nonempty two-dimensional matrix")
+    if sp.issparse(matrix):
+        # CSR/CSC/COO need no allocation; other formats expose data via COO.
+        values = matrix.data if matrix.format in {"csr", "csc", "coo"} else matrix.tocoo(copy=False).data
+        blocks = (values[i:i + chunk_size] for i in range(0, values.size, chunk_size))
+    else:
+        # flat slicing also bounds temporary allocations for non-contiguous arrays.
+        values = np.asarray(matrix)
+        blocks = (values.flat[i:i + chunk_size] for i in range(0, values.size, chunk_size))
+    for block in blocks:
+        if not np.isfinite(block).all() or (block < 0).any() or not np.equal(block, np.floor(block)).all():
+            raise ValueError(f"{label} must contain finite, nonnegative integer counts")
+
+
+def _matrix_fingerprint(matrix) -> str:
+    """Hash an in-memory matrix without densifying sparse storage.
+
+    Shape, dtype and values are bound. CSR/CSC representations are canonicalized
+    to CSR; dense and sparse representations intentionally remain distinct.
+    """
+    digest = hashlib.sha256()
+    digest.update(json.dumps(list(matrix.shape)).encode("ascii"))
+
+    def update_array(values):
+        values = np.asarray(values)
+        digest.update(values.dtype.str.encode("ascii"))
+        for start in range(0, values.size, 1_000_000):
+            digest.update(values.flat[start:start + 1_000_000].tobytes())
+
+    if sp.issparse(matrix):
+        csr = matrix.tocsr(copy=False)
+        if not csr.has_canonical_format:
+            csr = csr.copy()
+            csr.sum_duplicates()
+            csr.sort_indices()
+        digest.update(b"csr")
+        update_array(csr.data)
+        update_array(np.asarray(csr.indices, dtype=np.int64))
+        update_array(np.asarray(csr.indptr, dtype=np.int64))
+    else:
+        digest.update(b"dense")
+        update_array(matrix)
+    return digest.hexdigest()
+
+
+def _policy_input_fingerprint(
+    adata: AnnData, *, context=None, obs_keys=(), var_keys=(),
+) -> Dict[str, Any]:
+    """Bind a reviewed input to its matrix, identities and declared metadata.
+
+    This is for in-memory AnnData objects. Metadata are hashed by value, not
+    categorical codes or unused categories, so an H5AD round trip preserves
+    the binding. Unrelated columns are deliberately excluded. Missing declared
+    columns are recorded as absent; adding them also requires a fresh review.
+    Numeric count validation is separate (``assert_raw_counts``).
+    """
+    key_fields = (
+        "sample_key", "batch_key", "condition_key", "experimental_unit_key",
+        "paired_key", "cell_type_key",
+    )
+    context_values = (
+        context.model_dump() if hasattr(context, "model_dump") else dict(context or {})
+    )
+    context_keys = {field: context_values.get(field) or "" for field in key_fields}
+    obs_keys = sorted(set(obs_keys) | {key for key in context_keys.values() if key})
+    var_keys = sorted(set(var_keys))
+
+    def value_digest(values):
+        digest = hashlib.sha256()
+        for value in values:
+            if pd.isna(value):
+                value = None
+            elif isinstance(value, np.generic):
+                value = value.item()
+            encoded = json.dumps(value, ensure_ascii=False, default=str).encode("utf-8")
+            digest.update(len(encoded).to_bytes(8, "little"))
+            digest.update(encoded)
+        return digest.hexdigest()
+
+    def metadata_digest(frame, keys):
+        return {
+            key: {"present": key in frame, "sha256": value_digest(frame[key]) if key in frame else ""}
+            for key in keys
+        }
+
+    for label, names in (("cell", adata.obs_names), ("gene", adata.var_names)):
+        if not names.is_unique or names.hasnans or any(not str(name).strip() for name in names):
+            raise ValueError(f"Policy input requires unique, nonmissing {label} identifiers")
+
+    return {
+        "schema_version": "sclucid_policy_input_v2",
+        "n_obs": int(adata.n_obs),
+        "n_vars": int(adata.n_vars),
+        "obs_names_sha256": value_digest(adata.obs_names),
+        "var_names_sha256": value_digest(adata.var_names),
+        "matrix_source": "layers[counts]" if "counts" in adata.layers else "X",
+        "matrix_sha256": _matrix_fingerprint(adata.layers.get("counts", adata.X)),
+        "context_keys": context_keys,
+        "obs_metadata": metadata_digest(adata.obs, obs_keys),
+        "var_metadata": metadata_digest(adata.var, var_keys),
+    }
 
 
 def assess_matrix_semantics(
@@ -325,6 +478,8 @@ def subset_adata(
     filters: Dict[str, Union[Any, List[Any]]],
     keep_raw_genes: bool = True,
     raise_on_empty: bool = True,
+    *,
+    strict: bool = True,
 ) -> AnnData:
     """
     Subset an AnnData object based on metadata criteria, retaining raw gene data.
@@ -341,6 +496,8 @@ def subset_adata(
         keep_raw_genes: If True and `adata.raw` exists, the returned object's `.raw`
                         attribute will contain the subset of cells but the full original
                         set of genes, enabling re-running of HVG selection.
+        strict: Reject missing filter columns instead of silently selecting
+                an unintended population. False preserves legacy warn-and-skip.
 
     Returns:
         A new, subsetted AnnData object.
@@ -353,6 +510,8 @@ def subset_adata(
 
     for key, value in filters.items():
         if key not in adata.obs.columns:
+            if strict:
+                raise KeyError(f"Subset filter column '{key}' not found in adata.obs")
             log.warning(f"Metadata column '{key}' not found in adata.obs. Skipping filter.")
             continue
 

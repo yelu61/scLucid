@@ -97,6 +97,13 @@ _export(
     ],
 )
 _export(
+    "policy.marking",
+    [
+        "mark_low_quality_cell",
+        "audit_filtering",
+    ],
+)
+_export(
     "policy.thresholds",
     [
         "recommend_qc_thresholds",
@@ -177,7 +184,8 @@ _export(
     ],
 )
 
-# Intelligent QC
+# Intelligent QC (canonical home: scLucid.recommendation; these are
+# deprecated aliases kept for one minor version)
 _export(
     "policy.intelligent_qc",
     [
@@ -189,3 +197,17 @@ _export(
     ],
     optional=True,
 )
+
+if "recommend_intelligent_qc" in globals():
+    _recommend_intelligent_qc_impl = recommend_intelligent_qc
+
+    def recommend_intelligent_qc(*args, **kwargs):  # noqa: F811
+        import warnings
+
+        warnings.warn(
+            "scLucid.qc.recommend_intelligent_qc is deprecated; use "
+            "scLucid.recommendation.recommend_intelligent_qc instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return _recommend_intelligent_qc_impl(*args, **kwargs)

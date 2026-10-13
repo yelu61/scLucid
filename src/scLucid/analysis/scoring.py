@@ -12,7 +12,8 @@ import pandas as pd
 import scanpy as sc
 import seaborn as sns
 from anndata import AnnData
-from scipy.stats import mannwhitneyu, ttest_ind
+from scipy.stats import mannwhitneyu, ttest_ind, ttest_rel
+from scipy.stats import t as student_t
 
 from ..utils import sanitize_for_hdf5
 from ..utils.manager import Manager
@@ -27,6 +28,8 @@ EXPRESSION_LAYER_ALIASES = {
 __all__ = [
     "score_by_gene_sets",
     "run_module_scoring_workflow",
+    "summarize_sample_scores",
+    "compare_sample_scores",
     "calculate_signature_matrix",
     "plot_signature_heatmap",
     "plot_delta_heatmap",
@@ -237,6 +240,13 @@ def score_by_gene_sets(
         f"Scoring cells for {total_sets} gene sets (use_raw={use_raw}, layer={target_layer})..."
     )
 
+    # A rerun owns the requested output columns, including skipped modules.
+    # Invalidate all of them first so a partial failure cannot expose old scores.
+    for set_name in gene_sets:
+        score_name = f"{set_name}{score_name_suffix}"
+        if score_name in adata.obs:
+            del adata.obs[score_name]
+
     for set_name, genes in gene_sets.items():
         genes = [g for g in genes if isinstance(g, str) and len(g) > 0]
         if len(genes) == 0:
@@ -330,6 +340,53 @@ def score_by_gene_sets(
     return adata
 
 
+def summarize_sample_scores(
+    adata: AnnData,
+    score_keys: List[str],
+    *,
+    sample_col: str,
+    groupby: str,
+    metadata_cols: Optional[List[str]] = None,
+    min_cells: int = 1,
+) -> pd.DataFrame:
+    """Observed sample-by-group score means with coverage and metadata.
+
+    Missing populations are not filled with zeros. Low-coverage means remain
+    descriptive (``eligible=False``); callers must mask them before inference.
+    Any nonfinite cell score makes that sample/group score missing. Metadata
+    must be nonmissing and constant within each sample. This does not pool
+    multiple samples from one biological unit or choose a statistical design.
+    """
+    if min_cells < 1:
+        raise ValueError("min_cells must be positive")
+    keys = list(dict.fromkeys([sample_col, groupby]))
+    metadata_cols = list(dict.fromkeys(metadata_cols or []))
+    metadata_cols = [c for c in metadata_cols if c not in keys]
+    if not score_keys or len(score_keys) != len(set(score_keys)):
+        raise ValueError("score_keys must be nonempty and unique")
+    if set(score_keys) & set(keys + metadata_cols + ["n_cells", "eligible"]):
+        raise ValueError("Score columns must not overlap grouping, metadata or coverage columns")
+    obs = adata.obs
+    missing = set(keys + metadata_cols + score_keys) - set(obs.columns)
+    if missing:
+        raise KeyError(f"Columns not found in adata.obs: {sorted(missing)}")
+    if obs[keys + metadata_cols].isna().any().any():
+        raise ValueError("Sample, group and metadata columns must be nonmissing")
+    for col in metadata_cols:
+        if obs.groupby(sample_col, observed=True)[col].nunique().gt(1).any():
+            raise ValueError(f"Metadata '{col}' is inconsistent within sample '{sample_col}'")
+    grouped = obs.groupby(keys, observed=True, sort=True)
+    means = grouped[score_keys].agg(
+        lambda x: x.mean() if np.isfinite(x.to_numpy(dtype=float)).all() else np.nan
+    )
+    result = means.join(grouped.size().rename("n_cells")).reset_index()
+    if metadata_cols:
+        metadata = obs[[sample_col, *metadata_cols]].drop_duplicates()
+        result = result.merge(metadata, on=sample_col, how="left", validate="many_to_one")
+    result["eligible"] = result["n_cells"].ge(min_cells)
+    return result
+
+
 def run_module_scoring_workflow(
     adata: AnnData,
     modules: Union[Dict[str, List[str]], Manager],
@@ -360,6 +417,9 @@ def run_module_scoring_workflow(
         - ``group_mean_scores``: mean scores by ``groupby`` if provided
         - ``sample_mean_scores``: mean scores by ``sample_col`` if provided
         - ``condition_mean_scores``: mean scores by ``condition_col`` if provided
+        - ``sample_group_scores``: observed sample-by-group means, with condition
+        - ``condition_group_scores``: equal-sample means by condition and group;
+          produced only when sample, condition and group columns are provided
     """
     if copy:
         adata = adata.copy()
@@ -411,7 +471,7 @@ def run_module_scoring_workflow(
             raise KeyError(f"Columns not found in adata.obs: {missing_cols}")
         table = (
             adata.obs[obs_cols + score_columns]
-            .groupby(obs_cols, observed=False)[score_columns]
+            .groupby(obs_cols, observed=True)[score_columns]
             .mean()
             .reset_index()
         )
@@ -430,6 +490,18 @@ def run_module_scoring_workflow(
         _mean_table(sample_keys, "sample_mean_scores")
     if condition_col is not None:
         _mean_table([condition_col], "condition_mean_scores")
+    if sample_col is not None and groupby is not None:
+        sample_group_keys = list(dict.fromkeys([*sample_keys, groupby]))
+        _mean_table(sample_group_keys, "sample_group_scores")
+        if condition_col is not None and "sample_group_scores" in results:
+            results["condition_group_scores"] = (
+                results["sample_group_scores"]
+                .groupby(list(dict.fromkeys([condition_col, groupby])), observed=True)[
+                    score_columns
+                ]
+                .mean()
+                .reset_index()
+            )
 
     scoring_ns["module_scoring_workflow"] = {
         "module_summary": module_summary,
@@ -450,6 +522,243 @@ def run_module_scoring_workflow(
         scoring_ns["module_scoring_workflow"][key] = value
 
     return adata, results
+
+
+def compare_sample_scores(
+    table: pd.DataFrame,
+    *,
+    score_keys: List[str],
+    sample_col: str,
+    condition_col: str,
+    contrasts: List[Tuple[str, str]],
+    groupby: Optional[str] = None,
+    experimental_unit_col: Optional[str] = None,
+    pairing_col: Optional[str] = None,
+    method: Literal["welch", "paired_t"] = "welch",
+    min_samples_per_condition: int = 2,
+    p_adjust_method: str = "fdr_bh",
+) -> pd.DataFrame:
+    """Compare pre-aggregated sample scores without treating cells as replicates.
+
+    Parameters
+    ----------
+    table
+        One row per sample and optional group. Sample metadata must be complete
+        and consistent across groups. Repeated experimental units within a
+        condition must be explicitly aggregated by the caller, not here.
+    score_keys
+        Numeric score columns. Non-finite values are excluded separately for
+        each score and their counts are reported.
+    sample_col, condition_col
+        Sample identifier and condition columns. Samples have equal weight.
+    contrasts
+        Pairs of (reference, target); effects are target minus reference.
+    groupby
+        Optional cell type/state column; each observed group is tested separately.
+    experimental_unit_col
+        Independent-unit identifier, such as mouse. Defaults to pairing_col for
+        paired tests and sample_col otherwise. Duplicate units are rejected.
+    pairing_col
+        Matching identifier, required for method='paired_t'. Only complete pairs
+        are tested; unmatched finite samples are counted, not imputed.
+    method
+        'welch' for independent samples or 'paired_t' for matched samples.
+    min_samples_per_condition
+        Minimum independent samples or complete pairs, at least two.
+    p_adjust_method
+        statsmodels multiplicity method applied to all finite p-values across
+        scores, groups and contrasts in this call as one testing family.
+
+    Returns:
+    -------
+    pandas.DataFrame
+        Effects, two-sided 95% t confidence intervals, effective sample/unit
+        counts, p_value/q_value and status/reason. Insufficient or degenerate
+        comparisons retain descriptive effects with missing inference fields.
+
+    Raises:
+    ------
+    ValueError
+        For duplicate samples/units, inconsistent metadata, unmodelled pairing
+        or malformed contrasts. No automatic pooling or cell-level fallback.
+    """
+    from statsmodels.stats.multitest import multipletests
+
+    if method not in {"welch", "paired_t"}:
+        raise ValueError("method must be 'welch' or 'paired_t'")
+    if (method == "paired_t") != (pairing_col is not None):
+        raise ValueError("Use method='paired_t' with pairing_col; Welch must not ignore pairing")
+    if not isinstance(min_samples_per_condition, int) or min_samples_per_condition < 2:
+        raise ValueError("min_samples_per_condition must be an integer of at least 2")
+    if not score_keys or len(set(score_keys)) != len(score_keys):
+        raise ValueError("score_keys must be a non-empty list of unique columns")
+    if not contrasts or any(len(pair) != 2 or pair[0] == pair[1] for pair in contrasts):
+        raise ValueError("contrasts must contain (reference, target) pairs of different conditions")
+    if len(set(map(tuple, contrasts))) != len(contrasts):
+        raise ValueError("Duplicate contrasts are not allowed")
+    unit_col = experimental_unit_col or pairing_col or sample_col
+    meta_cols = list(
+        dict.fromkeys(
+            [sample_col, condition_col, unit_col] + ([pairing_col] if pairing_col else [])
+        )
+    )
+    group_cols = [groupby] if groupby else []
+    required = list(dict.fromkeys([*meta_cols, *group_cols, *score_keys]))
+    missing = [col for col in required if col not in table.columns]
+    if missing:
+        raise KeyError(f"Columns not found in score table: {missing}")
+    if set(score_keys) & set(meta_cols + group_cols):
+        raise ValueError("Score columns must differ from metadata columns")
+    if table[meta_cols + group_cols].isna().any().any():
+        raise ValueError("Sample, condition, group and unit identifiers must not be missing")
+    if table.duplicated([sample_col, *group_cols]).any():
+        raise ValueError(
+            "Duplicate sample/group rows: supply a sample-level score table, not cells"
+        )
+    for col in meta_cols:
+        if table.groupby(sample_col, observed=True)[col].nunique().gt(1).any():
+            raise ValueError(f"Sample metadata '{col}' is inconsistent across groups")
+    levels = set(table[condition_col])
+    for pair in contrasts:
+        if not set(pair).issubset(levels):
+            raise ValueError(f"Contrast {pair} references unobserved conditions")
+    # Validate even if every score is missing, so a typo is never silently ignored.
+    multipletests([1.0], method=p_adjust_method)
+
+    rows = []
+    grouped = table.groupby(groupby, observed=True, sort=False) if groupby else [("all", table)]
+    for group, frame in grouped:
+        for reference, target in contrasts:
+            selected = frame.loc[frame[condition_col].isin([reference, target])]
+            if selected.duplicated(list(dict.fromkeys([unit_col, condition_col]))).any():
+                raise ValueError(
+                    "Repeated experimental units within condition; aggregate explicitly first"
+                )
+            if (
+                method == "welch"
+                and selected.groupby(unit_col, observed=True)[condition_col].nunique().gt(1).any()
+            ):
+                raise ValueError(
+                    "Experimental units cross conditions; use an explicit paired design"
+                )
+            if pairing_col:
+                if selected.duplicated([pairing_col, condition_col]).any():
+                    raise ValueError(
+                        "Each pairing identifier must have at most one sample per condition"
+                    )
+                if selected.groupby(unit_col, observed=True)[pairing_col].nunique().gt(1).any():
+                    raise ValueError("Experimental units cannot occur in multiple pairs")
+            for score in score_keys:
+                finite = pd.to_numeric(selected[score], errors="coerce")
+                valid = np.isfinite(finite.to_numpy(dtype=float, na_value=np.nan))
+                values = selected.loc[valid, meta_cols].copy()
+                values[score] = finite.loc[valid].to_numpy(dtype=float, na_value=np.nan)
+                left = values.loc[values[condition_col] == reference]
+                right = values.loc[values[condition_col] == target]
+                n_left, n_right = len(left), len(right)
+                n_pairs, unmatched_left, unmatched_right = 0, 0, 0
+                if pairing_col:
+                    pairs = left[[pairing_col, score]].merge(
+                        right[[pairing_col, score]],
+                        on=pairing_col,
+                        suffixes=("_ref", "_target"),
+                        validate="one_to_one",
+                    )
+                    x = pairs[f"{score}_ref"].to_numpy()
+                    y = pairs[f"{score}_target"].to_numpy()
+                    n_pairs = len(pairs)
+                    unmatched_left, unmatched_right = n_left - n_pairs, n_right - n_pairs
+                else:
+                    x, y = left[score].to_numpy(), right[score].to_numpy()
+                mean_left = float(x.mean()) if len(x) else np.nan
+                mean_right = float(y.mean()) if len(y) else np.nan
+                row = {
+                    "group": group,
+                    "score": score,
+                    "condition1": reference,
+                    "condition2": target,
+                    "contrast": f"{target}_vs_{reference}",
+                    "direction": f"{target} - {reference}",
+                    "method": method,
+                    "mean_condition1": mean_left,
+                    "mean_condition2": mean_right,
+                    "difference": mean_right - mean_left,
+                    "ci_low": np.nan,
+                    "ci_high": np.nan,
+                    "confidence_level": 0.95,
+                    "standard_error": np.nan,
+                    "degrees_of_freedom": np.nan,
+                    "statistic": np.nan,
+                    "p_value": np.nan,
+                    "q_value": np.nan,
+                    "n_samples_condition1": n_left,
+                    "n_samples_condition2": n_right,
+                    "n_units_condition1": len(x),
+                    "n_units_condition2": len(y),
+                    "n_pairs": n_pairs,
+                    "n_nonfinite_condition1": int(
+                        ((selected[condition_col] == reference) & ~valid).sum()
+                    ),
+                    "n_nonfinite_condition2": int(
+                        ((selected[condition_col] == target) & ~valid).sum()
+                    ),
+                    "n_unpaired_condition1": unmatched_left,
+                    "n_unpaired_condition2": unmatched_right,
+                    "status": "ok",
+                    "reason": "",
+                }
+                if min(len(x), len(y)) < min_samples_per_condition:
+                    row["status"] = "insufficient_pairs" if pairing_col else "insufficient_samples"
+                    row["reason"] = (
+                        f"Fewer than {min_samples_per_condition} independent observations per condition"
+                    )
+                else:
+                    if pairing_col:
+                        variance = float(np.var(y - x, ddof=1) / len(x))
+                        df = float(len(x) - 1)
+                    else:
+                        vx, vy = np.var(x, ddof=1) / len(x), np.var(y, ddof=1) / len(y)
+                        variance = float(vx + vy)
+                        df = (
+                            float(variance**2 / (vx**2 / (len(x) - 1) + vy**2 / (len(y) - 1)))
+                            if variance > 0
+                            else np.nan
+                        )
+                    if not np.isfinite(variance) or variance <= 0:
+                        row["status"], row["reason"] = (
+                            "degenerate_variance",
+                            "No finite positive variance for a t interval",
+                        )
+                    else:
+                        se = float(np.sqrt(variance))
+                        test = ttest_rel(y, x) if pairing_col else ttest_ind(y, x, equal_var=False)
+                        margin = float(student_t.ppf(0.975, df) * se)
+                        row.update(
+                            standard_error=se,
+                            degrees_of_freedom=df,
+                            ci_low=row["difference"] - margin,
+                            ci_high=row["difference"] + margin,
+                            statistic=float(test.statistic),
+                            p_value=float(test.pvalue),
+                        )
+                rows.append(row)
+    result = pd.DataFrame(rows)
+    if not result.empty:
+        valid_p = np.isfinite(result["p_value"])
+        if valid_p.any():
+            result.loc[valid_p, "q_value"] = multipletests(
+                result.loc[valid_p, "p_value"], method=p_adjust_method
+            )[1]
+    result.attrs.update(
+        direction="condition2 - condition1",
+        confidence_level=0.95,
+        p_adjust_method=p_adjust_method,
+        multiplicity_family="all comparisons in this call",
+        experimental_unit_col=unit_col,
+        pairing_col=pairing_col,
+        groupby=groupby,
+    )
+    return result
 
 
 # ===================== Matrix-based Analysis =====================
@@ -965,7 +1274,7 @@ def plot_score_violin_with_stats(
     group2: str,
     subset_key: Optional[str] = None,
     subset_value: Optional[str] = None,
-    test: Literal["wilcoxon", "ttest"] = "wilcoxon",
+    test: Optional[Literal["wilcoxon", "ttest"]] = "wilcoxon",
     palette: Optional[List[str]] = None,
     figsize: Tuple[float, float] = (6, 7),
     show_points: bool = True,
@@ -991,8 +1300,10 @@ def plot_score_violin_with_stats(
         Additional column to subset (e.g., 'celltype')
     subset_value : str, optional
         Value to subset on
-    test : str
-        Statistical test ('wilcoxon' or 'ttest')
+    test : str, optional
+        Statistical test ('wilcoxon' or 'ttest'). Use None for a descriptive
+        cell-distribution plot without significance testing or annotation;
+        compare_sample_scores provides sample-level inference separately.
     palette : list, optional
         Color palette for groups
     figsize : tuple
@@ -1030,9 +1341,10 @@ def plot_score_violin_with_stats(
     # Extract group data
     group1_data = plot_df[plot_df[groupby] == group1][score_key].dropna()
     group2_data = plot_df[plot_df[groupby] == group2][score_key].dropna()
-    if len(group1_data) < 2 or len(group2_data) < 2:
+    minimum = 1 if test is None else 2
+    if len(group1_data) < minimum or len(group2_data) < minimum:
         raise ValueError(
-            f"Need at least 2 observations per group; got {group1}={len(group1_data)}, "
+            f"Need at least {minimum} observations per group; got {group1}={len(group1_data)}, "
             f"{group2}={len(group2_data)}"
         )
 
@@ -1043,11 +1355,14 @@ def plot_score_violin_with_stats(
     elif test == "ttest":
         stat, pval = ttest_ind(group1_data, group2_data, equal_var=False)
         test_name = "Welch's t-test"
+    elif test is None:
+        stat, pval = np.nan, np.nan
+        test_name = "None (descriptive only)"
     else:
-        raise ValueError("test must be 'wilcoxon' or 'ttest'")
+        raise ValueError("test must be 'wilcoxon', 'ttest' or None")
 
     # Calculate effect size
-    cohens_d = _cohens_d(group1_data.values, group2_data.values)
+    cohens_d = _cohens_d(group1_data.values, group2_data.values) if test is not None else None
 
     # Store statistics
     stats = {
@@ -1102,33 +1417,31 @@ def plot_score_violin_with_stats(
             ax=ax,
         )
 
-    # Add statistical annotation
-    y_max = plot_df[score_key].max()
-    y_min = plot_df[score_key].min()
-    y_range = max(float(y_max - y_min), 1e-6)
+    if test is not None:
+        # Add statistical annotation only when a test was requested.
+        y_max = plot_df[score_key].max()
+        y_min = plot_df[score_key].min()
+        y_range = max(float(y_max - y_min), 1e-6)
+        line_height = y_max + 0.05 * y_range
+        ax.plot([0, 1], [line_height, line_height], "k-", linewidth=1.5)
 
-    # Draw significance line
-    line_height = y_max + 0.05 * y_range
-    ax.plot([0, 1], [line_height, line_height], "k-", linewidth=1.5)
+        if pval < sig_thresholds[2]:
+            sig_text = "***"
+        elif pval < sig_thresholds[1]:
+            sig_text = "**"
+        elif pval < sig_thresholds[0]:
+            sig_text = "*"
+        else:
+            sig_text = "ns"
 
-    # Add p-value text
-    if pval < sig_thresholds[2]:
-        sig_text = "***"
-    elif pval < sig_thresholds[1]:
-        sig_text = "**"
-    elif pval < sig_thresholds[0]:
-        sig_text = "*"
-    else:
-        sig_text = "ns"
-
-    ax.text(
-        0.5,
-        line_height + 0.02 * y_range,
-        f"{sig_text}\np={pval:.4f}",
-        ha="center",
-        va="bottom",
-        fontsize=10,
-    )
+        ax.text(
+            0.5,
+            line_height + 0.02 * y_range,
+            f"{sig_text}\np={pval:.4f}",
+            ha="center",
+            va="bottom",
+            fontsize=10,
+        )
 
     # Set labels and title
     ax.set_title(f"{score_key}{title_suffix}", fontsize=16)

@@ -395,6 +395,37 @@ class TestScaleDataMetadata:
         assert config.to_dict() == original_dict
 
 
+@pytest.mark.parametrize("with_config", [False, True])
+def test_scale_kwargs_override_defaults_and_config(with_config):
+    adata = AnnData(np.array([[1.0, 4.0], [3.0, 2.0], [5.0, 6.0]]))
+    config = ScalingConfig(scale_method="zscore", plot=False, report=False) if with_config else None
+    original = config.model_dump() if config else None
+    result = scale_data(adata, config=config, scale_method="minmax", plot=False, report=False)
+    np.testing.assert_allclose(result.X, [[0.0, 0.5], [0.5, 0.0], [1.0, 1.0]])
+    assert result.uns["sclucid"]["preprocess"]["scaling"]["params"]["scale_method"] == "minmax"
+    if config:
+        assert config.model_dump() == original
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_scale_regression_requires_explicit_enable_even_with_covariate_kwargs(monkeypatch, enabled):
+    import scLucid.preprocess.scale as scale_module
+
+    adata = AnnData(np.array([[1.0, 4.0], [3.0, 2.0], [5.0, 6.0]]))
+    adata.layers["normalized"] = adata.X.copy()
+    adata.obs["covariate"] = [0.0, 1.0, 2.0]
+    calls = []
+    monkeypatch.setattr(scale_module.sc.pp, "regress_out", lambda ad, keys: calls.append(keys))
+    scale_data(
+        adata,
+        vars_to_regress_in_scale=["covariate"],
+        regress_in_scale=enabled,
+        plot=False,
+        report=False,
+    )
+    assert calls == ([["covariate"]] if enabled else [])
+
+
 @pytest.mark.unit
 class TestScaleDataHelpers:
     """Tests for internal helper functions."""

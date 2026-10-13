@@ -9,6 +9,7 @@ single ground truth label.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 
 import numpy as np
@@ -17,9 +18,57 @@ from anndata import AnnData
 
 from ...utils import Manager, get_marker_manager, sanitize_for_hdf5
 
-__all__ = ["run_malignancy_interpretation"]
+__all__ = ["run_malignancy_interpretation", "apply_malignancy_review"]
 
 log = logging.getLogger(__name__)
+
+def apply_malignancy_review(
+    adata: AnnData,
+    review: pd.DataFrame,
+    *,
+    sample_key: str,
+    cluster_key: str,
+    key_added: str = "malignancy_status",
+) -> pd.DataFrame:
+    """Apply human-reviewed sample-by-cluster decisions, without classifying cells.
+
+    Every observed sample/cluster needs exactly one row with ``status`` and a
+    nonempty ``evidence_note``. Statuses are malignant, non_malignant, uncertain.
+    Mixed groups should remain uncertain or be subclustered before review.
+    Validation is atomic; biological truth remains the reviewer's responsibility.
+    """
+    keys = [sample_key, cluster_key]
+    if sample_key == cluster_key or key_added in keys:
+        raise ValueError("Sample, cluster and output keys must be distinct")
+    if not adata.obs_names.is_unique or adata.n_obs == 0:
+        raise ValueError("Nonempty cells with unique identifiers are required")
+    if not set(keys).issubset(adata.obs) or adata.obs[keys].isna().any().any():
+        raise ValueError("Complete sample and cluster metadata are required")
+    required = [*keys, "status", "evidence_note"]
+    if not set(required).issubset(review) or review[required].isna().any().any():
+        raise ValueError(f"Review requires complete columns: {required}")
+    table = review[required].astype(str).copy()
+    if table.apply(lambda s: s.str.strip().eq("")).any().any():
+        raise ValueError("Review keys, status and evidence_note must be nonempty")
+    allowed = ["malignant", "non_malignant", "uncertain"]
+    if not table["status"].isin(allowed).all():
+        raise ValueError(f"Review status must be one of {allowed}")
+    if table.duplicated(keys).any():
+        raise ValueError("Duplicate sample/cluster decisions")
+    assignments = adata.obs[keys].astype(str)
+    if set(map(tuple, assignments.to_numpy())) != set(map(tuple, table[keys].to_numpy())):
+        raise ValueError("Review must cover exactly the observed sample/cluster combinations")
+    matched = assignments.merge(table, on=keys, how="left", validate="many_to_one", sort=False)
+    adata.obs[key_added] = pd.Categorical(matched["status"].to_numpy(), categories=allowed)
+    adata.obs[f"{key_added}_evidence"] = matched["evidence_note"].to_numpy()
+    namespace = adata.uns.setdefault("sclucid", {}).setdefault("tumor", {})
+    namespace[f"{key_added}_review"] = {
+        "source": "manual_review", "sample_key": sample_key,
+        "cluster_key": cluster_key, "table": table.copy(),
+        "claim_boundary": "Reviewed interpretation; not a validated classifier",
+    }
+    return table
+
 
 NORMAL_COMPARTMENT_TERMS = (
     "immune",
@@ -130,7 +179,7 @@ def run_malignancy_interpretation(
     calls.loc[combined >= threshold] = "malignant"
     calls.loc[(combined >= suspect_threshold) & (combined < threshold)] = "suspect_malignant"
     calls.loc[(combined < suspect_threshold) & (normal_prior >= 0.5)] = "non_malignant"
-    calls.loc[(combined < suspect_threshold) & (annotation_prior < 0.2)] = "non_malignant"
+    # Absence of tumor evidence in an unknown lineage is not evidence of normality.
 
     confidence = _call_confidence(combined, calls, threshold=threshold, suspect_threshold=suspect_threshold)
 
@@ -203,7 +252,9 @@ def _resolve_or_run_cnv(
     annotation_key: str,
     reference_labels: Sequence[str] | None,
 ) -> str | None:
-    if cnv_score_key and cnv_score_key in adata.obs.columns:
+    if cnv_score_key:
+        if cnv_score_key not in adata.obs.columns:
+            raise KeyError(f"Requested CNV score '{cnv_score_key}' not found in adata.obs")
         return cnv_score_key
     for candidate in ("cnv_score", f"{cnv_key_added}_score"):
         if candidate in adata.obs.columns:
@@ -292,8 +343,11 @@ def _annotation_malignancy_prior(label: str) -> float:
 
 
 def _annotation_normal_prior(label: str) -> float:
-    text = str(label).lower()
-    return 1.0 if any(term in text for term in NORMAL_COMPARTMENT_TERMS) else 0.0
+    text = re.sub(r"[_\s-]+", " ", str(label).lower()).strip()
+    return 1.0 if any(
+        re.search(r"\b" + re.escape(term) + r"s?\b", text)
+        for term in NORMAL_COMPARTMENT_TERMS
+    ) else 0.0
 
 
 def _infer_reference_labels(labels: pd.Series) -> list[str]:

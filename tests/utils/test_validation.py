@@ -535,3 +535,75 @@ class TestAssessMatrixSemantics:
         assert flavor == "seurat_v3"
         flavor, _ = _resolve_hvg_flavor("auto", "X", normalized)
         assert flavor == "seurat"
+
+
+class TestValidatePreprocessedHandoff:
+    """Structural handoff checks for preprocessed objects."""
+
+    def _ready_adata(self):
+        import scipy.sparse as sp
+
+        adata = AnnData(np.random.randint(0, 50, size=(30, 20)))
+        adata.layers["counts"] = adata.X.copy()
+        adata.layers["normalized_full"] = np.log1p(adata.X.astype(float))
+        adata.obsm["X_pca"] = np.random.randn(30, 10)
+        adata.obsm["X_umap"] = np.random.randn(30, 2)
+        adata.uns["neighbors"] = {
+            "params": {"use_rep": "X_pca"},
+            "connectivities_key": "connectivities",
+            "distances_key": "distances",
+        }
+        adata.obsp["connectivities"] = sp.eye(30, format="csr")
+        adata.obsp["distances"] = sp.eye(30, format="csr")
+        return adata
+
+    def test_valid_object_passes(self):
+        from scLucid.utils import validate_preprocessed_handoff
+
+        report = validate_preprocessed_handoff(self._ready_adata(), analysis_rep="X_pca")
+        assert report["valid"]
+        assert report["errors"] == []
+        assert report["shape"] == (30, 20)
+
+    def test_missing_layer_fails(self):
+        import pytest
+
+        from scLucid.utils import validate_preprocessed_handoff
+        from scLucid.utils.validation import ValidationError
+
+        adata = self._ready_adata()
+        del adata.layers["normalized_full"]
+        with pytest.raises(ValidationError, match="normalized_full"):
+            validate_preprocessed_handoff(adata)
+        report = validate_preprocessed_handoff(adata, raise_on_error=False)
+        assert not report["valid"]
+
+    def test_bad_embedding_fails(self):
+        import pytest
+
+        from scLucid.utils import validate_preprocessed_handoff
+        from scLucid.utils.validation import ValidationError
+
+        adata = self._ready_adata()
+        adata.obsm["X_umap"] = np.random.randn(30, 3)
+        with pytest.raises(ValidationError, match="X_umap"):
+            validate_preprocessed_handoff(adata)
+
+        adata = self._ready_adata()
+        adata.obsm["X_umap"][0, 0] = np.nan
+        with pytest.raises(ValidationError, match="non-finite"):
+            validate_preprocessed_handoff(adata)
+
+    def test_graph_rep_mismatch_fails(self):
+        import pytest
+
+        from scLucid.utils import validate_preprocessed_handoff
+        from scLucid.utils.validation import ValidationError
+
+        adata = self._ready_adata()
+        with pytest.raises(ValidationError, match="use_rep"):
+            validate_preprocessed_handoff(adata, analysis_rep="X_integrated")
+
+        del adata.obsp["distances"]
+        with pytest.raises(ValidationError, match="graph matrix"):
+            validate_preprocessed_handoff(adata, analysis_rep="X_pca")

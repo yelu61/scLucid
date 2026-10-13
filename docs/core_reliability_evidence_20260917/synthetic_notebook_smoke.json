@@ -1,0 +1,296 @@
+{
+  "cells": [
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 1,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 2,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 4,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 6,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 8,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 9,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 11,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 12,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 14,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 15,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 17,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 18,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 20,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 21,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 23,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 24,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step1-Data_preprosessing.ipynb",
+      "cell": 26,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 1,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 2,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 3,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 5,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 7,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 8,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 10,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 12,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 14,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 16,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 17,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 18,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 19,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 21,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 22,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 24,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 25,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 28,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 29,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step2-Celltype_annotation.ipynb",
+      "cell": 30,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 1,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 2,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 3,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 5,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 7,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 9,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 11,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 12,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 14,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step3-Composition_Pseudobulk_DE.ipynb",
+      "cell": 16,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 1,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 2,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 3,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 5,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 7,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 9,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 11,
+      "status": "PASS"
+    },
+    {
+      "notebook": "Step4-Optional_Advanced_Analyses.ipynb",
+      "cell": 13,
+      "status": "PASS"
+    }
+  ],
+  "malignancy_branch_executed": true,
+  "celltypist_and_split_executed": true,
+  "de_rows": 600,
+  "finite_de_pvalues": 600,
+  "score_tests": 2,
+  "independent_checks": [
+    "full_gene_counts",
+    "composition_counts",
+    "sample_score_means",
+    "stale_annotation_rejected"
+  ],
+  "output_dirs": {
+    "Step1-Data_preprosessing.ipynb": "/private/var/folders/1k/_4d1xmz92p9cv5qjbggt1m8c0000gn/T/sclucid-notebook-smoke-12xr9_p5/results/standard_scrna/step1/559a74f3df42",
+    "Step2-Celltype_annotation.ipynb": "/private/var/folders/1k/_4d1xmz92p9cv5qjbggt1m8c0000gn/T/sclucid-notebook-smoke-12xr9_p5/results/standard_scrna/step2/db09e00a233a",
+    "Step3-Composition_Pseudobulk_DE.ipynb": "/private/var/folders/1k/_4d1xmz92p9cv5qjbggt1m8c0000gn/T/sclucid-notebook-smoke-12xr9_p5/results/standard_scrna/step3/8b6ea1537f25",
+    "Step4-Optional_Advanced_Analyses.ipynb": "/private/var/folders/1k/_4d1xmz92p9cv5qjbggt1m8c0000gn/T/sclucid-notebook-smoke-12xr9_p5/results/standard_scrna/step4/9659f69d8ddb"
+  }
+}

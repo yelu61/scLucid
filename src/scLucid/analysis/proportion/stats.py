@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Optional, Union
+from typing import Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -22,6 +22,26 @@ from anndata import AnnData
 from scipy import stats
 
 log = logging.getLogger(__name__)
+
+
+def _resolve_conditions(
+    sample_to_cond: pd.Series, contrast: Optional[Tuple[str, str]] = None
+) -> list[str]:
+    """Resolve reference/test order without silently excluding conditions."""
+    observed = list(sample_to_cond.dropna().astype(str).unique())
+    if contrast is None:
+        return observed
+    if isinstance(contrast, str) or len(contrast) != 2:
+        raise ValueError("contrast must contain two distinct non-empty conditions")
+    requested = list(map(str, contrast))
+    if len(set(requested)) != 2 or not all(x.strip() for x in requested):
+        raise ValueError("contrast must contain two distinct non-empty conditions")
+    if set(requested) != set(observed):
+        raise ValueError(
+            f"contrast {requested} must match exactly the observed conditions {observed}; "
+            "subset the input explicitly before testing."
+        )
+    return requested
 
 
 def _tag_proportion_result(res_df: pd.DataFrame, *, test_method: str) -> pd.DataFrame:
@@ -215,9 +235,11 @@ def compute_celltype_proportion(
     """
     # Extract relevant columns
     df = adata.obs[[sample_col, celltype_col]].copy()
+    if df.isna().any().any() or df.astype(str).apply(lambda s: s.str.strip().eq("")).any().any():
+        raise ValueError("Sample and cell-type labels must be complete and nonempty")
 
     # Count cells per sample per cell type
-    count_df = df.groupby([sample_col, celltype_col]).size().unstack(fill_value=0)
+    count_df = df.groupby([sample_col, celltype_col], observed=True).size().unstack(fill_value=0)
 
     if normalize:
         # Calculate proportions; guard against zero-row sums
@@ -706,6 +728,9 @@ def _run_clr_sample_level_test(
                             "batch": sample_to_batch.loc[clr_df.index].astype(str),
                         }
                     ).dropna()
+                    model_df["condition"] = pd.Categorical(
+                        model_df["condition"], categories=[condition1, condition2]
+                    )
                     term = f"C(condition)[T.{condition2}]"
                     if model_df["condition"].nunique() == 2 and model_df["batch"].nunique() > 1:
                         fit = smf.ols("value ~ C(condition) + C(batch)", data=model_df).fit()
@@ -938,6 +963,7 @@ def run_statistical_test(
     multiple_testing_correction: str = "fdr_bh",
     composition_pseudocount: float = 1e-6,
     legacy_exploratory: bool = False,
+    contrast: Optional[Tuple[str, str]] = None,
 ) -> pd.DataFrame:
     """
     Run statistical tests for differential cell type abundance.
@@ -965,6 +991,10 @@ def run_statistical_test(
         If True, allow raw-proportion tests that violate compositional
         assumptions. Required for legacy 't-test', 'wilcoxon', 'anova',
         'kruskal', 'paired-t-test', and 'paired-wilcoxon' methods.
+    contrast : tuple, optional
+        Explicit (reference, test) order. Effects are test minus reference.
+        The input must contain exactly these two conditions; no samples are
+        silently excluded. Omission preserves the legacy observed order.
 
     Returns:
     -------
@@ -989,6 +1019,17 @@ def run_statistical_test(
         # Assume index is sample_id and need to map from count_df
         log.warning("sample_to_cond not provided. Using count_df index.")
         sample_to_cond = pd.Series(index=count_df.index, data=range(len(count_df)))
+
+    if contrast is not None:
+        sample_to_cond = sample_to_cond.reindex(count_df.index)
+        if sample_to_cond.isna().any():
+            raise ValueError("Explicit contrast requires a condition for every sample.")
+        conditions = _resolve_conditions(sample_to_cond, contrast)
+        sample_to_cond = sample_to_cond.astype(str)
+        sample_to_cond = pd.concat(
+            [sample_to_cond[sample_to_cond == condition] for condition in conditions]
+        )
+        count_df = count_df.loc[sample_to_cond.index]
 
     # Dispatch to appropriate test function
     if test_method == "deseq2":
@@ -1073,6 +1114,11 @@ def run_statistical_test(
         return res_df
 
     res_df = _tag_proportion_result(res_df, test_method=test_method)
+    res_df["contrast_source"] = "explicit" if contrast is not None else "observed_order"
+    if {"condition1", "condition2"}.issubset(res_df.columns):
+        res_df["contrast"] = (
+            res_df["condition2"].astype(str) + "_vs_" + res_df["condition1"].astype(str)
+        )
 
     # Multiple testing correction
     if "pval" in res_df.columns and multiple_testing_correction:

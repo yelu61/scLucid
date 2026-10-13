@@ -316,6 +316,12 @@ def _run_pseudobulk_first_de(
     if not group_names:
         raise ValueError("No cell types selected for pseudobulk-first DE.")
 
+    # Pseudobulk DE must aggregate raw integer counts. After the standard
+    # analysis pass, X holds normalized values, so prefer the counts layer
+    # unless the caller explicitly chose a layer.
+    if layer is None and "counts" in adata.layers:
+        layer = "counts"
+
     pb_config = PseudobulkDEConfig(
         sample_col=sample_col,
         condition_key=condition_col,

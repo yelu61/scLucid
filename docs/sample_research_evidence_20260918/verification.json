@@ -1,0 +1,24 @@
+{
+  "date": "2026-09-18",
+  "tests": {
+    "passed": 210,
+    "skipped": 2,
+    "warnings": 97
+  },
+  "pytest_command": "env NUMBA_CACHE_DIR=/tmp/sclucid-numba MPLCONFIGDIR=/tmp/sclucid-mpl SCLUCID_SAFE_PARALLEL=1 /Users/luye/micromamba/envs/scrna-env/bin/python -m pytest tests/analysis/test_sample_features.py tests/analysis/test_notebook_score_contract.py tests/analysis/test_scoring.py tests/analysis/test_proportion_stats.py tests/tumor -q --no-cov --disable-warnings",
+  "example_command": "env NUMBA_CACHE_DIR=/tmp/sclucid-numba MPLCONFIGDIR=/tmp/sclucid-mpl SCLUCID_SAFE_PARALLEL=1 /Users/luye/micromamba/envs/scrna-env/bin/python examples/02_simple_api/sample_research_tasks.py",
+  "real_cohort_validation": false,
+  "root_notebooks_modified_this_iteration": false,
+  "source_sha256": {
+    "src/scLucid/analysis/sample_features.py": "70eeabc4e3031fee0fbe47b5a81f09b506a4bdbf3595abe032ee5ad2eaffcc77",
+    "src/scLucid/analysis/__init__.py": "b1357477e35203219a8c7f8987c27ae68cbb52fdf45dfb28f783fae8065088a1",
+    "src/scLucid/tumor/microenvironment/covariation.py": "555924fbc747f2a9491e74a9c4c5ef3aab6d4ae7c8ab8f5f65fb2a98e7a0e817",
+    "src/scLucid/tumor/microenvironment/ecosystem.py": "08622cfc9dd86ed7ed6b6c3a1169e9152942006b05da98611737a63fb0cfc6f6",
+    "src/scLucid/tumor/heterogeneity/temporal.py": "39a723504da65164a7a32e8a61c2e7d2fedc0ea52e7e76c9b8f081b9cad6d3fe",
+    "src/scLucid/tumor/__init__.py": "5884ed78ecf7ab058fd0425c6e6631e0b0ce1eb57e3930f40bbba3080b6f98b0",
+    "src/scLucid/tumor/microenvironment/__init__.py": "329ebf78636fcff0df50f4779919d75e52bde588b6a05044dbefe57a7fcf85fe",
+    "tests/analysis/test_sample_features.py": "52d43344d35db7a63ca07a74ed932b163dcc5e62bcd8a45e487c53cc18cff4e6",
+    "tests/tumor/test_sample_ecosystem.py": "d51633bc4d9f13b870a3bc75e81a6b94c4bcbe2193b5cfafe0f6f2dd76bf665e",
+    "examples/02_simple_api/sample_research_tasks.py": "eeb623cdbf3ce23b2266625840f29fc57f0d05e3c77f4c9804d8f2996106e671"
+  }
+}

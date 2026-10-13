@@ -83,7 +83,7 @@ from .malignancy.classification import (
     classify_malignant_cells,
     score_malignancy_potential,
 )
-from .malignancy.interpretation import run_malignancy_interpretation
+from .malignancy.interpretation import apply_malignancy_review, run_malignancy_interpretation
 from .steps import (
     CNVInferenceStep,
     MalignancyInterpretationStep,
@@ -132,6 +132,7 @@ from .microenvironment.interaction import (
 from .therapy.prediction import (
     evaluate_biomarker,
     predict_therapy_response,
+    score_therapy_signatures,
     stratify_patients,
 )
 
@@ -194,6 +195,7 @@ __all__ = [
     "classify_malignant_cells",
     "score_malignancy_potential",
     "run_malignancy_interpretation",
+    "apply_malignancy_review",
     "CNVInferenceStep",
     "MalignancyInterpretationStep",
     "MalignancyScoringStep",
@@ -223,6 +225,7 @@ __all__ = [
     "score_drug_resistance",
     "compare_resistance_between_groups",
     "predict_therapy_response",
+    "score_therapy_signatures",
     "stratify_patients",
     "evaluate_biomarker",
     "discover_therapeutic_targets",
@@ -247,3 +250,6 @@ __all__ = [
     "query_cancer_gene_census",
     "get_drug_targets",
 ]
+
+from .microenvironment.covariation import analyze_ecosystem_covariation, validate_ecosystem_covariation
+__all__ += ["analyze_ecosystem_covariation", "validate_ecosystem_covariation"]

@@ -38,7 +38,7 @@ TUMOR_STABLE_ENTRYPOINTS = (
     "scLucid.tumor.cnv.infer_cnv",
     "scLucid.tumor.malignancy.run_malignancy_interpretation",
     "scLucid.tumor.microenvironment.deconvolve_tme",
-    "scLucid.tumor.therapy.predict_therapy_response",
+    "scLucid.tumor.therapy.score_therapy_signatures",
 )
 
 TUMOR_EXPECTED_OUTPUTS = (

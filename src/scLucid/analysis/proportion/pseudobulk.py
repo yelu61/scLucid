@@ -31,6 +31,7 @@ from .plots import (
     plot_batch_effect,
     plot_box_summary,
     plot_cell_counts,
+    plot_celltype_alluvial,
     plot_celltype_correlation,
     plot_celltype_variability,
     plot_composition,
@@ -47,6 +48,7 @@ from .plots import (
     plot_proportion_with_ci,
 )
 from .stats import (
+    _resolve_conditions,
     compute_celltype_proportion,
     export_analysis_data,
     run_statistical_test,
@@ -175,7 +177,7 @@ def _validate_proportion_metadata(
         config.sample_col
     )
     condition_values = sample_meta[config.condition_col].astype(str)
-    conditions = list(pd.unique(condition_values))
+    conditions = _resolve_conditions(condition_values, config.contrast)
     if len(conditions) < 2:
         raise ValueError(
             "Proportion comparison requires at least two conditions; "
@@ -255,6 +257,7 @@ def _validate_proportion_metadata(
         "batch_col": config.batch_col,
         "n_samples": int(sample_meta.shape[0]),
         "conditions": [str(value) for value in conditions],
+        "contrast_source": "explicit" if config.contrast is not None else "observed_order",
         "samples_per_condition": {
             str(key): int(value) for key, value in condition_values.value_counts().items()
         },
@@ -515,6 +518,7 @@ def celltype_proportion_analysis(
             sample_to_batch=sample_to_batch,
             composition_pseudocount=config.composition_pseudocount,
             legacy_exploratory=config.legacy_exploratory,
+            contrast=config.contrast,
         )
 
         if not stat_df.empty:
@@ -597,6 +601,12 @@ def celltype_proportion_analysis(
                 elif plot_type in {"bar_composition", "composition"}:
                     if condition is not None:
                         plot_composition(prop_df, condition=condition, palette=ct_palette, out_dir=out_dir)
+
+                elif plot_type == "alluvial":
+                    if condition is not None:
+                        group_props = prop_df.groupby(condition, observed=True).mean()
+                        group_props = group_props.reindex(design["conditions"])
+                        plot_celltype_alluvial(group_props, palette=ct_palette, out_dir=out_dir)
 
                 elif plot_type == "box":
                     if condition is not None:

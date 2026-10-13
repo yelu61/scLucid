@@ -15,6 +15,13 @@ from .preprocess import (
     recommend_intelligent_preprocessing,
     run_intelligent_preprocessing,
 )
+from ..qc.policy.intelligent_qc import (
+    IntelligentQCRecommender,
+    QCRecommendation,
+    StrategyType,
+    ThresholdRecommendation,
+    recommend_intelligent_qc,
+)
 from .schema import (
     ParameterRecommendation,
     RecommendationSection,
@@ -23,6 +30,11 @@ from .schema import (
 
 __all__ = [
     "RecommendationConfig",
+    "IntelligentQCRecommender",
+    "QCRecommendation",
+    "StrategyType",
+    "ThresholdRecommendation",
+    "recommend_intelligent_qc",
     "RecommendationEngine",
     "recommend_analysis_parameters",
     "IntelligentPreprocessConfig",

@@ -69,9 +69,8 @@ log = logging.getLogger(__name__)
 QCWorkflowError = WorkflowError
 
 
-def _is_tumor_aware(tissue_type: Optional[str]) -> bool:
-    """Return whether the workflow should apply tumor-aware QC safeguards."""
-    return is_tumor_context(tissue_type)
+# Alias: tumor-aware guard shared with trace/reporting modules.
+_is_tumor_aware = is_tumor_context
 
 
 def _user_explicitly_set_threshold(

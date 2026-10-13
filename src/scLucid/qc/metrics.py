@@ -1049,8 +1049,8 @@ def calculate_qc_metric(
     log.info("QC metrics calculation complete.")
 
     # Ensure standard percentage columns exist even when no genes matched the
-    # corresponding pattern. Downstream QC evidence marking expects
-    # these columns to be present and treat a zero column as "no signal".
+    # corresponding pattern. Keep zero-valued compatibility columns, but record
+    # missing feature coverage separately: zero matched genes is not measured zero.
     for col in ("pct_counts_mt", "pct_counts_ribo", "pct_counts_hb"):
         if col not in adata.obs.columns:
             adata.obs[col] = 0.0
@@ -1079,6 +1079,10 @@ def calculate_qc_metric(
             qc_vars=qc_vars,
             adata=adata,
         ),
+        "metric_availability": {
+            name: name in qc_vars and bool(adata.var[name].fillna(False).astype(bool).any())
+            for name in ("mt", "ribo", "hb")
+        },
         "percent_top_calculated": percent_top_list,
         **produced_columns,
         "plot_sampling_policy": {
@@ -1097,6 +1101,11 @@ def calculate_qc_metric(
         "scanpy_version": version("scanpy"),
     }
     metrics_uns["params"] = params
+    if not params["metric_availability"]["mt"]:
+        log.warning(
+            "Mitochondrial fraction is unavailable: no mitochondrial features matched. "
+            "The compatibility pct_counts_mt=0 column is not evidence of low mitochondrial content."
+        )
     metrics_uns.setdefault("runs", []).append(dict(params))
     record_qc_artifact_contract(adata)
 

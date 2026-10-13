@@ -22,7 +22,7 @@ from anndata import AnnData
 from scipy import sparse, stats
 
 from ...base_config import apply_config_overrides
-from ...utils.helpers import sanitize_for_hdf5
+from ...utils.helpers import assert_raw_counts, sanitize_for_hdf5
 from ..config import (
     CompareConditionsConfig,
     CompareGroupsConfig,
@@ -804,6 +804,9 @@ def _aggregate_counts_by_sample(
             )
 
     X, var_names = _get_expression_matrix(adata, layer=layer, use_raw=use_raw)
+    assert_raw_counts(X, "pseudobulk input")
+    if not var_names.is_unique:
+        raise ValueError("Pseudobulk feature identifiers must be unique")
     sample_values = adata.obs[sample_col].astype(str)
     samples = list(pd.unique(sample_values))
     rows = []
@@ -831,7 +834,7 @@ def _aggregate_counts_by_sample(
             "library_size": float(np.sum(summed)),
         }
         for covariate in covariate_cols:
-            cov_values = adata.obs.loc[mask, covariate].astype(str).unique()
+            cov_values = adata.obs.loc[mask, covariate].unique()
             if len(cov_values) != 1:
                 raise ValueError(
                     f"Sample '{sample}' has multiple values in covariate '{covariate}': {cov_values}"
@@ -844,7 +847,25 @@ def _aggregate_counts_by_sample(
 
     counts = pd.DataFrame(rows, index=[row["sample"] for row in meta_rows], columns=var_names)
     meta = pd.DataFrame(meta_rows).set_index("sample")
+    for covariate in covariate_cols:
+        # Preserve explicit categorical dtypes (including numeric category labels).
+        meta[covariate] = meta[covariate].astype(adata.obs[covariate].dtype)
     return counts, meta
+
+
+def _continuous_covariate(values: pd.Series) -> bool:
+    """Numeric metadata are continuous; booleans and categories are factors."""
+    return pd.api.types.is_numeric_dtype(values.dtype) and not pd.api.types.is_bool_dtype(values.dtype)
+
+
+def _add_covariate_term(frame: pd.DataFrame, source: str, target: str) -> str:
+    if _continuous_covariate(frame[source]):
+        frame[target] = frame[source].astype(float)
+        if not np.isfinite(frame[target]).all():
+            raise ValueError(f"Continuous covariate '{source}' must be finite")
+        return target
+    frame[target] = frame[source].astype(str)
+    return f"C({target})"
 
 
 def _validate_pseudobulk_model_design(
@@ -855,7 +876,7 @@ def _validate_pseudobulk_model_design(
     condition2: str,
     covariates: List[str],
 ) -> None:
-    """Reject missing, constant, or aliased categorical adjustment designs."""
+    """Reject missing, constant, nonfinite, or aliased adjustment designs."""
     if not covariates:
         return
     selected = meta[meta[condition_key].astype(str).isin([condition1, condition2])].copy()
@@ -876,10 +897,17 @@ def _validate_pseudobulk_model_design(
                 f"Covariate '{covariate}' has fewer than two levels in contrast "
                 f"'{condition2}_vs_{condition1}' and cannot be estimated."
             )
-        covariate_matrix = pd.get_dummies(
-            selected[covariate].astype(str), drop_first=True, dtype=float
-        )
-        matrices.append(covariate_matrix.to_numpy())
+        if _continuous_covariate(selected[covariate]):
+            values = selected[covariate].to_numpy(dtype=float)
+            if not np.isfinite(values).all():
+                raise ValueError(f"Continuous covariate '{covariate}' must be finite")
+            # Center/scale for a stable rank check without changing model semantics.
+            matrices.append(((values - values.mean()) / values.std())[:, None])
+        else:
+            covariate_matrix = pd.get_dummies(
+                selected[covariate].astype(str), drop_first=True, dtype=float
+            )
+            matrices.append(covariate_matrix.to_numpy())
     design_matrix = np.column_stack(matrices)
     if np.linalg.matrix_rank(design_matrix) < design_matrix.shape[1]:
         raise ValueError(
@@ -1145,8 +1173,7 @@ def _run_linear_model_logcpm_de(
             )
             continue
         safe_col = f"__cov_{idx}"
-        selected[safe_col] = selected[covariate].astype(str)
-        design_terms.append(f"C({safe_col})")
+        design_terms.append(_add_covariate_term(selected, covariate, safe_col))
         model_covariates.append(covariate)
 
     cpm = selected_counts.div(lib_sizes, axis=0) * 1e6
@@ -1305,8 +1332,7 @@ def _run_statsmodels_glm_de(
     for idx, cov in enumerate(covariates):
         if cov in df.columns and df[cov].nunique(dropna=True) >= 2:
             safe = f"__cov_{idx}"
-            df[safe] = df[cov].astype(str)
-            terms.append(f"C({safe})")
+            terms.append(_add_covariate_term(df, cov, safe))
             valid_covariates.append(cov)
 
     formula = "value ~ " + " + ".join(terms)
@@ -1455,8 +1481,7 @@ def _run_statsmodels_gee_de(
     for idx, cov in enumerate(covariates):
         if cov in df.columns and df[cov].nunique(dropna=True) >= 2:
             safe = f"__cov_{idx}"
-            df[safe] = df[cov].astype(str)
-            terms.append(f"C({safe})")
+            terms.append(_add_covariate_term(df, cov, safe))
             valid_covariates.append(cov)
 
     formula = "value ~ " + " + ".join(terms)
@@ -1813,6 +1838,9 @@ def run_pseudobulk_de(
             min_cells_per_sample=active_config.min_cells_per_sample,
             covariate_cols=aggregation_metadata_cols,
         )
+        if active_config.block_col and active_config.block_col in meta:
+            # A numeric donor/block identifier is still a categorical fixed effect.
+            meta[active_config.block_col] = meta[active_config.block_col].astype("category")
         design_audit: dict[str, Any] = {
             "group": group_label,
             "groupby": groupby or "all",

@@ -1138,6 +1138,17 @@ class AdaptiveThresholdCalculator:
         self.reference_batch = reference_batch
         self.batch_statistics = {}
 
+    def suggest_thresholds(
+        self, metric: str, method: str = "hierarchical", percentile: float = 95.0
+    ) -> Dict[str, Dict[str, float]]:
+        """Public wrapper: batch effect analysis plus adaptive thresholds.
+
+        Returns a ``{batch: {"lower": float, "upper": float}}`` mapping. This is
+        the supported entry point; the underscored helpers remain internal.
+        """
+        self._calculate_batch_effects(metric)
+        return self._suggest_adaptive_thresholds(metric, method=method, percentile=percentile)
+
     def _calculate_batch_effects(self, metric: str, plot: bool = True) -> pd.DataFrame:
         """
         Quantify batch effects for a QC metric.

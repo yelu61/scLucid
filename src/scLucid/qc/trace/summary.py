@@ -823,5 +823,4 @@ def validate_qc_module_completeness(
     return _json_safe(result)
 
 
-def _is_tumor_context(tissue_type: Any) -> bool:
-    return _shared_is_tumor_context(tissue_type)
+_is_tumor_context = _shared_is_tumor_context

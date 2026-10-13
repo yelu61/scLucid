@@ -396,7 +396,7 @@ class TherapyPredictionStep(_TumorAdapterBase):
         return valid
 
     def run(self, adata: AnnData, **kwargs: Any) -> AnnData:
-        from .therapy.prediction import predict_therapy_response
+        from .therapy.prediction import score_therapy_signatures
 
         self.validate_input(adata)
         drugs = _get_cfg_attr(self.config, "therapy_drugs") or ["chemotherapy"]
@@ -405,10 +405,9 @@ class TherapyPredictionStep(_TumorAdapterBase):
         for drug in drugs:
             drug_step_name = f"therapy_prediction_{drug}"
             try:
-                predict_therapy_response(
+                score_therapy_signatures(
                     adata,
                     therapy_type=drug,
-                    method="signature",
                     key_added=f"therapy_response_{drug}",
                 )
                 drug_results.append(
@@ -417,7 +416,7 @@ class TherapyPredictionStep(_TumorAdapterBase):
                         status="completed",
                         evidence_level="exploratory",
                         outputs={"drug": drug, "key_added": f"therapy_response_{drug}"},
-                        warnings=["Signature-based therapy prediction is exploratory."],
+                        warnings=["Signature differences are exploratory expression scores, not clinical response predictions."],
                     )
                 )
             except Exception as drug_exc:

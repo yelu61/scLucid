@@ -1,5 +1,6 @@
 """Tests for the user-facing 10x / h5ad data readers."""
 
+import anndata
 import numpy as np
 import pandas as pd
 import pytest
@@ -287,3 +288,84 @@ class TestRead10xMultiSampleMode:
         """Multi-sample mode with explicit empty path_dict returns empty AnnData."""
         result = read_10x(samples=["s1"], path_dict={})
         assert result.n_obs == 0
+
+
+class TestLoadSamplesFromManifest:
+    def _write_sample(self, path, adata):
+        adata = adata.copy()
+        adata.layers["counts"] = adata.X.copy()
+        adata.write(path)
+
+    def _manifest(self, tmp_path, sample_ids):
+        return pd.DataFrame(
+            {
+                "sample_id": sample_ids,
+                "condition": ["ctrl", "tx"][: len(sample_ids)],
+                "matrix_path": [f"{sid}.h5ad" for sid in sample_ids],
+            }
+        )
+
+    def test_concatenates_with_metadata_and_counts(self, tmp_path):
+        self._write_sample(tmp_path / "s1.h5ad", _make_counts_adata(20, 50, seed=1))
+        self._write_sample(tmp_path / "s2.h5ad", _make_counts_adata(30, 50, seed=2))
+        manifest = self._manifest(tmp_path, ["s1", "s2"])
+
+        adata = scl.utils.load_samples_from_manifest(
+            manifest,
+            project_root=tmp_path,
+            sample_col="sample_id",
+            metadata_cols=["condition"],
+        )
+
+        assert adata.n_obs == 50
+        assert set(adata.obs["condition"].unique()) == {"ctrl", "tx"}
+        assert "counts" in adata.layers
+        assert np.allclose(np.asarray(adata.layers["counts"].sum(axis=1)).ravel(),
+                           np.asarray(adata.X.sum(axis=1)).ravel())
+
+    def test_feature_universe_mismatch_raises(self, tmp_path):
+        self._write_sample(tmp_path / "s1.h5ad", _make_counts_adata(20, 50, seed=1))
+        other = _make_counts_adata(20, 50, seed=2)
+        other.var.index = [f"other_{i}" for i in range(other.n_vars)]
+        self._write_sample(tmp_path / "s2.h5ad", other)
+        manifest = self._manifest(tmp_path, ["s1", "s2"])
+
+        with pytest.raises(ValueError, match="Feature universe differs"):
+            scl.utils.load_samples_from_manifest(
+                manifest, project_root=tmp_path, sample_col="sample_id",
+                metadata_cols=["condition"],
+            )
+
+    def test_missing_column_raises(self, tmp_path):
+        manifest = pd.DataFrame({"sample_id": ["s1"], "matrix_path": ["s1.h5ad"]})
+        with pytest.raises(ValueError, match="missing required columns"):
+            scl.utils.load_samples_from_manifest(
+                manifest, project_root=tmp_path, sample_col="sample_id",
+                metadata_cols=["condition"],
+            )
+
+    def test_relative_path_requires_project_root(self):
+        manifest = pd.DataFrame(
+            {"sample_id": ["s1"], "condition": ["ctrl"], "matrix_path": ["s1.h5ad"]}
+        )
+        with pytest.raises(ValueError, match="project_root"):
+            scl.utils.load_samples_from_manifest(
+                manifest, sample_col="sample_id", metadata_cols=["condition"]
+            )
+
+    def test_named_barcode_index_survives_manifest_concat_and_h5ad_roundtrip(self, tmp_path):
+        obj = _make_counts_adata(5, 10, seed=1)
+        obj.obs.index.name = 'barcode'
+        obj.obs['barcode'] = obj.obs_names.astype(str)
+        original_ids = obj.obs_names.tolist()
+        self._write_sample(tmp_path / 's1.h5ad', obj)
+        loaded = scl.utils.load_samples_from_manifest(
+            self._manifest(tmp_path, ['s1']), project_root=tmp_path,
+            sample_col='sample_id', metadata_cols=['condition'],
+        )
+        path = tmp_path / 'merged.h5ad'
+        scl.utils.write_h5ad_safe(loaded, path)
+        restored = anndata.read_h5ad(path)
+        assert restored.obs_names.tolist() == [f'{name}::s1' for name in original_ids]
+        assert restored.obs['barcode'].astype(str).tolist() == original_ids
+        np.testing.assert_array_equal(restored.layers['counts'], obj.X)

@@ -61,6 +61,8 @@ dependencies = [
 [project.optional-dependencies]
 # Core analysis: doublet detection, annotation, clustering
 analysis = [
+    "igraph",         # Graph backend for canonical Leiden clustering
+    "leidenalg",      # Default Step2 clustering backend
     "scrublet",        # For doublet detection in qc/doublet.py
     "pyscdblfinder",   # Pure-Python port of Bioconductor scDblFinder
     "celltypist",      # For run_celltypist in analysis/annotation.py

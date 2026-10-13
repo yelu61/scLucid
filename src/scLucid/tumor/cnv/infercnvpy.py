@@ -183,248 +183,288 @@ def run_cnv_analysis(
     save_dir: Optional[str] = None,
     key_added: str = "cnv",
     copy: bool = False,
+    *,
+    layer: Optional[str] = None,
+    score_groupby: Optional[str] = "cnv_leiden",
+    lfc_clip: float = 3.0,
+    dynamic_threshold: Optional[float] = 1.5,
+    exclude_chromosomes: Optional[Tuple[str, ...]] = ("chrX", "chrY"),
+    chunksize: int = 5000,
+    n_jobs: Optional[int] = None,
+    min_reference_cells: int = 1,
 ) -> ad.AnnData:
+    """Run infercnvpy on normalized, log-transformed full-gene expression.
+
+    ``X`` (or ``layer``) must be nonnegative normalized log expression, not
+    raw counts, scaled expression, or an integrated/HVG-only matrix. ``var``
+    must contain chromosome, start and end coordinates on a common genome
+    assembly. This adapter does not normalize or remap genes.
+
+    Each sample is inferred against its own reference cells. Every requested
+    reference category must have at least ``min_reference_cells`` in each
+    sample. All samples use the same gene/window axis; inconsistent backend
+    axes raise an error. Results are attached only after all samples succeed.
+
+    ``score_groupby='cnv_leiden'`` builds CNV PCA/neighbors/Leiden *before*
+    calling infercnvpy's cluster-mean absolute score. With a custom prefix,
+    this default resolves to ``{key_added}_leiden``. Another existing obs
+    column can define score groups. ``score_groupby=None`` instead reports
+    each cell's mean absolute CNV-window deviation, without clustering.
+    These two scores have different aggregation levels; neither is a
+    calibrated probability or proof of malignancy.
+
+    Returns the input object (or a copy), with ``obsm['X_{key_added}']``
+    containing signed CNV windows, ``uns[key_added]['chr_pos']`` containing
+    chromosome offsets, and ``obs['{key_added}_score']`` containing scores.
+    Per-sample CNV Leiden labels are sample-prefixed when copied back.
+    CNV graphs/UMAPs are computed locally for plots and are not concatenated
+    across independently fitted samples. RNA embeddings/layers are preserved.
+
+    The legacy ``find_tumor_cells=True`` option applies a score-distribution
+    heuristic, including fraction constraints; it is not a validated malignant
+    cell classifier. Set it and ``plot_tumor`` to False for evidence review.
+    When disabled, no tumor labels are created (stale labels are removed).
+    Figures are saved to ``save_dir`` directly, or shown when it is None.
+    Other inference parameters are passed to infercnvpy.tl.infercnv unchanged.
     """
-    Perform copy number variation (CNV) analysis on single-cell data.
+    import json
+    from importlib.metadata import version
+    from urllib.parse import quote
 
-    This function runs CNV inference, tumor cell identification, and generates
-    visualizations to explore copy number variations in the dataset.
+    import pandas as pd
+    import scanpy as sc
+    from scipy import sparse
 
-    Args:
-        adata: AnnData object containing single-cell data
-        sample_key: Optional key in adata.obs for sample stratification
-        ref_obs: Column name in adata.obs containing cell type annotations
-        ref_keys: Cell type(s) to use as reference (normal cells)
-        window_size: Window size for CNV analysis (number of genes)
-        step: Step size for CNV analysis
-        plot_heatmap: Whether to plot chromosome heatmap
-        heatmap_groupby: Column name for grouping cells in heatmap
-        plot_umap: Whether to plot UMAP embedding with CNV scores and clusters
-        plot_tumor: Whether to plot UMAP embedding with predicted tumor cells
-        figsize: Figure size for UMAP plots
-        find_tumor_cells: Whether to identify tumor cells
-        tumor_finding_alpha: Number of standard deviations for identifying tumor threshold
-        alpha: Number of standard deviations for identifying tumor threshold
-        percentile_threshold: Optional percentile to use as threshold
-        save_dir: Directory to save plots (None for no saving)
-        key_added: Prefix for CNV analysis results
-        copy: Whether to return a copy of adata
-
-    Returns:
-        AnnData object with CNV analysis results
-
-    Notes:
-        This function uses infercnvpy for CNV inference. For each sample (if sample_key
-        is provided) or for the entire dataset, it:
-        1. Infers CNVs using reference cell types
-        2. Calculates CNV scores
-        3. Identifies tumor cells
-        4. Generates visualizations
-    """
-    if copy:
-        adata = adata.copy()
-
-    log.info("Starting CNV analysis")
-
-    # Create save directory if needed
-    if save_dir is not None:
-        os.makedirs(save_dir, exist_ok=True)
-        log.info(f"Created save directory: {save_dir}")
-
-    # Set up heatmap groupby if not specified
-    if heatmap_groupby is None:
-        heatmap_groupby = ref_obs
-
-    # Initialize columns for results
-    adata.obs[f"{key_added}_score"] = 0.0
-    adata.obs[f"{key_added}_tumor"] = 0
-
-    # Convert ref_keys to list if it's a string
-    if isinstance(ref_keys, str):
-        ref_keys = [ref_keys]
-
-    log.info(f"Using {', '.join(ref_keys)} from column '{ref_obs}' as reference cells")
-
-    # Determine samples to process
-    if sample_key is not None and sample_key in adata.obs:
-        samples = adata.obs[sample_key].unique()
-        log.info(f"Processing {len(samples)} samples from '{sample_key}'")
-    else:
-        samples = [None]
-        log.info("Processing entire dataset as one sample")
-
-    # Process each sample
-    for sample in samples:
-        # Select data for this sample
-        if sample is not None:
-            log.info(f"Processing sample: {sample}")
-            data = adata[adata.obs[sample_key] == sample].copy()
-            sample_name = str(sample)
-        else:
-            log.info("Processing entire dataset")
-            data = adata.copy()
-            sample_name = "all"
-
-        # Run CNV inference
-        try:
-            log.info(f"Running infercnv with window_size={window_size}, step={step}")
-            cnv.tl.infercnv(
-                data,
-                reference_key=ref_obs,
-                reference_cat=ref_keys,
-                window_size=window_size,
-                key_added=key_added,
-                step=step,
-            )
-
-            # Calculate CNV scores
-            cnv.tl.cnv_score(data, key_added=key_added)
-            log.info("CNV scores calculated")
-
-            # Generate visualizations
-            if plot_heatmap or plot_umap or plot_tumor:
-                # Run dimensionality reduction if needed
-                if not all(x in data.obsm for x in [f"X_{key_added}_pca", f"X_{key_added}_umap"]):
-                    log.info("Running dimensionality reduction for visualizations")
-                    cnv.tl.pca(data, key_added=key_added)
-                    cnv.pp.neighbors(data, key_added=key_added)
-                    cnv.tl.umap(data, key_added=key_added)
-                    cnv.tl.leiden(data, key_added=key_added)
-
-            # Plot chromosome heatmap
-            if plot_heatmap:
-                log.info(f"Plotting chromosome heatmap grouped by {heatmap_groupby}")
-
-                # Save path for heatmap
-                if save_dir is not None:
-                    heatmap_path = os.path.join(save_dir, f"cnv_heatmap_{sample_name}.png")
-                else:
-                    heatmap_path = None
-
-                # Plot heatmap by cell type
-                cnv.pl.chromosome_heatmap(
-                    data, groupby=heatmap_groupby, key_added=key_added, save=heatmap_path
-                )
-
-                # Plot heatmap by CNV clusters
-                if save_dir is not None:
-                    leiden_heatmap_path = os.path.join(
-                        save_dir, f"cnv_heatmap_leiden_{sample_name}.png"
-                    )
-                else:
-                    leiden_heatmap_path = None
-
-                cnv.pl.chromosome_heatmap(
-                    data,
-                    groupby=f"{key_added}_leiden",
-                    dendrogram=True,
-                    key_added=key_added,
-                    save=leiden_heatmap_path,
-                )
-
-            # Plot UMAP visualization
-            if plot_umap:
-                log.info("Creating UMAP visualization of CNV analysis")
-
-                fig, axes = plt.subplots(nrows=1, ncols=3, figsize=figsize)
-
-                # Plot Leiden clusters
-                cnv.pl.umap(
-                    data,
-                    color=f"{key_added}_leiden",
-                    legend_loc="on data",
-                    legend_fontoutline=2,
-                    key_added=key_added,
-                    ax=axes[0],
-                    show=False,
-                )
-                axes[0].set_title("UMAP (Leiden Clusters)")
-
-                # Plot CNV scores
-                cnv.pl.umap(
-                    data, color=f"{key_added}_score", key_added=key_added, ax=axes[1], show=False
-                )
-                axes[1].set_title("UMAP (CNV Score)")
-
-                # Plot cell types
-                cnv.pl.umap(
-                    data, color=heatmap_groupby, key_added=key_added, ax=axes[2], show=False
-                )
-                axes[2].set_title(f"UMAP ({heatmap_groupby})")
-
-                plt.tight_layout()
-
-                if save_dir is not None:
-                    umap_path = os.path.join(save_dir, f"umap_cnv_{sample_name}.png")
-                    plt.savefig(umap_path, bbox_inches="tight", dpi=300)
-                    log.info(f"Saved UMAP plot to {umap_path}")
-                else:
-                    plt.show()
-
-            # Identify tumor cells
-            if find_tumor_cells:
-                log.info("Identifying tumor cells within the sample...")
-                data = find_tumor(
-                    data,
-                    cnv_score_key=f"{key_added}_score",
-                    key_added=f"{key_added}_tumor",
-                    alpha=tumor_finding_alpha,
-                    percentile_threshold=percentile_threshold,
-                    plot=False,
-                )
-
-            # Plot tumor cells
-            if plot_tumor:
-                log.info("Creating UMAP visualization of tumor cells")
-
-                if save_dir is not None:
-                    tumor_path = os.path.join(save_dir, f"umap_tumor_{sample_name}.png")
-                else:
-                    tumor_path = None
-
-                cnv.pl.umap(data, color=f"{key_added}_tumor", key_added=key_added, save=tumor_path)
-
-            # Copy results back to main AnnData object
-            if sample is not None:
-                adata.obs.loc[data.obs.index, f"{key_added}_score"] = data.obs[f"{key_added}_score"]
-                adata.obs.loc[data.obs.index, f"{key_added}_tumor"] = data.obs[f"{key_added}_tumor"]
-            else:
-                adata.obs[f"{key_added}_score"] = data.obs[f"{key_added}_score"]
-                adata.obs[f"{key_added}_tumor"] = data.obs[f"{key_added}_tumor"]
-
-            # Save the CNV matrix if available
-            if f"X_{key_added}" in data.layers:
-                if f"X_{key_added}" not in adata.layers:
-                    adata.layers[f"X_{key_added}"] = np.zeros((adata.n_obs, adata.n_vars))
-
-                if sample is not None:
-                    # We need to align the genes
-                    mask = adata.obs[sample_key] == sample
-                    adata.layers[f"X_{key_added}"][mask] = data.layers[f"X_{key_added}"]
-                else:
-                    adata.layers[f"X_{key_added}"] = data.layers[f"X_{key_added}"]
-
-            log.info(f"Completed CNV analysis for sample: {sample_name}")
-
-        except Exception as e:
-            log.error(f"Error in CNV analysis for sample {sample_name}: {str(e)}")
-            raise
-
-    # Add summary statistics to uns
-    adata.uns[f"{key_added}_stats"] = {
+    if adata.is_view and not copy:
+        raise ValueError("Pass an actual AnnData object or use copy=True, not a view.")
+    if adata.n_obs == 0 or not adata.obs_names.is_unique or not adata.var_names.is_unique:
+        raise ValueError("CNV input must be nonempty with unique cell and gene identifiers.")
+    required_obs = [ref_obs] + ([sample_key] if sample_key is not None else [])
+    for name in required_obs:
+        if name not in adata.obs or adata.obs[name].isna().any():
+            raise ValueError(f"Missing or incomplete obs column: {name}")
+    if not {"chromosome", "start", "end"}.issubset(adata.var):
+        raise ValueError("var must contain chromosome, start and end coordinates.")
+    ref_keys = [ref_keys] if isinstance(ref_keys, str) else list(ref_keys)
+    if not ref_keys or len(set(ref_keys)) != len(ref_keys):
+        raise ValueError("Provide at least one distinct reference category.")
+    for name, value in {
         "window_size": window_size,
         "step": step,
-        "reference_cell_types": ref_keys,
-        "tumor_cell_count": int(adata.obs[f"{key_added}_tumor"].sum()),
-        "tumor_cell_fraction": float(adata.obs[f"{key_added}_tumor"].mean()),
-        "mean_cnv_score": float(adata.obs[f"{key_added}_score"].mean()),
-        "min_cnv_score": float(adata.obs[f"{key_added}_score"].min()),
-        "max_cnv_score": float(adata.obs[f"{key_added}_score"].max()),
-    }
-
-    log.info(
-        f"CNV analysis completed. Found {adata.uns[f'{key_added}_stats']['tumor_cell_count']} tumor cells "
-        f"({adata.uns[f'{key_added}_stats']['tumor_cell_fraction']:.2%} of total)"
+        "chunksize": chunksize,
+        "min_reference_cells": min_reference_cells,
+    }.items():
+        if not isinstance(value, (int, np.integer)) or value < 1:
+            raise ValueError(f"{name} must be a positive integer.")
+    if not key_added or not isinstance(key_added, str):
+        raise ValueError("key_added must be a nonempty string.")
+    if layer is not None and layer not in adata.layers:
+        raise ValueError(f"Input layer {layer!r} is missing.")
+    matrix = adata.X if layer is None else adata.layers[layer]
+    values = matrix.data if sparse.issparse(matrix) else np.asarray(matrix)
+    if not np.isfinite(values).all() or np.any(values < 0):
+        raise ValueError("CNV requires finite, nonnegative normalized log expression.")
+    included = adata.var["chromosome"].notna()
+    if exclude_chromosomes is not None:
+        included &= ~adata.var["chromosome"].isin(exclude_chromosomes)
+    coordinates = adata.var.loc[included, ["start", "end"]].apply(pd.to_numeric, errors="coerce")
+    if (
+        not included.any()
+        or not np.isfinite(coordinates.to_numpy()).all()
+        or (coordinates["start"] < 0).any()
+        or (coordinates["end"] < coordinates["start"]).any()
+    ):
+        raise ValueError("Included genes must have valid, finite genomic coordinates.")
+    cluster_key = f"{key_added}_leiden"
+    score_key = f"{key_added}_score"
+    tumor_key = f"{key_added}_tumor"
+    score_groupby = cluster_key if score_groupby == "cnv_leiden" else score_groupby
+    heatmap_groupby = heatmap_groupby or ref_obs
+    need_graph = (
+        score_groupby == cluster_key
+        or plot_umap
+        or (plot_tumor and find_tumor_cells)
+        or (plot_heatmap and heatmap_groupby == cluster_key)
     )
+    for name in [score_groupby, heatmap_groupby if plot_heatmap else None]:
+        if name is not None and name != cluster_key:
+            if name not in adata.obs or adata.obs[name].isna().any():
+                raise ValueError(f"Missing or incomplete grouping column: {name}")
 
-    return adata
+    samples = list(pd.unique(adata.obs[sample_key])) if sample_key is not None else [None]
+    partitions, reference_audit = [], []
+    # Preflight every sample before an expensive inference or any output mutation.
+    for sample in samples:
+        positions = (
+            np.flatnonzero(adata.obs[sample_key].eq(sample).to_numpy())
+            if sample_key is not None
+            else np.arange(adata.n_obs)
+        )
+        counts = adata.obs.iloc[positions][ref_obs].value_counts().reindex(ref_keys, fill_value=0)
+        if (counts < min_reference_cells).any():
+            raise ValueError(f"Sample {sample!r}: insufficient reference cells: {counts.to_dict()}")
+        partitions.append(positions)
+        reference_audit.append(
+            {
+                "sample": str(sample) if sample is not None else "all",
+                "n_cells": len(positions),
+                "reference_counts": {str(k): int(v) for k, v in counts.items()},
+            }
+        )
+    if save_dir is not None:
+        os.makedirs(save_dir, exist_ok=True)
+
+    def finish_figure(fig, filename):
+        if save_dir is not None:
+            fig.savefig(os.path.join(save_dir, filename), bbox_inches="tight", dpi=300)
+        else:
+            plt.show()
+        plt.close(fig)
+
+    matrices, observations, row_positions = [], [], []
+    common_chr_pos = None
+    for sample, positions, audit in zip(samples, partitions, reference_audit):
+        log.info("Running infercnvpy for sample %s (%d cells)", audit["sample"], len(positions))
+        # Do not copy large raw/layers or unrelated RNA graphs into each sample.
+        data = ad.AnnData(
+            X=matrix[positions].copy(), obs=adata.obs.iloc[positions].copy(), var=adata.var.copy()
+        )
+        data.var.loc[included, ["start", "end"]] = coordinates
+        cnv.tl.infercnv(
+            data,
+            reference_key=ref_obs,
+            reference_cat=ref_keys,
+            window_size=window_size,
+            step=step,
+            key_added=key_added,
+            lfc_clip=lfc_clip,
+            dynamic_threshold=dynamic_threshold,
+            exclude_chromosomes=exclude_chromosomes,
+            chunksize=chunksize,
+            n_jobs=n_jobs,
+        )
+        windows = sparse.csr_matrix(data.obsm[f"X_{key_added}"])
+        chr_pos = {str(k): int(v) for k, v in data.uns[key_added]["chr_pos"].items()}
+        if windows.shape[1] == 0 or not np.isfinite(windows.data).all():
+            raise ValueError(f"Sample {sample!r}: empty or nonfinite CNV output.")
+        if common_chr_pos is None:
+            common_chr_pos = chr_pos
+        elif chr_pos != common_chr_pos or windows.shape[1] != matrices[0].shape[1]:
+            raise ValueError("CNV window axes differ between samples; cannot concatenate results.")
+        if need_graph:
+            n_comps = min(30, min(windows.shape) - 1)
+            if n_comps < 2 or data.n_obs < 4:
+                raise ValueError(
+                    "Too few cells/windows for CNV graph; use score_groupby=None and disable UMAP."
+                )
+            cnv.tl.pca(data, use_rep=key_added, key_added=f"{key_added}_pca", n_comps=n_comps)
+            cnv.pp.neighbors(
+                data,
+                use_rep=f"{key_added}_pca",
+                key_added=f"{key_added}_neighbors",
+                n_neighbors=min(15, data.n_obs - 1),
+                n_pcs=n_comps,
+                random_state=0,
+            )
+            cnv.tl.leiden(
+                data, neighbors_key=f"{key_added}_neighbors", key_added=cluster_key, random_state=0
+            )
+        if score_groupby is None:
+            data.obs[score_key] = np.asarray(abs(windows).mean(axis=1)).ravel()
+        else:
+            cnv.tl.cnv_score(data, groupby=score_groupby, use_rep=key_added, key_added=score_key)
+        if not np.isfinite(data.obs[score_key].to_numpy()).all():
+            raise ValueError(f"Sample {sample!r}: nonfinite CNV scores.")
+        if find_tumor_cells:
+            find_tumor(
+                data,
+                cnv_score_key=score_key,
+                key_added=tumor_key,
+                alpha=tumor_finding_alpha,
+                percentile_threshold=percentile_threshold,
+            )
+        sample_name = quote(audit["sample"], safe="")
+        if plot_heatmap:
+            limit = max(float(np.max(np.abs(windows.data))) if windows.nnz else 0.0, 1e-6)
+            for group in dict.fromkeys([heatmap_groupby] + ([cluster_key] if need_graph else [])):
+                axes = cnv.pl.chromosome_heatmap(
+                    data, groupby=group, use_rep=key_added, vmin=-limit, vmax=limit, show=False
+                )
+                finish_figure(
+                    axes["heatmap_ax"].figure,
+                    f"cnv_heatmap_{sample_name}_{quote(group, safe='')}.png",
+                )
+        if plot_umap or (plot_tumor and find_tumor_cells):
+            cnv.tl.umap(
+                data,
+                neighbors_key=f"{key_added}_neighbors",
+                key_added=f"{key_added}_umap",
+                random_state=0,
+            )
+            colors = [cluster_key, score_key, heatmap_groupby] if plot_umap else []
+            colors += [tumor_key] if plot_tumor and find_tumor_cells else []
+            fig, axes = plt.subplots(1, len(colors), figsize=figsize, squeeze=False)
+            for ax, color in zip(axes.ravel(), colors):
+                # infercnvpy.pl.umap hard-codes cnv_umap; Scanpy supports custom prefixes.
+                sc.pl.embedding(data, basis=f"X_{key_added}_umap", color=color, ax=ax, show=False)
+            finish_figure(fig, f"umap_cnv_{sample_name}.png")
+        columns = [score_key] + ([tumor_key] if find_tumor_cells else [])
+        columns += [cluster_key] if need_graph else []
+        obs_result = data.obs[columns].copy()
+        if need_graph and sample_key is not None:
+            obs_result[cluster_key] = sample_name + ":" + obs_result[cluster_key].astype(str)
+        observations.append(obs_result)
+        matrices.append(windows)
+        row_positions.append(positions)
+
+    # Restore original barcode order, including when samples were interleaved.
+    merged_windows = sparse.vstack(matrices, format="csr")[
+        np.argsort(np.concatenate(row_positions))
+    ]
+    merged_obs = pd.concat(observations).reindex(adata.obs_names)
+    stats = {
+        "method": "infercnvpy",
+        "backend_version": version("infercnvpy"),
+        "window_size": window_size,
+        "step": step,
+        "lfc_clip": lfc_clip,
+        "dynamic_threshold": "disabled" if dynamic_threshold is None else dynamic_threshold,
+        "chunksize": chunksize,
+        "n_jobs": "default" if n_jobs is None else n_jobs,
+        "exclude_chromosomes": list(exclude_chromosomes or []),
+        "sample_key": sample_key or "all",
+        "reference_key": ref_obs,
+        "reference_cell_types": ref_keys,
+        "min_reference_cells": min_reference_cells,
+        "reference_audit_json": json.dumps(reference_audit),
+        "input_layer": layer or "X",
+        "score_method": (
+            "per_cell_mean_abs_windows" if score_groupby is None else "group_mean_abs_windows"
+        ),
+        "score_groupby": score_groupby or "none",
+        "classification": "legacy_score_heuristic" if find_tumor_cells else "not_run",
+        "mean_cnv_score": float(merged_obs[score_key].mean()),
+        "min_cnv_score": float(merged_obs[score_key].min()),
+        "max_cnv_score": float(merged_obs[score_key].max()),
+    }
+    if find_tumor_cells:
+        stats.update(
+            tumor_cell_count=int(merged_obs[tumor_key].sum()),
+            tumor_cell_fraction=float(merged_obs[tumor_key].mean()),
+        )
+    result = adata.copy() if copy else adata
+    for name in [tumor_key, cluster_key]:
+        if name not in merged_obs and name in result.obs:
+            del result.obs[name]
+    # Old CNV embeddings/graphs describe a previous inference, not these windows.
+    for name in [f"X_{key_added}_pca", f"X_{key_added}_umap"]:
+        result.obsm.pop(name, None)
+    for name in [f"{key_added}_neighbors_connectivities", f"{key_added}_neighbors_distances"]:
+        result.obsp.pop(name, None)
+    result.uns.pop(f"{key_added}_neighbors", None)
+    for name in merged_obs:
+        result.obs[name] = merged_obs[name]
+    result.obsm[f"X_{key_added}"] = merged_windows
+    result.uns[key_added] = {"chr_pos": common_chr_pos}
+    result.uns[f"{key_added}_stats"] = stats
+    return result

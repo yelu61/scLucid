@@ -64,8 +64,12 @@ def _compute_silhouette_for_params(
             }
 
         labels = adata_local.obs["cluster"].cat.codes
+        # Score in the same subspace the graph was built on: neighbors used
+        # n_pcs, so the silhouette must too, otherwise the metric evaluates
+        # clusters in a higher-dimensional space than the graph ever saw.
+        scoring_rep = adata_local.obsm[config.use_rep][:, :n_pcs]
         sil_score = silhouette_score(
-            adata_local.obsm[config.use_rep],
+            scoring_rep,
             labels,
             sample_size=min(10000, len(labels)),  # Sample for speed
         )

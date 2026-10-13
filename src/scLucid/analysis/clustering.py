@@ -9,6 +9,7 @@ This module provides:
 """
 
 import logging
+import hashlib
 from collections import defaultdict
 from importlib.metadata import version
 from pathlib import Path
@@ -520,9 +521,8 @@ def run_clustering_review(
             f"Representation '{use_rep}' not found in adata.obsm. "
             "Please compute PCA or the selected embedding first."
         )
-    if "neighbors" not in adata.uns:
-        log.info(f"Neighbors graph not found. Computing neighbors on '{use_rep}'.")
-        sc.pp.neighbors(adata, use_rep=use_rep, random_state=random_state)
+    if method in {"leiden", "louvain"}:
+        _ensure_clustering_graph(adata, use_rep, random_state)
 
     key_prefix = key_prefix or f"{method}_review"
     review_rows: List[Dict[str, Any]] = []
@@ -778,6 +778,51 @@ def run_clustering_review(
     return review_df
 
 
+def _ensure_clustering_graph(adata: AnnData, use_rep: str, random_state: int,
+                             recompute: bool = False) -> None:
+    """Check graph representation and detect changes after the first verified use.
+
+    An imported graph has no historical input hash; its first check is limited
+    to metadata and shape. Explicit recomputation establishes fresh provenance.
+    """
+    neighbors = adata.uns.get("neighbors", {})
+    params = neighbors.get("params", {})
+    rebuilt = not neighbors or recompute
+    if rebuilt:
+        options = {key: params[key] for key in ("n_neighbors", "n_pcs", "metric", "metric_kwds")
+                   if key in params}
+        sc.pp.neighbors(adata, use_rep=use_rep, random_state=random_state, **options)
+        neighbors = adata.uns["neighbors"]
+        params = neighbors.get("params", {})
+    graph_rep = params.get("use_rep")
+    if graph_rep is None and (
+        params.get("n_pcs") is not None or "X_pca" in adata.obsm
+    ):
+        # Scanpy omits use_rep/n_pcs from params for the default X_pca graph.
+        graph_rep = "X_pca"
+    if graph_rep != use_rep:
+        raise ValueError(
+            f"Neighbors graph representation {graph_rep!r} does not match {use_rep!r}; "
+            "set recompute_neighbors=True or rebuild the matching graph explicitly."
+        )
+    digest = hashlib.sha256()
+    embedding = np.ascontiguousarray(adata.obsm[use_rep])
+    digest.update(str(embedding.shape).encode())
+    digest.update(str(embedding.dtype).encode())
+    digest.update(embedding.tobytes())
+    digest.update(pd.util.hash_pandas_object(adata.obs_names).to_numpy().tobytes())
+    input_hash = digest.hexdigest()
+    for field, default in (("connectivities_key", "connectivities"), ("distances_key", "distances")):
+        key = neighbors.get(field, default)
+        if key not in adata.obsp or adata.obsp[key].shape != (adata.n_obs, adata.n_obs):
+            raise ValueError("Neighbors matrices are missing or invalid; set recompute_neighbors=True")
+    previous = neighbors.get("sclucid_clustering_input", {})
+    if previous and previous.get("input_hash") != input_hash:
+        raise ValueError("Clustering input changed but the neighbors graph is stale; set recompute_neighbors=True")
+    neighbors["sclucid_clustering_input"] = {"input_hash": input_hash,
+        "initial_check": previous.get("initial_check", "recomputed" if rebuilt else "metadata_and_shape")}
+
+
 def cluster_cells(
     adata: AnnData,
     config: Optional[ClusteringConfig] = None,
@@ -791,10 +836,7 @@ def cluster_cells(
     - KMeans/HDBSCAN robust behavior and informative errors.
     - Result trace saved with full config and scanpy/sklearn/hdbscan versions.
     """
-    if config is None:
-        active_config = ClusteringConfig()
-    else:
-        active_config = apply_config_overrides(config, **kwargs)
+    active_config = apply_config_overrides(config or ClusteringConfig(), **kwargs)
 
     method = active_config.method
     use_rep = active_config.use_rep
@@ -808,9 +850,8 @@ def cluster_cells(
 
     # Ensure neighbors for graph-based methods
     if method in ["leiden", "louvain"]:
-        if "neighbors" not in adata.uns:
-            log.info(f"Neighbors graph not found for {method}. Computing on '{use_rep}'.")
-            sc.pp.neighbors(adata, use_rep=use_rep, random_state=active_config.random_state)
+        _ensure_clustering_graph(adata, use_rep, active_config.random_state,
+                                 recompute=active_config.recompute_neighbors)
 
     key_added = active_config.key_added or f"{method}_clusters"
     log.info(f"Running {method} clustering...")

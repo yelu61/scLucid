@@ -41,3 +41,6 @@ __all__ = [
     "calculate_tumor_microenvironment_score",
     "compare_ecosystems",
 ]
+
+from .covariation import analyze_ecosystem_covariation, validate_ecosystem_covariation
+__all__ += ["analyze_ecosystem_covariation", "validate_ecosystem_covariation"]

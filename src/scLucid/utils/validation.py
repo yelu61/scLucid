@@ -8,15 +8,17 @@ This module provides comprehensive validation functions for:
 - Layer consistency
 """
 
+import hashlib
+import json
 import logging
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-import scipy.sparse as sp
-from anndata import AnnData
+from anndata import AnnData, read_h5ad
 
 from .contracts import ContractError, StageName, validate_stage_contract
-from .helpers import assess_matrix_semantics
+from .helpers import _matrix_fingerprint, assess_matrix_semantics
 
 log = logging.getLogger(__name__)
 
@@ -469,4 +471,224 @@ __all__ = [
     "assert_preprocessing_ready",
     "assert_analysis_ready",
     "validate_workflow_contract",
+    "validate_preprocessed_handoff",
+    "record_preprocessed_handoff",
+    "require_notebook_handoff",
 ]
+
+
+def validate_preprocessed_handoff(
+    adata: AnnData,
+    *,
+    required_layers: Tuple[str, ...] = ("counts", "normalized_full"),
+    embedding_key: Optional[str] = "X_umap",
+    analysis_rep: Optional[str] = None,
+    raise_on_error: bool = True,
+    expected_config: Optional[Dict[str, Any]] = None,
+    require_review: bool = False,
+) -> Dict[str, Any]:
+    """Structural checks before handing a preprocessed object to downstream steps.
+
+    Verifies the representation contract rather than biological correctness:
+
+    - ``required_layers`` are present;
+    - ``embedding_key`` exists in ``obsm``, has shape ``(n_obs, 2)``, and is finite;
+    - when ``analysis_rep`` is given, the neighbors graph was built on that
+      representation and the graph matrices exist with consistent shapes.
+    - ``require_review=True`` additionally checks the saved counts, declared
+      metadata, expression, graph and parameter binding from the graph stage.
+
+    Returns a report dict; raises ``ValidationError`` on failure when
+    ``raise_on_error`` is true.
+    """
+    errors: List[str] = []
+
+    missing_layers = [layer for layer in required_layers if layer not in adata.layers]
+    if missing_layers:
+        errors.append(f"Missing layers: {missing_layers}")
+
+    if embedding_key is not None:
+        embedding = adata.obsm.get(embedding_key)
+        if embedding is None:
+            errors.append(f"{embedding_key} is missing from .obsm; run the final graph/UMAP step.")
+        else:
+            if embedding.shape != (adata.n_obs, 2):
+                errors.append(
+                    f"{embedding_key} shape {embedding.shape} != ({adata.n_obs}, 2)."
+                )
+            elif not np.isfinite(np.asarray(embedding)).all():
+                errors.append(f"{embedding_key} contains non-finite values.")
+
+    graph_info: Dict[str, Any] = {}
+    if analysis_rep is not None:
+        graph_info = dict(adata.uns.get("neighbors", {}))
+        graph_params = graph_info.get("params", {})
+        if graph_params.get("use_rep") != analysis_rep:
+            errors.append(
+                f"Graph use_rep={graph_params.get('use_rep')} differs from "
+                f"analysis_rep={analysis_rep}; rerun the final graph step."
+            )
+        for key in ("connectivities_key", "distances_key"):
+            graph_key = graph_info.get(key, key[: -len("_key")])
+            matrix = adata.obsp.get(graph_key)
+            if matrix is None or matrix.shape != (adata.n_obs, adata.n_obs):
+                errors.append(f"Missing or inconsistent graph matrix: {graph_key}")
+
+    if require_review:
+        recorded = adata.uns.get("preprocess_review", {})
+        if not recorded or recorded.get("schema_version") != 1:
+            errors.append("Missing preprocessing binding; rerun preprocessing from cleaned counts.")
+        else:
+            if expected_config is not None and dict(recorded.get("config", {})) != expected_config:
+                errors.append(
+                    "Preprocessing parameters changed; rerun from the cleaned-counts load cell."
+                )
+            if not errors:
+                try:
+                    actual = _preprocessed_signature(adata, dict(recorded["config"]))
+                    if actual != recorded.get("signature"):
+                        errors.append(
+                            "Preprocessing counts, metadata or representation changed; review is stale."
+                        )
+                except (KeyError, TypeError, ValueError) as exc:
+                    errors.append(f"Preprocessing binding cannot be verified: {exc}")
+                run_id = adata.uns.get("notebook_project", {}).get("preprocess_run_id")
+                if run_id != recorded.get("signature"):
+                    errors.append(
+                        "Preprocessing identity differs from its reviewed representation."
+                    )
+
+    report = {
+        "valid": not errors,
+        "errors": errors,
+        "required_layers": list(required_layers),
+        "embedding_key": embedding_key,
+        "analysis_rep": analysis_rep,
+        "graph_params": graph_info.get("params", {}) if analysis_rep is not None else {},
+        "shape": tuple(adata.shape),
+    }
+    if errors and raise_on_error:
+        raise ValidationError("Preprocessed handoff validation failed: " + "; ".join(errors))
+    return report
+
+
+def _preprocessed_signature(adata: AnnData, config: Dict[str, Any]) -> str:
+    """Bind one completed notebook stage, including its graph and expression spaces."""
+    from .manual_review import require_qc_review
+
+    qc_review = require_qc_review(adata)
+    rep = config["analysis_rep"]
+    neighbors = adata.uns["neighbors"]
+    graph_keys = [neighbors.get(k, k[:-4]) for k in ("connectivities_key", "distances_key")]
+    payload = {
+        "config": config,
+        "qc_review_hash": qc_review["review_hash"],
+        "normalized_full": _matrix_fingerprint(adata.layers["normalized_full"]),
+        "discovery_features": list(adata.var_names[adata.var["discovery_feature"].to_numpy(bool)]),
+        "representations": {
+            key: _matrix_fingerprint(adata.obsm[key]) for key in sorted({"X_pca", rep, "X_umap"})
+        },
+        "graphs": {key: _matrix_fingerprint(adata.obsp[key]) for key in graph_keys},
+        "neighbors_params": dict(neighbors.get("params", {})),
+    }
+
+    def json_value(value):
+        if isinstance(value, np.generic):
+            return value.item()
+        if isinstance(value, np.ndarray):
+            return value.tolist()
+        return str(value)
+
+    serialized = json.dumps(payload, sort_keys=True, default=json_value).encode()
+    return hashlib.sha256(serialized).hexdigest()
+
+
+def record_preprocessed_handoff(adata: AnnData, *, config: Dict[str, Any]) -> Dict[str, Any]:
+    """Record the completed graph stage; this is provenance, not biological approval.
+
+    Call immediately after building the final graph. Save/read boundaries use
+    ``validate_preprocessed_handoff(require_review=True)`` to detect later changes.
+    Re-saving an unchanged result preserves its identity and downstream work.
+    """
+    validate_preprocessed_handoff(adata, analysis_rep=config["analysis_rep"])
+    record = {
+        "schema_version": 1,
+        "config": dict(config),
+        "signature": _preprocessed_signature(adata, config),
+    }
+    adata.uns["preprocess_review"] = record
+    adata.uns.setdefault("notebook_project", {})["preprocess_run_id"] = record["signature"]
+    return record
+
+
+def require_notebook_handoff(
+    adata: AnnData, *, data_dir, manifest_sha256: str, require_annotation: bool = False,
+    require_current_annotation: bool = False,
+) -> None:
+    """Validate the current saved Step1→Step2→downstream notebook handoff.
+
+    Checks the latest successful pre-filter input and QC decision, not just the
+    file names. Old files remain recoverable, but cannot silently become current.
+    Whole-matrix fingerprints are limited to stage load/save boundaries.
+    Downstream exports can additionally require the current saved Step2 annotation;
+    Step2 itself leaves this off because it is creating that checkpoint.
+    """
+    from .manual_review import require_qc_review
+
+    data_dir = Path(data_dir)
+    if require_current_annotation and not require_annotation:
+        raise ValueError("Current annotation checking requires require_annotation=True.")
+    if adata.uns.get("notebook_project", {}).get("manifest_sha256") != manifest_sha256:
+        raise ValueError("Manifest changed; checkpoint is stale. Rebuild the upstream checkpoint.")
+    qc_input = read_h5ad(data_dir / "Step1-qc_input.h5ad")
+    cleaned = read_h5ad(data_dir / "Step1-sce_cleaned.h5ad")
+    require_qc_review(adata, current_input=qc_input, current_cleaned=cleaned)
+    del qc_input, cleaned
+    upstream = read_h5ad(data_dir / "Step1-sce_preprocessed.h5ad") if require_annotation else adata
+    rep = upstream.uns.get("notebook_project", {}).get("analysis_rep")
+    validate_preprocessed_handoff(upstream, analysis_rep=rep, require_review=True)
+    actual_id = adata.uns["notebook_project"].get("preprocess_run_id")
+    upstream_id = upstream.uns["notebook_project"].get("preprocess_run_id")
+    if actual_id != upstream_id:
+        raise ValueError(
+            "Step1 was rerun; Step2 is stale. Rebuild/review Step2 before downstream analysis."
+        )
+    if require_annotation:
+        validate_preprocessed_handoff(adata, analysis_rep=rep, require_review=True)
+        review = adata.uns.get("annotation_review", {})
+        columns = list(review.get("signature_columns", []))
+        if not columns or not set(columns).issubset(adata.obs):
+            raise ValueError("Annotation review missing or stale; return to Step2.")
+        import pandas as pd
+
+        assignments = adata.obs[columns].astype(str).sort_index()
+        values = pd.util.hash_pandas_object(assignments, index=True).to_numpy().tobytes()
+        signature = hashlib.sha256(values).hexdigest()
+        if not review.get("reviewed", False) or review.get("signature") != signature:
+            raise ValueError("Annotation review missing or stale; return to Step2.")
+        if require_current_annotation:
+            current = read_h5ad(data_dir / "Step2-sce_annotated.h5ad")
+            validate_preprocessed_handoff(current, analysis_rep=rep, require_review=True)
+            current_review = current.uns.get("annotation_review", {})
+            current_columns = list(current_review.get("signature_columns", []))
+            if (
+                not current_columns
+                or not set(current_columns).issubset(current.obs)
+                or not current_review.get("reviewed", False)
+            ):
+                raise ValueError("Current Step2 annotation review missing or stale.")
+            current_assignments = current.obs[current_columns].astype(str).sort_index()
+            current_values = pd.util.hash_pandas_object(
+                current_assignments, index=True
+            ).to_numpy().tobytes()
+            current_signature = hashlib.sha256(current_values).hexdigest()
+            if (
+                current_review.get("signature") != current_signature
+                or current_signature != signature
+                or current_columns != columns
+                or current.uns.get("notebook_project", {}).get("preprocess_run_id") != actual_id
+            ):
+                raise ValueError(
+                    "Step2 annotation changed; downstream results are stale. "
+                    "Reload the current annotation and rerun the analysis."
+                )

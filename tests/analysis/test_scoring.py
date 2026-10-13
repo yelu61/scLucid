@@ -7,6 +7,7 @@ from anndata import AnnData
 
 from scLucid.analysis import (
     calculate_signature_matrix,
+    compare_sample_scores,
     plot_delta_heatmap,
     plot_score_violin_with_stats,
     run_module_scoring_workflow,
@@ -159,3 +160,230 @@ def test_plot_score_violin_with_stats_validates_input(scoring_adata):
             group1="S1",
             group2="missing",
         )
+
+
+def test_module_sample_group_tables_are_observed_and_sample_weighted(monkeypatch):
+    import scLucid.analysis.scoring as scoring
+
+    adata = AnnData(np.ones((6, 2)))
+    adata.obs["sample"] = pd.Categorical(["s1", "s1", "s1", "s2", "s3", "s4"])
+    adata.obs["condition"] = pd.Categorical(["A", "A", "A", "A", "B", "B"])
+    adata.obs["celltype"] = pd.Categorical(["T"] * 6, categories=["T", "NK"])
+
+    def known_scores(ad, *args, **kwargs):
+        ad.obs["program_score"] = [0.0, 0.0, 0.0, 10.0, 20.0, 30.0]
+        scoring._ensure_scoring_namespace(ad)["gene_set_scoring"] = {
+            "per_set_stats": {"program": {"scored": 1, "n_input": 2, "n_found": 2}}
+        }
+        return ad
+
+    monkeypatch.setattr(scoring, "score_by_gene_sets", known_scores)
+    _, tables = run_module_scoring_workflow(
+        adata,
+        {"program": ["a", "b"]},
+        sample_col="sample",
+        condition_col="condition",
+        groupby="celltype",
+    )
+    assert len(tables["sample_mean_scores"]) == 4
+    samples = tables["sample_group_scores"]
+    assert len(samples) == 4
+    assert samples["program_score"].notna().all()
+    assert set(samples["celltype"].astype(str)) == {"T"}
+    means = tables["condition_group_scores"].set_index("condition")["program_score"]
+    assert means.to_dict() == {"A": 5.0, "B": 25.0}
+
+
+def _score_table():
+    return pd.DataFrame(
+        {
+            "sample": [f"s{i}" for i in range(6)],
+            "condition": ["A"] * 3 + ["B"] * 3,
+            "program": [1.0, 2.0, 4.0, 5.0, 7.0, 8.0],
+            "n_cells": [5, 100, 1000, 10, 40, 2000],
+        }
+    )
+
+
+def test_compare_sample_scores_matches_welch_and_ignores_cell_weights():
+    from scipy.stats import ttest_ind
+
+    table = _score_table()
+    original = table.copy(deep=True)
+    result = compare_sample_scores(
+        table,
+        score_keys=["program"],
+        sample_col="sample",
+        condition_col="condition",
+        contrasts=[("A", "B"), ("B", "A")],
+    )
+    expected = ttest_ind(table.loc[3:, "program"], table.loc[:2, "program"], equal_var=False)
+    interval = expected.confidence_interval()
+    forward, reverse = result.iloc[0], result.iloc[1]
+    assert forward["status"] == "ok"
+    assert forward["n_units_condition1"] == forward["n_units_condition2"] == 3
+    assert forward["difference"] == pytest.approx(13 / 3)
+    assert forward["p_value"] == pytest.approx(expected.pvalue)
+    assert forward["ci_low"] == pytest.approx(interval.low)
+    assert forward["ci_high"] == pytest.approx(interval.high)
+    assert reverse["difference"] == pytest.approx(-forward["difference"])
+    assert reverse["ci_low"] == pytest.approx(-forward["ci_high"])
+    pd.testing.assert_frame_equal(table, original)
+
+
+def test_compare_sample_scores_pairs_by_identifier_and_reports_missing_pairs():
+    from scipy.stats import ttest_rel
+
+    table = pd.DataFrame(
+        {
+            "sample": ["a1", "a2", "a3", "a4", "b3", "b1", "b2", "b5"],
+            "condition": ["A"] * 4 + ["B"] * 4,
+            "mouse": ["m1", "m2", "m3", "m4", "m3", "m1", "m2", "m5"],
+            "program": [10.0, 20.0, 30.0, 40.0, 33.0, 12.0, 25.0, np.nan],
+        }
+    )
+    result = compare_sample_scores(
+        table,
+        score_keys=["program"],
+        sample_col="sample",
+        condition_col="condition",
+        contrasts=[("A", "B")],
+        experimental_unit_col="mouse",
+        pairing_col="mouse",
+        method="paired_t",
+    ).iloc[0]
+    expected = ttest_rel([12.0, 25.0, 33.0], [10.0, 20.0, 30.0])
+    interval = expected.confidence_interval()
+    assert result["n_pairs"] == 3
+    assert result["n_units_condition1"] == result["n_units_condition2"] == 3
+    assert result["n_samples_condition1"] == 4
+    assert result["n_nonfinite_condition2"] == 1
+    assert result["n_unpaired_condition1"] == 1
+    assert result["difference"] == pytest.approx(10 / 3)
+    assert result["p_value"] == pytest.approx(expected.pvalue)
+    assert result["ci_low"] == pytest.approx(interval.low)
+
+
+@pytest.mark.parametrize(
+    "case", ["cells", "repeated_unit", "cross_condition_unit", "ignored_pairing"]
+)
+def test_compare_sample_scores_rejects_pseudoreplication(case):
+    table = _score_table()
+    kwargs = {}
+    if case == "cells":
+        table = pd.concat([table, table.iloc[[0]]], ignore_index=True)
+    elif case == "repeated_unit":
+        table["mouse"] = ["m1", "m1", "m2", "m3", "m4", "m5"]
+        kwargs["experimental_unit_col"] = "mouse"
+    elif case == "cross_condition_unit":
+        table["mouse"] = ["m1", "m2", "m3", "m1", "m2", "m3"]
+        kwargs["experimental_unit_col"] = "mouse"
+    else:
+        kwargs["pairing_col"] = "mouse"
+    with pytest.raises(ValueError):
+        compare_sample_scores(
+            table,
+            score_keys=["program"],
+            sample_col="sample",
+            condition_col="condition",
+            contrasts=[("A", "B")],
+            **kwargs,
+        )
+
+
+def test_compare_sample_scores_reports_missing_and_degenerate_results_with_valid_fdr():
+    from statsmodels.stats.multitest import multipletests
+
+    table = _score_table()
+    table["second"] = [0.0, 2.0, 5.0, 3.0, 4.0, 9.0]
+    table["missing"] = [np.nan, np.inf, 1.0, 2.0, 3.0, 4.0]
+    table["constant"] = 1.0
+    result = compare_sample_scores(
+        table,
+        score_keys=["program", "second", "missing", "constant"],
+        sample_col="sample",
+        condition_col="condition",
+        contrasts=[("A", "B")],
+    ).set_index("score")
+    assert result.loc["missing", "status"] == "insufficient_samples"
+    assert result.loc["missing", "n_nonfinite_condition1"] == 2
+    assert result.loc["constant", "status"] == "degenerate_variance"
+    assert result.loc[["missing", "constant"], ["p_value", "q_value", "ci_low"]].isna().all().all()
+    valid = result.loc[["program", "second"]]
+    np.testing.assert_allclose(
+        valid["q_value"], multipletests(valid["p_value"], method="fdr_bh")[1]
+    )
+
+
+def test_compare_sample_scores_repeated_samples_across_groups_are_not_extra_replicates():
+    t = _score_table().assign(celltype="T")
+    nk = _score_table().assign(celltype="NK", program=lambda df: df["program"] * 2)
+    table = pd.concat([t, nk], ignore_index=True)
+    table["celltype"] = pd.Categorical(table["celltype"], categories=["T", "NK", "absent"])
+    result = compare_sample_scores(
+        table,
+        score_keys=["program"],
+        sample_col="sample",
+        condition_col="condition",
+        contrasts=[("A", "B")],
+        groupby="celltype",
+    ).set_index("group")
+    assert set(result.index) == {"T", "NK"}
+    assert result["n_units_condition1"].eq(3).all()
+    assert result.loc["NK", "difference"] == pytest.approx(2 * result.loc["T", "difference"])
+
+
+def test_compare_sample_scores_nullable_missing_scores_remain_explicit():
+    table = _score_table()
+    table["program"] = pd.Series([pd.NA, 2.0, 4.0, 5.0, 7.0, 8.0], dtype="Float64")
+    result = compare_sample_scores(
+        table,
+        score_keys=["program"],
+        sample_col="sample",
+        condition_col="condition",
+        contrasts=[("A", "B")],
+    ).iloc[0]
+    assert result["n_nonfinite_condition1"] == 1
+    assert result["n_units_condition1"] == 2
+    assert result["status"] == "ok"
+
+
+def test_compare_sample_scores_paired_repeated_unit_requires_explicit_aggregation():
+    table = _score_table()
+    table["mouse"] = ["m1", "m1", "m2", "m1", "m2", "m3"]
+    with pytest.raises(ValueError, match="Repeated experimental units within condition"):
+        compare_sample_scores(
+            table,
+            score_keys=["program"],
+            sample_col="sample",
+            condition_col="condition",
+            contrasts=[("A", "B")],
+            pairing_col="mouse",
+            method="paired_t",
+        )
+
+
+def test_descriptive_violin_does_not_test_or_annotate_cells(scoring_adata, monkeypatch):
+    import matplotlib.pyplot as plt
+
+    import scLucid.analysis.scoring as scoring
+
+    def forbidden_test(*args, **kwargs):
+        raise AssertionError("Descriptive cell distributions must not perform a test")
+
+    monkeypatch.setattr(scoring, "mannwhitneyu", forbidden_test)
+    monkeypatch.setattr(scoring, "ttest_ind", forbidden_test)
+    monkeypatch.setattr(plt, "show", lambda: None)
+    scoring_adata.obs["program"] = [1.0, 2.0, 4.0, 6.0]
+    ax, stats = plot_score_violin_with_stats(
+        scoring_adata,
+        "program",
+        "condition",
+        "ctrl",
+        "tx",
+        test=None,
+    )
+    assert np.isnan(stats["pvalue"])
+    assert stats["cohens_d"] is None
+    assert not ax.texts
+    plt.close(ax.figure)
