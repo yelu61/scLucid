@@ -1,14 +1,20 @@
 # scLucid Documentation
 
-scLucid is a diagnostic-first, audit-ready Python framework for tumor
-single-cell interpretation. Its documentation is organized around stable user
-workflows, reviewable data contracts, and implementation plans that are kept
-separate from historical design notes.
+scLucid is designed for multi-sample tumor single-cell research in clinical and
+mouse-model projects. Its direction is to connect questions about composition,
+cell states and ecosystem relationships with explicit comparisons, analytical
+decisions and reviewable evidence.
 
-Its scientific bet is that single-cell software should not only execute accepted
-best practices. It should also help analysts make context-aware, evidence-backed
-decisions: what assumptions were made, what biological risk was protected, what
-claim level is justified, and what evidence would change the interpretation.
+Current workflows provide QC/preprocessing review and execution plus analysis
+and tumor components. Q1 has an executable project example, a non-tumor
+technical control and a completed paired CRC application with full count-input
+verification, separate composition/state estimates and sensitivity checks.
+The unchanged Q1 entrypoint also has a distinct-project tumor/adjacent-normal
+replay, and its paired estimator has assumption-matched null/edge checks. These
+do not establish superiority or replicate a treatment result. Q2 has a limited
+prototype; independent scientific evaluation remains unfinished.
+Scope and completion criteria live
+in the [Roadmap](roadmap/index.md) and [Claim–Evidence Map](CLAIM_EVIDENCE_MAP.md).
 
 ## Start Here
 
@@ -54,17 +60,20 @@ biological risks explicit.
 ## Vision To Roadmap
 
 The stable user contract remains the current workflow spine above. The roadmap
-extends that spine toward three planned capabilities:
+connects existing modules through two bounded research tasks:
 
-- context-aware parameter and interpretation guidance for tumor and other
-  biomedical settings
-- unified evidence, claim, and inference semantics across QC, preprocessing,
-  analysis, annotation, tumor interpretation, and support evidence modules
-- sensitivity and validation artifacts that make workflow claims reviewable and
-  falsifiable instead of merely reproducible
+- Q1: composition and within-population changes during treatment or progression
+- Q2: malignant-state and microenvironment relationships across biological samples
+
+Both require explicit designs, source-linked figures, sensitivity checks and
+claim-specific validation. The existing QC/preprocess release gates remain in
+force while bounded task prototypes expose the most relevant implementation gaps.
+The [initial usable preview](roadmap/index.md#initial-usable-preview) has a
+smaller delivery scope than the full scientific release and manuscript program.
 
 The documentation-only
 [Scientific Reasoning Contracts](user/scientific_reasoning_contracts.md)
 define the planned `ReasoningBrief -> WorkflowReview -> RunEvidence` handoff
 and keep optional expert-perspective skills upstream of the scLucid product.
-They do not change the current Python API.
+They do not change the current Python API. The existing QC/preprocess
+`RunEvidence` is narrower than the proposed research-wide handoff.

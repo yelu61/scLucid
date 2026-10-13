@@ -1,593 +1,212 @@
 # scLucid Strategic Implementation Plan
 
-**Status**: Current strategic master plan  
-**Updated**: 2026-06-12  
-**Scope**: Product strategy, academic moat, long-term differentiation, and phased priorities for scLucid as a tumor single-cell interpretation system.
+**Updated**: 2026-10-05 (status synchronization; strategy unchanged).
+**Status**: current design and development direction; implemented prototypes and scientific validation have distinct status in the claim map.
+**Execution order**: [Roadmap](roadmap/index.md).
+**Claims and scenarios**: [Claim–Evidence Map](CLAIM_EVIDENCE_MAP.md).
 
-**Execution Playbook**: Phase-level execution details are maintained in `docs/roadmap/README.md`. This document defines the strategic architecture and priority system; roadmap documents define phase preparation, steps, acceptance standards, deliverables, and risk controls.
+The [initial usable preview](roadmap/index.md#initial-usable-preview) is the next
+bounded delivery target. It covers the stepwise foundation and one worked Q1
+task, while retaining the full scientific release and manuscript requirements.
 
-## 0. Strategic Positioning
+## 1. Positioning and intended use
 
-scLucid should not become a Scanpy replacement, Seurat replacement, generic single-cell toolkit, general multi-omics platform, or OmicVerse-style large ecosystem. Its stronger and narrower role is:
+> scLucid supports multi-sample clinical tumor and mouse-model single-cell
+> research. It organizes analysis around malignant cell states, microenvironment
+> composition, and their changes during disease progression or treatment,
+> connecting explicit comparisons, analytical decisions, and reviewable evidence.
 
-> scLucid is a diagnostic-first, audit-ready, tumor-focused, evidence-driven interpretation system for tumor single-cell research.
+The intended benefit is to make recurring research tasks easier to complete,
+reproduce, and evaluate across projects. QC, preprocessing, annotation and
+statistical safeguards support those tasks. Their value must be connected to
+what changes in the resulting biological estimates and conclusions.
 
-## 1. Scientific Vision
+Primary users are tumor researchers and analysts working with multiple patients
+or animals. The initial scope is scRNA-seq with known assay and count provenance,
+biological-unit metadata, and a defined comparison. Human and mouse projects
+are separate intended-use strata: success in one does not establish the other.
+Cross-species mapping is an additional task, not a default integration step.
 
-The next decade of tumor single-cell biology will progressively move from
-cataloging cell types toward interpreting cell states, cell communities,
-ecosystems, and clinically meaningful phenotypes. scLucid is designed to evolve
-along the same hierarchy:
+The product vision is broader than the first paper. The first paper should
+support two or three bounded claims using a coherent research application;
+it does not need a superiority benchmark for every function or a mechanism
+experiment for every state. No publication venue or outcome is guaranteed.
 
-> Gene -> Program -> Cell State -> Cell Community -> Ecotype -> Ecosystem -> Clinical Phenotype
+## 2. Research tasks define the product surface
 
-| Interpretation Level | Current Coverage | Role In scLucid |
-|----------------------|------------------|-----------------|
-| Gene | Strong | Marker and gene-level evidence |
-| Program | Active | Tumor and TME program scoring |
-| Cell State | Active | Annotation, state interpretation, malignancy evidence |
-| Cell Community | Emerging | Co-abundance and local ecosystem patterns |
-| Ecotype | Planned / prototype | Sample-level archetypes and stability-tested patterns |
-| Ecosystem | Planned | Integrated tumor microenvironment interpretation |
-| Clinical Phenotype | Long-term | Response or outcome association with explicit limitations |
+The current development candidates are:
 
-Short-term:
+| Task | Question | Initial priority |
+| --- | --- | --- |
+| Q1 | Does treatment or progression change cellular composition, within-cell-type programs, or both? | First task prototype |
+| Q2 | Which malignant and microenvironment states co-vary across biological samples, and which associations replicate? | Second prototype, reusing Q1 summaries |
+| Q3 | Which features differ between tumor, adjacent tissue and healthy reference tissue? | Later task or Q1/Q2 reference design |
+| Q4 | Which malignant programs recur across patients and independent studies? | Supporting analysis for Q1/Q2; independent task later |
+| Q5 | How do genetic clones, receptor clonotypes or lineage labels relate to expression states? | External evidence when available |
+| Q6 | Which program-level findings transfer between a mouse model and human disease? | Separate transport evaluation after within-species validation |
 
-- Robust tumor cell-state interpretation.
-- Audit-ready QC, preprocessing, analysis, annotation, and malignancy evidence.
+Q1 and Q2 are the provisional starting order, not a commitment to a cancer type
+or treatment. Dataset selection follows metadata and evidence audit. If the
+available data cannot identify the proposed comparison, record that result and
+change the question or dataset explicitly; do not silently substitute pseudotime
+for real time, cells for patients, or association for mechanism.
 
-Mid-term:
+Each task has a versioned specification: question, target quantity, sampling
+unit, independent unit, input requirements, contrasts, analytical prerequisites,
+alternatives, sensitivity analyses, output tables, figure roles, claim boundary,
+and acceptance evidence. The canonical specifications live in the
+[claim map](CLAIM_EVIDENCE_MAP.md), not in a new parallel catalog.
 
-- Tumor ecosystem modeling.
-- Stable sample-level ecotype and microenvironment archetype prototypes.
+## 3. Architecture adjustment: connect existing modules
 
-Long-term:
-
-- Ecosystem-aware clinical interpretation.
-- Patient/sample-level evidence summaries with explicit limitations.
-
-This hierarchy is aspirational, not a claim that all levels are complete today.
-The current core is `qc -> preprocess -> analysis`; the long-term academic moat
-should come from connecting that core workflow to tumor state interpretation,
-tumor ecosystem modeling, and a source-aware knowledge infrastructure.
-
-The companion scientific shift is from best-practice execution to scientific
-decision support. scLucid should explain not only which workflow was run, but
-why each decision was appropriate for the dataset context, which biological
-signals were protected or put at risk, what claim level is justified, and what
-evidence would change the conclusion. This is the conceptual bridge between the
-current audit contract and future tumor ecosystem interpretation.
-
-## 2. Strategic Guardrails
-
-### What scLucid Is
-
-- A compact tumor single-cell workflow spine.
-- A diagnostic and audit layer around routine analysis decisions.
-- A tumor interpretation system that turns computational outputs into reviewable biological evidence.
-- A framework for explicit inference semantics: exploratory cell-level, descriptive sample-level, sample-level inference, spatial evidence, and external evidence.
-- A system that can consume validated bulk, spatial, clinical, R/Python, atlas, literature, and LLM evidence.
-
-### What scLucid Is Not
-
-- It is not a replacement for Scanpy or Seurat.
-- It is not a general-purpose single-cell toolkit that must implement every method.
-- It is not a general spatial transcriptomics platform.
-- It is not a broad multi-omics platform.
-- It is not a black-box automatic annotation engine.
-- It is not an LLM-first biological claim generator.
-
-### Strategic Rule
-
-Every new feature must answer:
-
-1. Does it improve tumor interpretation?
-2. Does it strengthen evidence, auditability, or inference safety?
-3. Can it be validated against data, literature, or a mature reference method?
-4. Can it remain optional if it depends on heavy or specialized tooling?
-
-If the answer is no, the feature should be delayed, kept as an external adapter, or rejected.
-
-## 3. Target Architecture
+This is a target design, not a new public API or a directory migration.
 
 ```text
-Core Workflow Layer
-  QC -> Preprocess -> Analysis
-
-Interpretation Layer
-  Annotation -> Malignancy -> Tumor Programs -> TME States -> Therapy Signals
-
-Tumor Ecosystem Layer
-  Cell Communities -> Ecotypes -> Ecosystem Archetypes -> Patient Stratification
-
-Knowledge Infrastructure
-  Marker Manager, Gene Set Manager, Atlas Manager, Ontology Manager, Evidence Manager
-
-Audit Layer
-  Evidence Bundle, Review Summary, Inference Semantics, Reports, Limitations
-
-Support Evidence Modules
-  Bulk Evidence, Spatial Evidence, Clinical Evidence, Selected R/Python Parity
-
-Long-Term Agent Interface Layer
-  Dataset Review, Annotation Review, Tumor Interpretation, Tumor Board Reporting
+Scientific question and study design
+  -> task specification (Q1/Q2; scoped inputs, contrasts and evidence needs)
+  -> existing ProjectContext / AnalysisPlan and relevant feasibility checks
+  -> QC / preprocess / annotation / analysis / tumor components
+  -> sample-level composition, state and program summaries
+  -> contrasts, uncertainty, sensitivities and external evidence
+  -> linked evidence tables, figures and review of the research conclusion
 ```
 
-The audit layer is not a separate optional feature. It is the shared contract that connects all other layers through `adata.uns["sclucid"]`, exported review summaries, evidence bundles, reports, and reproducibility metadata.
-
-## 4. P0: Core Workflow, Audit Contract, And Validation
-
-P0 is the current execution priority. It should receive most development attention until the core path is stable enough for real tumor projects and manuscript-grade benchmarks.
-
-### Direction 1: Core Lucid Workflow
-
-Goal:
-
-Stabilize `qc -> preprocess -> analysis` as the compact single-cell workflow spine.
-
-Scope:
-
-- QC with adaptive thresholds, tumor-aware warnings, doublet evidence, and review summary.
-- Preprocessing with explicit layer semantics, sparse-aware operations, HVG/PCA/neighbors/UMAP evidence, and batch-correction cautions.
-- Analysis with clustering review, marker evidence, annotation evidence, consensus labels, post-hoc QC review, DE/proportion inference semantics, and optional malignancy bridge.
-
-Acceptance standards:
-
-- PBMC and PDAC golden paths can run reproducibly.
-- Core outputs remain traceable in `adata.uns["sclucid"]`.
-- Missing optional heavy dependencies do not break core import or core workflow.
-- Major decisions produce reviewable evidence, not just output columns.
-
-What not to do:
-
-- Do not expand the core into every specialist method.
-- Do not make bulk, spatial, clinical, or R parity part of mandatory execution.
-- Do not over-optimize for UMAP appearance at the cost of evidence quality.
-
-### Direction 2: Evidence And Audit Contract
-
-Goal:
-
-Make auditability the central product and academic differentiator.
-
-Core objects:
-
-- Review summary.
-- Evidence bundle.
-- Decision table.
-- Inference semantics.
-- Reproducibility manifest.
-- Warning and limitation records.
-- Method-specific evidence tables.
-
-Acceptance standards:
-
-- Every core module writes a structured review summary.
-- Every major user-facing result has a source, confidence, limitation, and inference level.
-- Reports can explain why a decision was made and what evidence supported it.
-- Evidence structures are machine-readable enough to support future review agents.
-
-Strategic value:
-
-This is the layer that prevents scLucid from being perceived as another toolkit. It turns the package into a research review system.
-
-### Direction 3: Layered Validation
-
-Goal:
-
-Prove scLucid is not merely runnable but reliable, interpretable, and safer in tumor single-cell workflows.
-
-Validation levels:
-
-1. **Execution parity**: scLucid produces reasonable Scanpy/Seurat-comparable baseline outputs.
-2. **Decision quality**: recommendations and warnings are easier to inspect than ad hoc workflows.
-3. **Biological concordance**: major lineages, tumor compartments, and markers match known biology.
-4. **Inference safety**: outputs avoid common cell-level and sample-level overclaims.
-5. **Usability and engineering**: fewer hidden parameters, clearer failure modes, reproducible artifacts.
-
-Acceptance standards:
-
-- README claims have validation material behind them.
-- Benchmarks record where scLucid is better, equivalent, or weaker.
-- At least PBMC, PDAC, and one second tumor type are used as acceptance gates.
-- Validation produces figure-ready tables, not just notebooks.
-
-## 5. P1: Tumor Interpretation, Ecosystem Modeling, And Scale
-
-P1 is the main academic differentiation phase. It should start once the P0 core is sufficiently stable.
-
-### Direction 4: Tumor State Interpretation
-
-Goal:
-
-Convert core analysis outputs into tumor-specific biological interpretation.
-
-Scope:
-
-- Malignant vs non-malignant evidence.
-- CNV or CopyKAT/inferCNV-style evidence consumption.
-- Tumor programs: proliferation, EMT, hypoxia, IFN response, antigen presentation, stress, apoptosis, stemness, metabolism.
-- TME states: exhaustion, cytotoxicity, suppressive myeloid, inflammatory myeloid, CAF states, endothelial states, B/plasma states.
-- Therapy signatures and response-associated programs where evidence is available.
-
-Acceptance standards:
-
-- Each interpretation output has input requirements, method notes, evidence sources, confidence, limitations, and inference semantics.
-- Normal epithelial annotation is separated from malignant-cell interpretation.
-- Tumor interpretation can consume stable analysis outputs without forcing all tumor algorithms into the core workflow.
-
-### Direction 5: Tumor Ecosystem Modeling
-
-Goal:
-
-Move scLucid from cell-level annotation toward sample-level or region-level tumor ecosystem interpretation.
-
-Definition:
-
-Tumor ecosystem modeling aggregates malignant programs, TME states, cell type composition, CNV/malignancy confidence, optional spatial zones, optional bulk concordance, and optional clinical metadata into interpretable sample-level or region-level patterns.
-
-Core concepts:
-
-- Cell communities.
-- Ecotypes.
-- Microenvironment archetypes.
-- Sample-level tumor states.
-- Patient stratification.
-- Clinical or therapy-associated ecosystem patterns.
-
-Recommended architecture:
-
-```text
-Cell-level evidence
-  annotations, programs, TME states, malignancy calls
-
-Sample/region aggregation
-  composition, program averages, state abundance, spatial zones
-
-Stability and interpretation
-  clustering, NMF, consensus, marker/program explanation
-
-Ecosystem output
-  ecotype assignment, confidence, signature, clinical association, review summary
-```
-
-Acceptance standards:
-
-- Ecotype and ecosystem outputs are marked as exploratory unless validated at sample or cohort level.
-- Results include stability analysis and explanation of dominant programs/states.
-- At least one tumor case study demonstrates ecosystem summaries beyond standard UMAP plots.
-
-Ecosystem acceptance datasets:
-
-- **PDAC ecosystem**: CAF/myeloid/TME-rich case for malignant-stromal-immune ecosystem interpretation.
-- **NSCLC ecosystem**: immune-infiltration and exhaustion-focused case for TME archetypes.
-- **CRC ecosystem**: epithelial state, inflammation, and stromal/immune co-abundance case.
-
-Ecosystem validation criteria:
-
-- Ecotype stability under resampling and feature perturbation.
-- Sample-level archetype reproducibility across cohorts or subsets.
-- Program/state co-occurrence consistency.
-- Patient-level separability when metadata support it.
-- Concordance with literature or original-study interpretations.
-- Optional support from spatial, bulk, or clinical evidence.
-
-Strategic value:
-
-This direction is the likely source of scLucid's long-term academic moat. Core workflow improvements are useful but easier to replicate; tumor ecosystem modeling plus audit evidence is much harder to copy.
-
-### Direction 6: Engineering, Scale, And Productization
-
-Goal:
-
-Make scLucid reliable enough for real tumor projects, large datasets, and reproducible handoff.
-
-Scope:
-
-- Lightweight import and dependency hygiene.
-- Optional extras for heavy methods.
-- Sparse-aware computation.
-- Memory and runtime benchmarks.
-- Clear error messages.
-- Manifest files and compact project outputs.
-- HTML and markdown audit reports.
-- Publication-oriented figure templates.
-
-Acceptance standards:
-
-- Large workflows avoid unnecessary `.toarray()`.
-- Missing optional dependencies produce actionable messages and graceful fallback.
-- Runtime and memory are benchmarked against sensible Scanpy baselines.
-- Project outputs can be handed to another analyst and understood without hidden state.
-
-## 6. P2: Knowledge Infrastructure, Selected Parity, Clinical Evidence, And Agent Interfaces
-
-P2 contains long-term compounding assets. These should be designed early but implemented selectively, after the core and tumor interpretation layers are stable.
-
-### Direction 7: Knowledge And Evidence Infrastructure
-
-Goal:
-
-Unify marker resources, gene sets, atlas references, literature knowledge, ontology, therapy knowledge, and LLM evidence into source-aware, versioned, auditable knowledge infrastructure.
-
-Scope:
-
-- Marker Manager: positive markers, negative markers, artifact markers, lineage/subtype/state/program/tumor views.
-- Gene Set Manager: tumor programs, TME states, therapy signatures, pathway modules.
-- Atlas Manager: cell type and tumor state references with version and context.
-- Literature Evidence Manager: curated statements, citation links, scope notes.
-- Ontology Manager: cell ontology, tumor ontology, tissue/cancer naming rules.
-- Therapy Knowledge Manager: ICI response, resistance, targeted therapy signatures, if supported.
-- LLM Evidence Manager: suggestions, summaries, and review aids, never ground truth.
-
-Acceptance standards:
-
-- Every knowledge item has source, version, species, tissue/cancer context, evidence level, limitations, and review date where possible.
-- Knowledge resources are routable by task: annotation, program scoring, tumor interpretation, artifact review, therapy interpretation.
-- LLM output is stored as evidence suggestion with provenance and limitations.
-
-Strategic value:
-
-This infrastructure makes scLucid interpretation durable. Without it, annotation, tumor programs, therapy signatures, ecotypes, and agent interfaces become ad hoc.
-
-### Direction 8: Selected R/Python Parity
-
-Goal:
-
-Bridge mature R methods into Python only when they improve tumor interpretation and can be validated.
-
-Priority:
-
-- P0/P1 method evidence: scDblFinder parity, CNV/malignancy evidence, pseudobulk/sample-level DE, selected annotation/reference evidence, selected program scoring.
-- Later optional evidence: communication methods, compositional analysis, selected deconvolution.
-- Defer or avoid: broad trajectory parity, general spatial deep wrappers, and method ports that do not strengthen tumor interpretation.
-
-Implementation modes:
-
-1. Optional wrapper.
-2. Clean-room reimplementation.
-3. Parity adapter that consumes external results.
-
-Acceptance standards:
-
-- Every port or wrapper has a parity matrix.
-- At least one synthetic and one real-data validation example are available.
-- License boundaries are respected.
-- Claims match the implementation level: wrapped, ported, approximated, or consumed.
-
-### Direction 9: Clinical Evidence Integration
-
-Goal:
-
-Prepare scLucid to connect tumor ecosystem outputs with clinical context without overclaiming.
-
-Scope:
-
-- Patient metadata.
-- Therapy response.
-- Survival or outcome association.
-- Clinical subtype.
-- Pathology context.
-- Sample-level tumor ecosystem features.
-
-Acceptance standards:
-
-- Clinical analysis remains optional and sample-level.
-- Outputs distinguish association from prediction.
-- Clinical evidence is never inferred from cell-level data alone.
-- Missing clinical metadata does not weaken core workflow.
-
-### Direction 10: Long-Term Agent Interface Layer
-
-Goal:
-
-Reserve a future interface layer for agents that summarize and critique evidence once the evidence contract is stable.
-
-Potential agents:
-
-- Dataset Review Agent: reviews QC/preprocess evidence and flags dataset risks.
-- Annotation Review Agent: compares marker, reference, ontology, and artifact evidence.
-- Tumor Interpretation Agent: summarizes malignancy, TME, programs, and ecosystem evidence.
-- Tumor Board Report Agent: generates patient/sample-level interpretation summaries with explicit limitations.
-- Hypothesis Generation Agent: proposes follow-up analyses, not final conclusions.
-
-Guardrail:
-
-Agents are interfaces over evidence, not primary analysis engines. They must consume evidence bundles and review summaries. They should summarize, critique, and route evidence; they must not generate unsupported biological claims.
-
-Current priority:
-
-Design only. Do not make agent features central until P0/P1 evidence and validation layers are mature.
-
-## 7. Support Evidence Modules
-
-Support layers are important, but they must not become the product center.
-
-### Bulk Evidence
-
-Role:
-
-- Pseudobulk validation.
-- Bulk deconvolution.
-- Bulk-pseudobulk concordance.
-- Sample-level DE support.
-
-Boundary:
-
-scLucid should not become a bulk RNA-seq platform. Bulk methods exist to strengthen tumor single-cell interpretation.
-
-### Spatial Evidence
-
-Role:
-
-- Validate spatial organization of tumor programs and TME states.
-- Support immune infiltration/exclusion interpretation.
-- Support tumor-stroma boundary and niche evidence.
-- Provide region-level evidence for ecosystem hypotheses.
-
-Boundary:
-
-scLucid should not become a general spatial transcriptomics platform. Spatial utilities should remain evidence modules for tumor interpretation.
-
-Deferred:
-
-- General spatial alignment platforms.
-- Image segmentation platforms.
-- Broad deep spatial method wrappers.
-- Full spatial ecosystem replacement.
-
-### Clinical Evidence
-
-Role:
-
-- Connect sample-level tumor ecosystem features with clinical metadata.
-- Support response or outcome association when data are available.
-- Enable translational interpretation reports.
-
-Boundary:
-
-Clinical outputs must remain association-level unless validated predictive modeling is explicitly performed with appropriate sample size and held-out testing.
-
-## 8. Priority System
-
-### P0: Current Priority
-
-- Core workflow contract.
-- Evidence and audit contract.
-- Layered validation.
-- QC/preprocess/analysis acceptance gates.
-- Inference semantics.
-- PBMC, PDAC, and second tumor golden paths.
-
-### P1: Main Differentiation
-
-- Tumor state interpretation.
-- Tumor ecosystem modeling.
-- Tumor-focused visualization templates.
-- Engineering and scale.
-- Knowledge infrastructure v1.
-- Selected method parity only where it supports doublet, CNV, annotation, or program evidence.
-
-### P2: Long-Term Assets
-
-- Knowledge infrastructure expansion.
-- Advanced R/Python parity.
-- Clinical evidence integration.
-- Spatial evidence expansion.
-- Agent interface roadmap.
-- More tumor types and larger validation cohorts.
-
-### Deprioritize Or Avoid
-
-- General spatial platform development.
-- General multi-omics platform expansion.
-- Broad trajectory/lineage parity unless required by a tumor case study.
-- Cell-cell communication wrappers unless tied to tumor ecosystem evidence.
-- Heavy deep spatial methods unless used as optional external evidence.
-- LLM-first interpretation without evidence contract.
-
-## 9. Milestones
-
-### Milestone A: Core Lucid Workflow
-
-Time estimate: 2-4 weeks.
-
-Deliverables:
-
-- PBMC golden path.
-- PDAC golden path.
-- QC/preprocess/analysis contracts.
-- Audit report examples.
-- README positioning and framework graphic.
-
-Acceptance:
-
-- Core workflow is reproducible.
-- Audit summaries are complete.
-- Optional heavy dependencies do not break import.
-
-### Milestone B: Layered Validation
-
-Time estimate: 4-8 weeks.
-
-Deliverables:
-
-- Scanpy baseline comparison.
-- Seurat baseline comparison.
-- Decision quality checklist.
-- Inference safety suite.
-- Biological concordance report.
-
-Acceptance:
-
-- At least 3 datasets complete validation.
-- Results record better/equivalent/weaker relative performance.
-
-### Milestone C: Tumor Interpretation System
-
-Time estimate: 6-10 weeks.
-
-Deliverables:
-
-- Malignancy evidence table.
-- Tumor program scoring.
-- TME composition and state summaries.
-- Therapy signature skeleton.
-- Tumor-specific plots.
-
-Acceptance:
-
-- PDAC workflow can output a complete tumor interpretation report.
-- A second tumor type demonstrates generalization.
-
-### Milestone D: Tumor Ecosystem Modeling
-
-Time estimate: 8-12 weeks.
-
-Deliverables:
-
-- Sample-level ecosystem feature matrix.
-- Ecotype or microenvironment archetype prototype.
-- Stability and confidence summaries.
-- Patient-level visualization templates.
-
-Acceptance:
-
-- At least one case study produces ecosystem summaries with reviewable evidence and explicit exploratory status.
-
-### Milestone E: Knowledge And Evidence Infrastructure
-
-Time estimate: continuous, start after core contracts stabilize.
-
-Deliverables:
-
-- Source-aware marker and gene-set schema.
-- Atlas/reference evidence adapters.
-- Literature and ontology evidence schema.
-- Therapy knowledge schema.
-- LLM evidence guardrails.
-
-Acceptance:
-
-- Knowledge infrastructure can be routed by task and cited in review summaries.
-
-### Milestone F: Release And Manuscript Package
-
-Time estimate: 2-3 months after P0/P1 validation.
-
-Deliverables:
-
-- Release tag.
-- Zenodo DOI.
-- Documentation site.
-- Reproducible benchmark scripts.
-- Main figures and source data.
-- Manuscript draft.
-
-Acceptance:
-
-- The work is ready for Genome Biology / Nature Communications / Nature Computational Science-level review, while being built to Nature Methods-style validation standards.
-
-## 10. One-Sentence Strategy
-
-scLucid should become the evidence-audited interpretation layer for tumor single-cell research: compact in workflow, conservative in inference, rich in tumor knowledge, and extensible through validated evidence modules.
+Mature external methods remain optional computational backends or evidence
+providers. Reports and plots consume the same estimates and sample selections
+as the analysis. Study metadata and outcomes stay separate from discovery
+features to prevent outcome leakage.
+
+### Responsibilities and reuse
+
+| Responsibility | Existing surface to reuse | Bounded change to investigate |
+| --- | --- | --- |
+| Scientific intent | Project-side brief; scientific reasoning contract draft | Write Q1/Q2 examples before adding public models |
+| Sample design | `ProjectContext`, `AnalysisPlan`, inference metadata propagation | Preserve specimen, patient/mouse, condition, pair and batch roles; add task-specific mappings only if examples require them |
+| Reliable execution | QC/preprocess review and apply paths; analysis/annotation/tumor functions | Fix demonstrated task blockers and test changed behavior |
+| Research summaries | Proportion, pseudobulk, scoring and tumor evidence | Join results by explicit sample, population, program and contrast identifiers |
+| Ecosystem analysis | Existing composition and ecosystem helpers | Distinguish abundance, within-population activity and cross-sample association; test uncertainty and replication |
+| Evidence presentation | Existing proportion/DE plots and run reviews | Linked task figures with consistent denominators, units, effects and missing-value semantics |
+| External support | Selected CNV, bulk, spatial, receptor and functional results | Preserve source independence, assay scope and limits |
+
+The conceptual research handoff is described in
+[Scientific Reasoning Contracts](user/scientific_reasoning_contracts.md).
+`decision.py` already has a QC/preprocess `RunEvidence`; the proposed research
+handoff must adapt to it without assuming that its stage coverage already
+includes analysis or tumor tasks. Avoid a competing class with the same name.
+
+Do not build a general workflow language, ontology platform, new task engine,
+or broad wrapper collection to start these prototypes. Use the existing APIs
+in project-side examples, then extract only repeated, validated behavior.
+
+### Measurement and figure contract
+
+A task result must retain the biological unit, aggregation rule, population,
+denominator, expression representation, program definition/version, contrast,
+estimate, interval type, multiplicity scope and missingness reason where
+applicable. These are conceptual requirements, not frozen field names.
+
+- Cells, specimens and patients/mice are distinct counts.
+- State abundance within a lineage and lineage abundance within captured cells
+  answer different questions; capture fractions are not absolute tissue counts.
+- A missing population or time point is not automatically a biological zero.
+- Program activity and population abundance remain separate measurements.
+- Integrated embeddings are not expression matrices for count-based inference.
+- Technical and biological uncertainty are reported separately; a spread across
+  chosen workflows is not automatically a statistical confidence interval.
+- Figure panels share identifiers and inclusion rules with their source tables.
+  Paired lines require real pairing; network edges retain their evidence meaning.
+- Discovery, tuning and final validation are split by independent units/studies,
+  including overlap checks for external reference models and atlas resources.
+
+### Tumor ecosystem scope
+
+Ecosystem analysis organizes composition, cell-intrinsic programs and relationships
+between populations at sample or region level. Continuous axes and associations
+are valid outputs; a fixed number of ecotypes is not required.
+
+The first comparison is whether composition plus state information adds
+reproducible information beyond composition alone. More complex network or
+subtype models are justified only by an explicit question and validation.
+Co-abundance does not establish a spatial niche; ligand/receptor expression
+does not establish functional communication. Spatial or perturbation evidence
+is attached only when it exists and addresses the same claim.
+
+## 4. Scope and evidence rules
+
+### Two development tracks with a shared dependency check
+
+1. **Task prototypes**: specify Q1/Q2, audit datasets and execute bounded
+   examples with explicit input feasibility and known limitations.
+2. **Reliability and validation**: repair the QC, representation, annotation,
+   statistics and reporting failures that affect those tasks, while maintaining
+   the existing full QC/preprocess validation program.
+
+Task specification and exploratory prototypes need not wait for every QC and
+preprocess portfolio head to pass. An invalid input or non-identifiable contrast
+still blocks the affected analysis. Verified external preprocessing may be used
+with provenance; it does not validate scLucid's QC or preprocessing selectors.
+
+The 2026-09-09 scheduling change replaces the blanket Analysis/Tumor feature
+freeze with bounded Q1/Q2 work and necessary fixes. Broad expansion remains
+deferred. It does not change the locked acceptance contract, thresholds,
+dataset requirements, status semantics, or saved validation outcomes.
+QC/preprocess remain `REVIEW` until their existing full gates pass.
+A task pilot passing cannot promote the whole module to scientific `CORE`.
+
+### Claims determine validation burden
+
+- Comparative scientific claims require a specified endpoint, realistic baselines,
+  held-out evaluation, uncertainty, ablations and failure-boundary analysis.
+- Supporting statistics and annotations require correctness and calibration
+  appropriate to their use; no novel-superiority claim is required.
+- Utility functions require relevant engineering checks. A wrapper used as
+  scientific evidence inherits the evidence requirements of that use.
+- Simulations can establish calibration or bias under stated assumptions;
+  they do not alone establish external tumor performance.
+- Literature establishes motivation, published labels may provide a reference,
+  and own-project incidents establish relevance. None independently proves
+  scLucid's benefit or serves as a universal gold standard.
+
+Existing machine-readable validation records remain authoritative for executed
+results. New Q1/Q2 endpoints must be justified on development data, frozen before
+independent testing and recorded separately. Any future rebaselining of an
+existing gate requires an explicit versioned rationale and retention of the
+original results; thresholds are not changed to convert failures to passes.
+
+## 5. Development milestones and exit criteria
+
+The following order supersedes the older sequential P0/P1/P2 schedule.
+Phase numbers remain topic identifiers; detailed work lives in existing phase
+files, with the schedule maintained only in [Roadmap](roadmap/index.md).
+
+| Milestone | Deliverable | Observable exit criterion |
+| --- | --- | --- |
+| M0: define and audit | Q1/Q2 specifications, candidate claims, dataset/metadata/truth audit | A primary comparison, feasible data role and explicit stop rule exist for each pilot; unresolved dataset choices are recorded |
+| M1: complete Q1 | One end-to-end example using existing modules and source-linked figures | Composition and within-population change are separated; design and relevant behavior checks pass; unsupported branches are identified |
+| M2: complete Q2 | Sample-level ecosystem summaries and association/sensitivity example | Association meaning, denominator effects and patient dependence are inspectable; no forced ecotypes or unsupported spatial claims |
+| M3: independent evaluation | Frozen endpoints, expert/standard workflow comparisons and ablations | Benefit or lack of benefit is measured on held-out studies; human/mouse scope and uncertainty are reported |
+| M4: package supported work | Stable reusable task entrypoints if justified, docs, paper and reproducibility assets | Claimed scope matches passing evidence; known failures and nonpassing full gates remain visible |
+
+Calendar estimates follow the data audit. Larger cell counts, more cancer types,
+more figures, or a biological discovery are not substitute completion criteria.
+One cancer with independent cohorts can be the first application; pan-cancer
+and cross-species claims require their own transport evidence.
+
+## 6. Paper strategy and deferred work
+
+Candidate method contributions are task-level inference correctness, measured
+sensitivity of biological conclusions to workflow choices, and reusable analysis
+with reduced analyst effort. The claim map specifies the hypotheses and their
+falsifiers; none is asserted as achieved.
+
+Organize figures by evidence role: problem and comparison, method, controlled
+and external evaluation, real application, replication and practical utility.
+Figure numbering follows the validated story. A novel biological finding can
+strengthen the work but does not compensate for weak method validation.
+
+Defer new algorithm families, general spatial/multi-omics platforms, blanket
+R-to-Python ports, automatic drug-sensitivity claims, broad knowledge-manager
+infrastructure and agent interfaces unless a chosen task demonstrates a need.
+Keep source-aware program and marker resources needed by Q1/Q2 small and versioned.
+Existing compatible workflows remain available; this design is not an API
+removal, package reorganization, deployment or publication action.

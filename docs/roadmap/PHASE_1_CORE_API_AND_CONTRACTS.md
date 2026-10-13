@@ -1,5 +1,13 @@
 # Phase 1: 核心 API 与 Evidence Contract 冻结
 
+> **2026-09-09 scheduling update:** This topic supports M0–M4 in the
+> [Roadmap](index.md). Preserve existing public contracts while Q1/Q2 examples
+> establish repeated needs. Do not freeze the proposed research-wide handoff
+> as a new public API before the real-project/compatibility checks in
+> [Scientific Reasoning Contracts](../user/scientific_reasoning_contracts.md).
+> The estimates and checklists below are planning references, not evidence that
+> the phase has passed or prerequisites for writing the first task specification.
+
 **Recommended duration**: 2-4 周  
 **Primary output**: v0.1 core workflow contract  
 **Main figure support**: Figure 1 framework overview and workflow spine

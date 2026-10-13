@@ -6,62 +6,91 @@ recommended defaults are defined in `quickstart` and `best_practices`.
 
 ## Current Example Set
 
-`examples/00_data_io/prepare_data.py`  
+`examples/00_data_io/prepare_data.py`
+
 Data I/O reference for loading 10x-style inputs, attaching metadata, and
 ensuring `adata.layers["counts"]` is present before a workflow starts.
 
-`examples/01_workflow/basic_pipeline.py`  
+`examples/01_workflow/basic_pipeline.py`
+
 Minimal end-to-end QC -\> preprocessing -\> clustering -\> annotation
 flow.
 
-`examples/01_workflow/plugin_development.py`  
+`examples/01_workflow/plugin_development.py`
+
 Minimal plugin extension example for users who need custom steps.
 
-`examples/02_simple_api/qc_step_by_step.py`  
+`examples/02_key_api/qc_step_by_step.py`
+
 Composable QC path: metrics, recommendations, doublets, marking,
 filtering, and report export.
 
-`examples/02_simple_api/preprocess_step_by_step.py`  
+`examples/02_key_api/preprocess_step_by_step.py`
+
 Composable preprocessing path:
 
 - standard default path
 - intelligent preprocessing with review summary
 - manual step-by-step path
 
-`examples/02_simple_api/intelligent_qc.py`  
+`examples/02_key_api/intelligent_qc.py`
+
 Focused demonstration of data-driven QC recommendation concepts.
 
-`examples/02_simple_api/intelligent_preprocess.py`  
+`examples/02_key_api/intelligent_preprocess.py`
+
 Focused demonstration of recommendation generation and review summary
 usage.
 
-`examples/02_simple_api/annotation_report.py`  
+`examples/02_key_api/annotation_report.py`
+
 Export reviewer-facing annotation reports and sidecars.
 
-`examples/02_simple_api/annotation_workflow.py`  
+`examples/02_key_api/annotation_workflow.py`
+
 Show how to replace long notebook cells with reusable API calls for
 marker review, manual mapping, scoring, and composition plots.
 
-`examples/03_advanced_notebooks/`  
-Complete notebook workflows for full analysis narratives and reviewable
-intermediate outputs. The recommended product-facing sequence is:
+`examples/02_key_api/q1_composition_state.py`
 
-- `Step1A-QC_Audit.ipynb` - QC benchmark path and
-  `Step1-sce_cleaned.h5ad`
-- `Step1B-Preprocessing_Audit.ipynb` - QC handoff, layer audit,
-  preprocessing step evidence, and `Step2-sce_preprocessed.h5ad`
-- `Step2-Annotation_and_Malignancy.ipynb` - evidence-first analysis
-  acceptance via `scripts/run_analysis_acceptance.py`: clustering
-  review, annotation evidence, consensus labels, post-hoc QC cluster
-  review, optional malignancy interpretation, and
-  `Step3-sce_annotated.h5ad`
-- `Step3-Standard_Downstream.ipynb` - sample-level composition,
-  CLR/proportion summaries, pseudobulk differential expression,
-  covariate-aware downstream inference, and enrichment
-- `Step4-Signature_and_Target_Analysis.ipynb` - project-specific
-  signatures, focused cell-state analysis, and target-oriented exports
+Q1 project entrypoint with sequential `# %%` sections. Supply an explicit study
+specification, reviewed H5AD input and precomputed state scores. It exports
+separate abundance/state effects, coverage, unit sensitivity, figures and source
+records; it has no synthetic fallback. See the [Q1 catalog](../CLAIM_EVIDENCE_MAP.md)
+for supported comparisons and evidence limits. For composition alone, use the
+existing proportion/comparison APIs without adding a dummy state score.
 
-`scripts/run_pbmc_golden_path.py`  
+`examples/02_key_api/sample_research_tasks.py`
+
+Synthetic demonstration of sample summaries, two-visit changes and Q2
+co-variation. Its fixture assertions are not a real-project template or
+independent biological validation.
+
+`examples/03_notebooks/`
+
+The canonical stepwise analysis chain: one maintained sequence
+with explicit per-cell parameter review. The product-facing sequence is:
+
+- `Step1-Data_preprosessing.ipynb` - manifest-driven input, QC metrics,
+  threshold recommendation and explicit approval, doublets, hash-bound
+  QC review, normalization, HVG, optional integration; writes
+  `Step1-sce_cleaned.h5ad` and `Step1-sce_preprocessed.h5ad`
+- `Step2-Celltype_annotation.ipynb` - clustering, marker review,
+  annotation mapping with explicit Unknown labels
+- `Step3-Composition_Pseudobulk_DE.ipynb` - sample-level composition,
+  proportion analysis, pseudobulk differential expression, optional
+  enrichment
+- `Step4-Optional_Advanced_Analyses.ipynb` - module scoring, candidate
+  gene review, optional CNV analysis
+
+The earlier split audit series (`Step1A/Step1B` and companions) is
+archived under `.archive/notebook_consolidation_20260921/`; its
+scientifically necessary content (QC reporting, cell-cycle evidence,
+integration diagnostics, handoff validation) was merged into the
+canonical chain above.
+
+`scripts/run_pbmc_golden_path.py`
+
 Maintained real-data acceptance script. This is longer than an example
 because it writes a manifest, figures, review artifacts, and final
 `.h5ad`.
@@ -71,16 +100,15 @@ because it writes a manifest, figures, review artifacts, and final
 Use these files to demonstrate the three-layer product design:
 
 - Workflow layer: `examples/01_workflow/basic_pipeline.py`
-- Simple API layer: `examples/02_simple_api/qc_step_by_step.py` and
-  `examples/02_simple_api/preprocess_step_by_step.py`. For the
+- Simple API layer: `examples/02_key_api/qc_step_by_step.py` and
+  `examples/02_key_api/preprocess_step_by_step.py`. For the
   QC/preprocess benchmark path, use
-  `examples/02_simple_api/qc_preprocess_review.py`.
-- Advanced layer:
-  `examples/03_advanced_notebooks/Step1A-QC_Audit.ipynb`,
-  `examples/03_advanced_notebooks/Step1B-Preprocessing_Audit.ipynb`,
-  `examples/03_advanced_notebooks/Step2-Annotation_and_Malignancy.ipynb`,
-  `examples/03_advanced_notebooks/Step3-Standard_Downstream.ipynb`,
-  `examples/03_advanced_notebooks/Step4-Signature_and_Target_Analysis.ipynb`,
+  `examples/02_key_api/qc_preprocess_review.py`.
+- Notebook layer:
+  `examples/03_notebooks/Step1-Data_preprosessing.ipynb`,
+  `examples/03_notebooks/Step2-Celltype_annotation.ipynb`,
+  `examples/03_notebooks/Step3-Composition_Pseudobulk_DE.ipynb`,
+  `examples/03_notebooks/Step4-Optional_Advanced_Analyses.ipynb`,
   and `scripts/run_pbmc_golden_path.py`
 
 ## How To Maintain Examples

@@ -1,16 +1,26 @@
 # QC And Preprocessing Maturity Plan
 
-> **Current release boundary (2026-08-20):** QC and Preprocess are `REVIEW`,
+> **Current release boundary (documentation checked 2026-10-05):** QC and Preprocess are `REVIEW`,
 > not `CORE`. A review bundle may be contract-complete while scientific
-> superiority remains unvalidated. Analysis and Tumor feature development is
-> frozen until `validation/qc_preprocess/acceptance_contract.json` and the three
-> real-project usability gates pass.
+> superiority remains unvalidated. The locked acceptance contract and three
+> real-project usability gates remain unchanged. Bounded Q1/Q2 research-task
+> prototypes and necessary fixes may proceed under the [Roadmap](../roadmap/index.md);
+> broader Analysis/Tumor expansion remains deferred.
 
 The P0 dataset portfolio is an additional fail-closed gate. Its accessions,
 download/license boundaries, metadata requirements, and preregistered metrics
 are maintained in [Validation Dataset Portfolio](validation_dataset_portfolio.md).
 Availability is not validation: every required dataset-specific endpoint must
 have an intact `RunEvidence` artifact before QC or Preprocess can become `CORE`.
+
+Count-validation, policy-fingerprint and notebook-resume repairs now have scoped
+real-data execution/handoff acceptance on the local Moncada author-filtered input.
+The fixed GSE236581 application, unchanged-entrypoint Lee CRC reuse, current-source
+Kang replay and Gaussian-null checks add their stated numerical and reuse evidence.
+They do not validate QC/annotation accuracy or close the full scientific or the
+three locked real-project usability gates. Local Moncada/Lee source identity
+against official matrices remains unverified. Current artifact availability and the bounded initial-preview checklist
+are maintained in the [roadmap](../roadmap/index.md#initial-usable-preview).
 
 This page started as a QC/preprocess maturity plan and now also records
 nearby module maturity context. For the compact current module map and
@@ -32,12 +42,12 @@ later in this document.
 |----|----|----|----|
 | QC | **REVIEW; scientific core withheld** | Read-only `DecisionCard`, sample-level fail-closed gate, four candidate families, separate evidence heads, fingerprinted policy execution | Independent blinded labels, real miQC/SampleQC adapters, passing grouped-bootstrap superiority gate, all three real-project UX runs |
 | Preprocessing | **REVIEW; scientific core withheld** | Four-space representation contract, simple baseline executor, controlled mixology held-out regret gate, integration Pareto review | External tumor-project method ranking, leave-one-project-out validation, all three real-project UX runs |
-| Analysis | **Feature development frozen** | Existing compatibility workflows remain callable | Do not expand until QC and Preprocess pass locked gates |
+| Analysis | **Bounded Q1/Q2 prototype work** | Existing workflows, Q1 sample-feature APIs/project example, non-tumor control and paired CRC application | Independent scientific evaluation and broader task coverage; no maturity promotion from a development application |
 | Marker Resources | Strong architectural direction | Unified `Manager`, human/mouse registry resources, tissue/tumor marker views, artifact/program/tumor routing, curation SOP | Source provenance at scale, mouse tissue/tumor parity, atlas-derived marker review |
-| Tumor Module | **Feature development frozen** | Existing CNV, malignancy, TME, therapy, and heterogeneity code remains callable for compatibility | Resume only after QC and Preprocess pass locked gates |
-| Plotting | Useful foundation | Publication-style themes and domain plots | Top-journal figure templates, richer multi-panel reports, visual regression checks |
+| Tumor Module | **Bounded Q1/Q2 prototype work** | Existing CNV, malignancy, TME, therapy, and heterogeneity code remains callable for compatibility | Validate task-relevant identity/program/ecosystem outputs; defer unrelated expansion |
+| Plotting | Useful foundation | Publication-style themes and domain plots | Task-linked figures with correct units, denominators, effects, uncertainty and source data |
 | Tools / Evidence Modules | Expanding tumor support | Python-facing wrappers, bulk deconvolution, bulk/spatial clean-room utilities, R parity scaffolds | Selective method validation, dependency isolation, bulk/spatial tumor use cases |
-| Documentation / Examples | Good skeleton | Three usage layers, advanced notebooks, golden-path scripts | Keep docs synchronized with maturity contracts and real-data acceptance results |
+| Documentation / Examples | Scoped real-data execution and reuse accepted | Four canonical notebooks with restart/stale-output checks; explicit Q1 `# %%` example; GSE236581 application and Lee reuse | Installed-wheel notebook/Q1 replay and ordinary site generation passed; retain full style/strict-docstring limitations and broader scientific gates |
 
 ## Target State
 
@@ -59,7 +69,7 @@ them.
 
 ## QC As The First Benchmark Module
 
-QC should answer four user questions:
+QC should answer five user questions:
 
 1.  What thresholds were recommended?
 2.  Why were they recommended?
@@ -232,8 +242,9 @@ Preprocessing hardening tasks:
 3.  Stabilize preprocessing. Use the QC output as input, then harden
     normalization, HVG, PCA, neighbors, and optional integration until
     the handoff to analysis is predictable.
-4.  Only after the locked QC and preprocessing gates pass, unfreeze Analysis
-    and Tumor feature development.
+4.  Develop the bounded Q1/Q2 examples alongside relevant reliability work;
+    use their demonstrated failures to prioritize fixes. This does not waive
+    invalid-input/design blockers or the full QC/preprocess release gates.
 5.  Build the combined QC/preprocess evidence package from the
     stabilized review summaries, then run it inside active real projects
     as an acceptance loop. Every mismatch between reviewer output and

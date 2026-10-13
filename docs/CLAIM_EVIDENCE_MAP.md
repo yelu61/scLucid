@@ -1,90 +1,252 @@
 # scLucid Claim–Evidence Map
 
-**Status**: working draft, 2026-08-24. Owner: maintainer.
-**Purpose**: define what scLucid claims, at what strength, and what evidence
-must back each claim — so that "done" is finite and checkable, the paper
-skeleton is derivable, and development effort is not spread over surfaces that
-carry no claim.
+**Updated**: 2026-10-05 (initial-preview execution; see the roadmap for stage status).
+**Status**: current task and candidate-claim design; no new performance result.
+**Purpose**: connect research questions, decision scenarios, implementation,
+validation and figure roles. Strategy lives in
+[Strategic Implementation Plan](SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md);
+execution order lives in [Roadmap](roadmap/index.md).
 
-This document is the bridge between three things that were previously loose:
+Existing acceptance thresholds and saved outputs are unchanged. Release status
+requires the bindings in `validation/evidence_run_index.json` and
+`validation/dataset_evidence_registry.json` plus intact generated artifacts in
+`validation_outputs/current/`. That output tree is absent in the current checkout
+at the 2026-10-05 audit; index snapshots alone do not verify a current pass.
+The old S1–S10 table below remains a dated snapshot, not a new assessment.
+Q1 has source-bound real-data application and distinct-project reuse evidence,
+current-source technical-control replay, and assumption-matched estimator checks.
+Q2 has limited prototype/synthetic evidence. Neither has completed independent
+scientific validation. See the
+[roadmap](roadmap/index.md) for current artifact availability and delivery scope.
 
-- the **positioning** ("tumor data has systematic blind spots in standard
-  pipelines; analyze like an expert"),
-- the **validation machinery** (`validation/qc_preprocess/acceptance_contract.json`,
-  `validation/evidence_run_index.json`, `validation/dataset_evidence_registry.json`),
-- the **paper** (each locked endpoint maps to a figure panel).
+## 1. Claim-specific evidence requirements
 
-It does not replace the strategic plan or the full validation protocols; it
-assigns every module a claim tier and every tier a definition of done.
+Assign tiers to a claim or use, not permanently to an entire Python module.
+One module can provide both ordinary support and a separately evaluated method.
 
----
+| Tier | Responsibility | Required evidence |
+| --- | --- | --- |
+| T1 | A comparative scientific or methodological contribution | Defined scope, frozen endpoint, realistic comparators, independent evaluation, uncertainty, ablation and failure analysis |
+| T2 | Scientifically usable supporting estimates or classifications | Relevant implementation checks, design validity, calibration/reference accuracy and real-data checks; no superiority contest required |
+| T3 | IO, rendering and convenience behavior | Relevant correctness, data preservation, compatibility and output checks |
 
-## Part 0 — The three claim tiers
+A wrapper used to support a scientific conclusion must meet the corresponding
+T2/T1 burden; its location under `tools/` does not exempt it. Engineering success
+is not accuracy evidence. Simulations can demonstrate statistical calibration
+under specified assumptions but cannot alone establish external performance.
+Existing `NOT_EVALUABLE`, `CONTRACT_PASS_NOT_PERFORMANCE` and
+`SIMULATION_PASS_NOT_EXTERNAL` statuses retain their current gate meanings.
 
-Every module, feature, and catalog scenario belongs to exactly one tier.
-The tier defines what "完善" means for it. Nothing else is required.
+Motivation is distinct from benefit: literature can establish a failure mode;
+reference data can characterize it; scLucid needs comparative evidence for its
+own claimed improvement. Own-project incidents are valuable product evidence,
+not a necessary condition for every scientific claim.
 
-| Tier | Name | Claim made | Definition of done | Evidence required |
-|------|------|-----------|--------------------|-------------------|
-| **T1** | Core decision points | "Naive defaults systematically fail here on tumor data; scLucid's risk-attributed decision is measurably better or safer." | Locked endpoint passes on the full preregistered dataset portfolio, incl. grouped-bootstrap CI | Truth-bearing or reference datasets, pre-registered numeric thresholds, ≥1 real-project instance |
-| **T2** | Supporting analyses | "Correct, safe, auditable." No superiority claim. | Inference contracts enforced (replicate-aware, fail-closed), engineering tests green | Contract tests, simulation-level sanity; explicitly NOT external superiority benchmarks |
-| **T3** | Convenience / compatibility surface | Nothing. It works and is labeled. | Smoke tests, API stability | None beyond tests |
+## 2. Research-task catalog
 
-**Rules that keep the scope finite:**
+Implementation update (2026-09-18): sample-level abundance/state tables, two-visit change comparisons, leave-one-unit sensitivity, and frozen-pair ecosystem validation now have callable APIs and synthetic regression checks. See [implementation scope and evidence](sample_research_tasks_20260918.md). This does not establish real-cohort performance or complete Q1/Q2 scientific validation.
 
-1. **No T1 claim without a locked endpoint.** If a module has no endpoint in
-   `acceptance_contract.json`, it is not T1, and no benchmark is owed for it.
-2. **T2 is explicitly finished without benchmarks.** DE, proportion, clustering,
-   annotation are done when inference safety is enforced. Resist adding
-   accuracy competitions here.
-3. **T3 must never grow a claim.** Plotting, `tools/` R-ports, IO helpers are
-   compatibility surfaces. They are documented as support evidence only.
-4. **`NOT_EVALUABLE` / `CONTRACT_PASS_NOT_PERFORMANCE` /
-   `SIMULATION_PASS_NOT_EXTERNAL` never count as T1 pass** (per the full
-   validation protocols).
+One task identifies a biological question and a comparison. S scenarios identify
+analytical risks within that task. No one-to-one function-to-task mapping is required.
 
-### Module × tier assignment (current)
+| ID | Research question | Required comparison and output | Supporting scenarios | Priority/status |
+| --- | --- | --- | --- | --- |
+| Q1 | Does treatment/progression alter composition, within-population programs, or both? | Biological-unit contrasts, explicit denominators, paired effects where real pairing exists, sensitivity and evidence-linked figures | S1–S5, S8, S10–S13 | Executed CRC application, distinct-project reuse and scoped estimator checks; independent scientific validation pending |
+| Q2 | Which malignant and TME states co-vary, and which relationships replicate? | Sample-level features, adjusted/stratified associations, stable modules or continuous axes, external replication | S1–S9, S11–S14 | Second prototype; not validated |
+| Q3 | Which states are tumor-associated relative to adjacent and healthy tissue? | Distinct reference groups, same-lineage comparison, tissue/assay checks | S1, S6, S8, S10, S11 | Later/reference design |
+| Q4 | Which malignant programs recur across patients? | Patient coverage, within-patient variation, independent study validation, technical/CNV sensitivity | S1, S6–S9, S11 | Q1/Q2 support; standalone later |
+| Q5 | How do clones or lineage labels relate to expression states? | Clone×state overlap, real time/lineage evidence and uncertainty | S3, S8, S11, S13 | External-evidence task, deferred |
+| Q6 | Which mouse-model findings transfer to human disease? | Within-species validation, ortholog coverage, program-level transport and discordance | S8, S11, S15 | Separate later evaluation |
 
-| Module | Tier | Claim (if T1) | Locked endpoints | Current status |
-|--------|------|---------------|------------------|----------------|
-| QC decision layer (`qc/policy/reviewer.py`) | **T1** | Risk-attributed filtering beats fixed-threshold defaults on tumor data | `qc_selector_superiority`, `qc_damage_classification`, `qc_catastrophic_sample_detection`, `qc_rare_population_preservation`, `qc_doublet_calibration`, `qc_ambient_correction`, `qc_cell_calling`, `qc_profile_selection` | 2 FAIL, 3 BLOCKED, 1 REVIEW, engineering suite PASS only |
-| Preprocess decision layer (`preprocess/policy.py`) | **T1** | Consumer-specific representation choice with bounded regret; integration only when needed and Pareto-improving | `pp_selector_regret`, `pp_integration_need_confounding`, `pp_integration_pareto`, `pp_tumor_structure_preservation`, `pp_graph_stability`, `pp_identity_preservation`, `pp_normalization_selection`, `pp_feature_selection` | Mixology selector PASS, integration PASS_BASELINE; 10 of 12 heads not passed |
-| Analysis inference contracts | **T2** | — | (contract only) `an_pseudobulk_de`, `an_composition`, `an_annotation_accuracy` | Fail-closed slice validated 2026-08-17; external benchmarks not run |
-| Annotation (multi-evidence consensus) | **T2** | — | `an_annotation_accuracy` (regret ≤5%, optional) | Contract path exists; accuracy benchmark not run |
-| Tumor module | **T2→frozen** | — (application claims deferred to the application chapter, Part C) | none locked | Feature development frozen until P0 passes |
-| `tools/` R-ports (pyMonocle3, pyCellChat, pyBayesPrism, pyDWLS, …) | **T3** | — | none | Compatibility/support evidence only; candidates for de-emphasis |
-| Plotting, IO, utils | **T3** | — | none | Tests only |
+### Q1 specification: composition and within-population change
 
-> TODO(owner): confirm the tumor module's tier. Recommendation: keep tumor
-> interpretation T2 (correctness) in the tool paper, and let biological
-> novelty live exclusively in the application chapter (Part C, Fig 5).
+- **Target**: a defined population's relative abundance and its within-population
+  expression/program change between declared conditions. These are separate
+  quantities, with separate denominator and expression-scale definitions.
+- **Unit**: patient or mouse; specimen/region/time point is an observation nested
+  within that unit. Technical replicates require explicit aggregation.
+- **Inputs**: assay/count provenance, specimen and unit mapping, condition,
+  eligible population labels, program definition/version, and actual pairing
+  where present. Time, treatment and response are separate roles when used.
+- **Design**: prespecify the contrast and population. For response-associated
+  dynamics, test the difference in change with an identifiable design; do not
+  compare whether two separate within-group p-values cross a threshold.
+- **Alternatives**: composition-only change, state-definition drift, patient or
+  batch dominance, missing biopsies, sampling site, QC/capture bias and cell depth.
+  Covariates are selected for the question/design, not adjusted indiscriminately.
+- **Outputs**: eligibility/replicate table; abundance and within-population effects;
+  intervals and multiplicity scope; paired/sample-level plots; effect heatmap;
+  leave-one-unit and relevant upstream-policy sensitivity; limitations.
+- **Checks**: composition-only and expression-only controlled cases, null contrasts,
+  missing/incorrect pairing, imbalance, rank-deficient designs and absent populations.
+  Use valid unit-level resampling/permutation where the design permits it.
+- **Boundary**: no cell-level pseudo-replication, no pseudotime substituted for
+  actual follow-up, no causal treatment claim from observational before/after
+  data alone. Prognostic association is not treatment-benefit prediction.
+- **Stop rule**: invalid provenance or an unidentifiable contrast blocks that
+  estimate. Missing independent validation limits generalization; descriptive
+  outputs may remain available with their own scope.
 
----
+#### Current executable scope (2026-10-05)
 
-## Part 1 — Tumor decision-scenario catalog
+Q1 project example (`examples/02_key_api/q1_composition_state.py`) uses the
+existing feature, score-comparison and leave-one-unit APIs. It accepts reviewed
+AnnData with precomputed `obs` scores; it does not choose annotations, programs,
+pairing or an adjusted model. Execute its `# %%` sections in order, or set
+`SCLUCID_Q1_SPEC` and `SCLUCID_Q1_OUT` and run the same file.
 
-One row = one **decision scenario where a naive default can go wrong on tumor
-data**. This catalog is the paper's biological motivation, the differentiated
-feature list, and the concrete meaning of "analyze like an expert".
+The specification is an ordinary JSON object, not a new package contract class:
 
-A scenario is **established (立得住)** when all three legs hold:
+| Field | Required content |
+| --- | --- |
+| `question`, `input_path` | The actual question and reviewed H5AD; relative paths resolve against the specification file |
+| `provenance` | `source`, `assay`, `annotation`, `evidence_role`, `design_limitations`, and `score_definitions` mapping every score to its features/method/expression source/version |
+| `design` | `sample_col`, `population_col`, `condition_col`, `experimental_unit_col`, `score_keys`, `contrasts` as reference/target pairs, `method`, `min_samples_per_condition`; `pairing_col` only for actual paired-t comparisons |
+| `features` | Prespecified `min_cells`, `pseudocount`, and a textual `denominator` definition |
 
-- **Lit** — at least one literature anchor that the failure mode is real
-- **Pub** — demonstrated on at least one public dataset with truth or reference
-- **Own** — observed in at least one own real project (202604JJH / 202507LPJ /
-  202603AK112 or another clinical/mouse-model dataset)
+The output includes sample design, complete population features, effect/status
+and sensitivity tables, paginated observation/effect figures with legends, and
+input/specification/source hashes. Only Welch and paired-t comparisons are
+supported here. Changing the specification or analysis-relevant observations
+requires reloading; rebuilding features invalidates downstream effects and
+sensitivity. Modified/absent outputs cannot be recorded as a completed run, and
+completed output directories are preserved. Older feature exports without
+`population_universe` and `state_min_cells` must be rebuilt. A missing population
+row is rejected; a measured zero-count row remains zero abundance with missing
+state. Tests cover CSV and categorical H5AD round trips and independent arithmetic.
 
-Two legs = candidate, stated as hypothesis. One leg = do not claim.
+The reproducible Kang technical-control runner (`validation/analysis/run_q1_kang_pilot.py`)
+prepares its full specification and independently checks count/CLR/score tables
+and a prespecified paired effect/CI/p. It is non-tumor execution evidence, not a
+tumor-treatment benchmark: the selected captures coincide with ctrl/stim.
+The source is [GSE96583](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE96583)
+and [Kang et al.](https://www.nature.com/articles/nbt.4042). C1–C3 remain unvalidated.
 
-**Ecosystem lens (motivation, not a new claim).** Every scenario below is a
-cell-level decision, but its harm is ultimately measured at the ecosystem
-level: TME composition estimates, malignant program scores, and
-patient/ecotype structure are the downstream victims of each naive default.
-Standard-pipeline blind spots rarely fail at cell counts — they fail at
-ecosystem conclusions. The "Ecosystem stakes" column records this for each
-row. Scope guard: ecosystem readouts are **evaluation rulers** for the
-existing T1 claims (candidate secondary endpoints), not new claims; locking
-any of them as an endpoint still follows the Part 3 rules.
+#### First tumor application: design fixed before expression analysis
+
+The [historical GSE236581 audit and cohort choice](roadmap/index.md#current-data-feasibility-2026-09-25)
+supports a composition-first development task in 15 paired CRC patients receiving
+neoadjuvant PD-1 monotherapy. The source-linked design and inclusion/exclusion
+tables are in `validation_outputs/gse236581_q1_design_20260925/`.
+
+| Measurement | Definition and current role |
+| --- | --- |
+| Major-lineage composition | Six author MajorCellType labels; denominator is all author-retained cells per selected Tumor specimen. Primary estimand is the patient-average Post−Pre natural-log CLR difference after adding 0.5 to counts. Raw fractions/counts remain descriptive source tables. |
+| Within-lineage state-label composition | A separately declared author-label numerator and fixed lineage denominator; not yet specified/executed. It is not an intrinsic expression-program measurement. |
+| Within-population expression program | The initial measurement is a frozen T-lineage GZMA/PRF1 expression proxy: per-cell mean of the two `log1p(UMI / full-feature library UMI * 10000)` values, then a specimen-level mean. Full input verification and execution are complete; both 20/50-cell thresholds retain all 15 paired patients. |
+
+For composition, keep all 15 patients and observed zeros without applying the
+state-cell threshold. Executed inference uses paired t estimates, 95% intervals
+and one BH family across six populations and one contrast. Prespecified checks
+include leave-one-patient-out and count pseudocounts 0.1/1, with the same fixed
+population universe. State coverage at 20/50 cells is recorded separately and
+must expose which patients become unobservable. A surgery-post subset remains
+biopsy-to-surgery and does not remove sampling confounding.
+
+The frozen expression specification (`validation/analysis/gse236581_expression_spec.json`)
+uses the two cytolytic effector genes from [Rooney et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC4856474/).
+Its single-cell UMI score is an explicit adaptation, not the original bulk TPM
+CYT statistic or a validated killing assay. The only prespecified state contrast
+is within author-labeled T cells, with a one-test family separate from the six
+composition tests. Changes may include T-subtype mixture and technical effects;
+they do not establish cell-intrinsic reprogramming or treatment causality.
+Full-feature totals must be computed before extracting score genes. A two-gene
+export is a score input only and cannot stand in for a full preprocessing matrix.
+
+An obs-only AnnData is sufficient for the composition subtask using existing
+`compute_celltype_proportion`, `composition_transform` and `compare_sample_scores`.
+The joint Q1 feature entry currently requires actual state scores: do not invent
+a score to satisfy it. This application can check input adaptation, denominators
+and patient-level execution. It cannot validate scLucid QC/annotation superiority,
+drug causality, a uniform pCR endpoint or external performance.
+
+The application runner (`validation/analysis/run_q1_gse236581.py`) now produces
+source-linked sample/effect/coverage tables and figures. Full matrix validation
+checked all 1,310,816,895 stored entries and recovered author library sizes and
+detected-gene counts for every cell. All seven primary effect/CI/p/BH rows,
+leave-one-patient estimates and prespecified pseudocount/coverage checks have
+independent numerical references. The completed run is under
+`validation_outputs/initial_preview_20261005/step3/q1_application/complete_final/`.
+B and Epi have opposite CLR shifts with stable signs across patient omissions;
+the fixed T proxy interval crosses zero and its small mean shift can change sign
+under omission. These are development-cohort associations, with sampling and
+subtype-mixture alternatives retained; no original-paper replication, novel
+discovery or mechanistic validation is asserted.
+
+#### Cross-project reuse and estimator support (2026-10-05)
+
+The unchanged Q1 project example was applied to the local Lee CRC tumor/adjacent-
+normal handoff: 10 patients, 20 specimens and 39,197 cells. It retained all 12
+abundance/state result rows, including five non-estimable state rows, and checked
+all 120 patient-omission rows (70 estimable, 50 insufficient-pair results) against
+independent calculations. The example's ordinary joint BH family contained seven
+finite tests; this is distinct from the separately frozen GSE236581 six-test
+composition and one-test state families. It demonstrates cross-project reuse,
+not treatment replication. Local Lee identity against official matrices remains
+unverified; author-labeled T cells include NK and unknown subtypes. See
+`validation_outputs/initial_preview_20261005/step4/lee_reuse/verification.json`.
+The current-source Kang replay is in the sibling `kang_replay/verification.json`.
+
+The paired-estimator check froze seed 20261005, 1,000 simulations and 15 independent
+patients before execution. Every effect, interval and p-value matched its
+independent t-reference. At nominal alpha 0.05, 59/1,000 tests rejected
+(Monte Carlo exact binomial 95% CI 4.52%–7.54%); interval coverage was 941/1,000
+(95% CI 92.46%–95.48%). Exact-zero/constant-nonzero differences preserve
+`degenerate_variance`; insufficient pairs preserve their missing inference.
+Existing focused tests additionally cover one-sided missingness, duplicate units,
+zero abundance versus missing state, and stale result reuse. This is calibration
+under the specified Gaussian assumptions, not robustness to tumor-specific
+violations or external performance. Evidence is in the sibling
+`estimator_checks/verification.json` and `estimator_contract_tests.log`.
+
+### Q2 specification: malignant-state and microenvironment relationships
+
+- **Target**: a prespecified cross-sample association between population abundance
+  or within-population programs, conditional on a defined sampling/design context.
+- **Inputs**: Q1-style sample summaries; malignancy/identity evidence; population
+  and program definitions; denominators; specimen, unit, tissue and batch metadata.
+- **Design**: distinguish whole-sample composition from within-lineage state
+  fractions. Examine compositional closure, patient dependence, tissue/assay
+  confounding, zeros and missingness. Keep outcomes outside discovery features.
+- **Comparators**: composition alone; composition plus programs; optional modules
+  or networks only when the added complexity addresses the question.
+- **Outputs**: sample×feature tables and annotations; effect/association tables;
+  compact network with explicit edge meaning; patient/tissue distribution heatmap;
+  resampling and upstream-policy sensitivity; held-out replication when available.
+- **Checks**: known shared-driver and null scenarios, denominator sensitivity,
+  patient/study-level holdouts, feature-definition stability, independent cohort
+  mapping and overlap audit. Frozen definitions precede final validation.
+- **Boundary**: co-variation is not functional cooperation, a spatial niche or
+  directional communication. Continuous structure is acceptable; no fixed number
+  of ecotypes is required. Spatial/protein/perturbation evidence is attached by
+  source and claim, not collapsed into an uncalibrated confidence score.
+- **Stop rule**: no interpretable cross-unit comparison means no population-level
+  network claim. No stable module is a valid result, not a reason to force clustering.
+
+### Required record for any new task
+
+Record task/version, primary question, estimand, population, experimental unit,
+assay and input constraints, contrasts, assumptions, alternatives, admissible
+methods, sensitivity checks, primary/secondary endpoints, truth/reference role,
+figure roles, falsifier and allowed claims. Link the record to execution and
+figure source data. These requirements extend the existing
+[research handoff draft](user/scientific_reasoning_contracts.md); they do not
+introduce implemented Python classes.
+
+## 3. Decision scenarios and evidence scope
+
+Classify motivation precisely: S1–S5 are general technical risks that can be
+amplified in tumor specimens; S6–S10 are broadly relevant representation and
+inference risks. Malignant identity and clone/state ambiguity supply more direct
+tumor-specific challenges. Their prevalence and impact in target cohorts need
+measurement rather than an assumption that all standard pipelines fail.
+
+### Existing S1–S10 register: 2026-08-24/25 snapshot
+
+The following original endpoints, numeric targets and recorded results are
+retained for traceability. They are not updated by this design revision. Check
+the executable contract and full-readiness reports before citing current status.
+The Own column is an incident-log opportunity, not a universal acceptance gate.
 
 | # | Scenario | Ecosystem stakes | Naive default failure | Expert judgment encoded | scLucid evidence head / API | Locked endpoint & threshold | Lit | Pub | Own | Status |
 |---|----------|------------------|----------------------|-------------------------|-----------------------------|------------------------------|-----|-----|-----|--------|
@@ -99,18 +261,30 @@ any of them as an endpoint still follows the Part 3 rules.
 | S9 | **Graph/clustering instability**: neighborhoods and clusters unstable under resampling or parameter jitter | Unstable graphs make ecotype assignments irreproducible | One clustering presented as the structure | Stability quantified; unstable regions flagged for review | `pp_graph_stability` | Per full protocol thresholds; primary tissue datasets | Duò 2018 (clustering-method evaluation) | Not run | — | **Not run** |
 | S10 | **Cell-level exploration ≠ sample-level conclusion** (pseudo-replication) | Cell-level conclusions make sample-level ecosystem–clinical associations statistically invalid | Cell-level DE p-values read as biological evidence | Replicate-aware pseudobulk; fail closed without replicates; inference level labeled | `an_pseudobulk_de`, analysis inference contracts | Squair compendium empirical FDR ≤0.06, sign concordance ≥95%; muscat simulations | Squair 2021 (pseudo-replication); Crowell 2020 (muscat) | **CONTRACT_PASS_NOT_PERFORMANCE** (contract only); external benchmarks not acquired | ✓ (design intent from own projects) | **Contract pass — performance unverified** |
 
-### Gaps this catalog exposes (decision-relevant)
 
-1. **Own-project leg is unwritten everywhere.** The three real projects exist
-   in the contract but no per-scenario incident log exists. This is the
-   cheapest high-value gap to close: for each S1–S10, record one concrete
-   incident (or "not observed") from JJH/LPJ/AK112 or mouse-model data.
-2. **FAIL endpoints concentrate in QC (S1, S4, S5).** These are exactly the
-   scenarios with the strongest literature anchors — fixing them is both the
-   gate blocker and the paper's core evidence.
-3. **S8/S9 now have literature anchors but no dataset runs yet** — decide
-   whether they stay in the catalog as hypotheses or are scoped out of v1 of
-   the map.
+Evidence limitations to preserve when using this register:
+
+- E-MTAB-2600 damage labels are not tumor-state or empty-droplet truth by default.
+- HGMM measures only its identifiable mixture components; it does not establish
+  homotypic-doublet detection or whole-tumor ambient-correction accuracy.
+- A named sample expected to fail needs independent evidence for that expectation.
+- Marker retention, patient separation and agreement between RNA-CNV tools are
+  proxies, not independent proof of viability, biological truth or DNA identity.
+- A score/threshold used to select a policy cannot also serve as independent
+  truth for evaluating its benefit. Fixed confounding cutoffs are screening rules,
+  not identifiability proofs.
+- Already-filtered matrices cannot evaluate recovery of cells missing from that
+  input; captured-cell fractions do not directly measure absolute tissue abundance.
+
+### Additional candidate scenarios required by research tasks
+
+| ID | Scenario | Decision and evidence need | Status |
+| --- | --- | --- | --- |
+| S11 | Malignant/normal identity and clone/state ambiguity | Preserve unresolved calls; use independent genetic/protein/pathology evidence where suitable; test low-CNV and reference mismatch cases | Candidate; no new endpoint locked |
+| S12 | Composition versus within-population change | Declare denominators and scales; test known composition-only versus expression-only changes and absent-population handling | Candidate; no new endpoint locked |
+| S13 | Paired/longitudinal and response comparisons | Map specimen and unit roles; test identifiable contrasts, missingness and effect-of-time differences; pairing metadata already exists in scLucid | Candidate; task workflow not validated |
+| S14 | Cross-cell association versus shared drivers | Evaluate composition, site, patient and batch dependence; independent replication; spatial/function evidence only where measured | Candidate; no new endpoint locked |
+| S15 | Human–mouse transport | Audit assay/ortholog coverage, model context and within-species evidence; retain nonconserved results | Deferred; no endpoint locked |
 
 **Verified literature anchors for S1–S10 (OpenAlex pass 2026-08-25; DOIs
 included where verified):**
@@ -145,79 +319,70 @@ included where verified):**
 - **S10** — Squair 2021 *Nat Commun* (pseudo-replication false discoveries;
   doi:10.1038/s41467-021-25960-2); Crowell 2020 *Nat Commun* (muscat)
 
----
+## 4. Candidate paper claims and validation plan
 
-## Part 2 — Claim → endpoint → figure map (paper skeleton)
+These are hypotheses to evaluate, not current README performance promises.
+Start with at most two scientific contributions plus supporting usability evidence.
 
-| Paper element | Claim | Backing endpoints | Dataset portfolio | Status |
-|---------------|-------|-------------------|-------------------|--------|
-| **Fig 1** Framework | Tumor scRNA-seq analysis is a chain of auditable biological-risk decisions | (design figure; no endpoint) | — | Draftable now |
-| **Fig 2** QC blind spots | S1–S5 failure modes are real and scLucid's decisions are safer | `qc_selector_superiority`, `qc_damage_classification`, `qc_ambient_correction`, `qc_cell_calling`, `qc_catastrophic_sample_detection`, `qc_doublet_calibration` | E-MTAB-2600, HGMM, Kang, cell-hashing, SampleQC metrics, lin2020, real_project_panel | 2 FAIL / 2 BLOCKED / 1 REVIEW — **the gate** |
-| **Fig 3** Preprocess decisions | Bounded-regret representation choice; integration only when justified | `pp_selector_regret`, `pp_integration_need_confounding`, `pp_integration_pareto`, `pp_tumor_structure_preservation`, `pp_graph_stability` | Mixology, Mereu, Ding, scIB, PDAC×2, NSCLC, CRC | 1 PASS / 1 PASS_BASELINE / rest not run |
-| **Fig 4** Real-project interception | REVIEW/BLOCKED decisions caught concrete errors in real tumor projects | UX acceptance: config-field reduction ≥70%, zero project-specific patches, run evidence complete | 202604JJH, 202507LPJ, 202603AK112 | **BLOCKED — records incomplete** |
-| **Fig 5** (optional, tier-up) Application | Novel biological finding in one cancer type or pan-cancer public cohort | separate workstream; reuses A outputs | own clinical cohort or public pan-cancer | Not started — must not block Fig 2–4 |
+| ID | Candidate contribution | Comparison and endpoints to specify | Falsifier | Evidence/figure role |
+| --- | --- | --- | --- | --- |
+| C1 | Q1's explicit design and measurement handling reduces specified inference errors | Same backend/data with task safeguards versus documented standard and expert workflows; null error, effect bias, interval coverage, power; realistic misspecification cases | No gain over competent comparison or unacceptable loss of power/coverage | Controlled evaluation plus external research task |
+| C2 | Propagating QC/identity/representation choices identifies fragile Q1/Q2 conclusions and helps retain externally supported ones | Same candidate analyses with/without the relevant sensitivity/decision components; held-out estimate error or replication, false alarms and accepted-result coverage; no selecting the most significant workflow | Flags fail to identify unreliable results, stable results are wrong, or everything is deferred | Decision ablation plus independent tumor application |
+| C3 | Reusable task outputs reduce analyst effort at equivalent result quality | Defined task/time accounting versus an existing expert workflow; active analyst time, interventions, task-specific patches, completion quality and compute cost | Time is merely shifted to setup/review or scientific quality falls | Real-project usability and reproducibility |
 
-**Publication decoupling rule**: Figures 2–4 constitute the tool/method paper.
-Figure 5 is the tier-raiser and a separate workstream. Do not let Fig 5
-thinking delay the locked gate.
+Endpoint definitions and practically meaningful margins are set using development
+resources, justified and frozen before independent testing. Clinical effects,
+network structure and methods are not selected using the final validation set.
+A passed pilot establishes workflow feasibility, not any C1/C2/C3 claim.
 
-**Ecosystem readouts as secondary endpoints (optional, not locked).** For
-Fig 2–3, ecosystem-distortion metrics may strengthen existing claims as
-downstream harm measures — e.g. TME composition bias before/after S1-type
-removal, or patient ecosystem-difference retention before/after S6-type
-integration. These sharpen the ruler; they do not add claims, and none become
-locked endpoints without following Part 3.
+### Validation responsibilities by module
 
----
+| Module/use | Required checks for selected tasks | Additional evidence if a comparative claim is made |
+| --- | --- | --- |
+| QC | Provenance, task-relevant contamination/damage/retention sensitivity, safe execution | Existing locked portfolio plus independent task-level consequences |
+| Preprocess | Counts/representation semantics, no-integration baseline, task-relevant biology and design checks | Held-out selection and integration performance under the applicable contract |
+| Annotation/malignancy | Reference/assay compatibility, unknown labels, accuracy adequate for the task | Independent identity evidence, calibration and false-call/abstention tradeoffs |
+| DE/proportion/programs | Correct units/contrasts, denominators, layer use, calibration, known-effect and real-data checks | Comparative C1 endpoints and ablations if claimed |
+| Ecosystem | Feature/denominator provenance, known/null relationships, unit-level stability and external mapping | Independent replication and incremental value over simpler summaries |
+| Plot/report | Correct source rows, units, effects, interval labels, inclusion rules and missingness | Task-quality/time study only if improved interpretation or efficiency is claimed |
+| External evidence | Source independence and matching population, assay, contrast and outcome | Validation appropriate to deconvolution, spatial, genetic or functional claims |
 
-## Part 3 — What this map forbids (scope guards)
+Existing QC/preprocess release requirements remain in force. Selecting a narrower
+paper claim does not erase those records or promote a module to CORE. New task
+benchmarks have separate prespecified protocols until formally registered.
 
-1. No new T1 claims without a locked endpoint and portfolio entry.
-2. No accuracy/superiority benchmarks for T2 modules (DE/proportion/annotation
-   beyond the already-locked contract endpoints).
-3. No claims at all for T3 (`tools/`, plotting, IO).
-4. Simulation results establish engineering only; they are never external
-   scientific evidence (already encoded in the contract's status semantics).
-5. The catalog grows only by the three-leg rule; a scenario without a path to
-   all three legs is a hypothesis, not a feature.
+### Paper organization
 
-## Part 4 — Tumor research-question map (application layer)
+Use evidence roles before assigning figure numbers: (1) task and failure mode,
+(2) method and alternatives, (3) controlled plus external comparison,
+(4) biological application and independent replication, (5) practical utility.
+A biological discovery can strengthen the application but does not replace
+method validation. The application question is selected during M0; it is not
+postponed until all module benchmarks pass.
 
-This part maps **current tumor single-cell research trends** to the biological
-questions scLucid is *designed to help answer* — mainly around ecosystems and
-drug sensitivity/mechanism. Two disciplines apply:
+## 5. Prior research leads and open decisions
 
-1. **Voice discipline.** Nothing here is claimable today. In the tool paper
-   these rows appear only as motivation ("designed to answer"); the verb
-   "answers" is reserved for the application paper (Fig 5) after the locked
-   gate passes and per-row validation exists.
-2. **Status honesty.** Rows marked *skeleton* have real but frozen,
-   unvalidated code (T2 at best). Rows marked *gap* have no implementation.
-   The strongest trend rows are currently gaps — that asymmetry is deliberate
-   information, not an oversight.
+The earlier R1–R11 research directions remain leads, not an implementation queue:
+R1/R5/R8 inform Q2; R2 informs Q4; R3/R7/R9 inform Q5; R4/R6 inform Q1;
+R10 informs Q3. R11 therapeutic-target prioritization stays deferred until its
+own evidence and intended use are specified. Q6 explicitly adds human–mouse
+transport. Generic paired inference metadata already exists; full longitudinal
+research workflows and validation remain to be demonstrated.
 
-| # | Research trend | Biological question | scLucid asset / gap | Status today | Path to claim | Paper |
-|---|---------------|---------------------|---------------------|--------------|---------------|-------|
-| R1 | TME ecotypes / multicellular communities | How many ecosystem types exist in this cohort, and how do they associate with outcome or treatment response? | `microenvironment/ecosystem.py`, composition analysis; sample-level ecosystem feature matrix and ecotype prototype (Phase 5) **not built** | Skeleton; core piece missing | Build Phase 5 matrix → cross-cohort ecotype stability → outcome association in own/public cohort | Fig 5 (anchor lit: Bagaev 2021) |
-| R2 | Malignant cell states / meta-programs | Which malignant programs recur, and how plastic are they? | `find_tumor` / malignancy scoring, `heterogeneity`, program scoring | Skeleton | Program calling validated against CNV/references; cross-cohort recurrence audit | Fig 5 (anchor lit: Gavish 2023) |
-| R3 | Clonal evolution under therapy | Which clones/states are selected by treatment, and where does resistance originate? | `evolution`, CNV (inferCNV-style) | Skeleton | Clone calling validated (e.g. Numbat/CopyKAT cross-check); pre/post cohort | Fig 5 |
-| R4 | Drug sensitivity / resistance mechanism | Which cell states predict response or resistance (incl. ICB-resistance programs)? | `therapy/prediction.py`, `therapy/resistance.py`; bulk bridge pyBayesPrism/pyDWLS | Skeleton | State→response association replicated across cohorts; bulk↔sc bridge benchmarked | Fig 5 |
-| R5 | Cell–cell interaction / druggable axes | Which ligand–receptor axes drive malignant phenotypes and are targetable? | `microenvironment/interaction.py`, pyCellChat | Skeleton | Interaction calls vs. known axes; spatial or perturbation corroboration | Fig 5 |
-| R6 | **Neoadjuvant / longitudinal treatment designs** (pre / post / on-treatment biopsies) | Which clones and states are selected under therapy? What distinguishes responder vs non-responder baseline ecosystems? | **Gap** — no longitudinal paired-design contract; `ProjectContext` would need treatment/timepoint fields | **Not built; highest-value gap** | Longitudinal contract → own AK112/LPJ cohorts (ivonescimab PD-1/VEGF context is squarely this trend) | **Fig 5 main line candidate** (anchor lit: Yost 2019) |
-| R7 | Immune repertoire integration (TCR/BCR + scRNA) | Does response come from pre-existing clone expansion or new recruitment? What is the fate of exhausted clones? | **Gap** — no repertoire support | Not built | Mount as external evidence (e.g. scRepertoire-style inputs), not in-house build | Fig 5 support |
-| R8 | Spatial integration (scRNA as reference) | How are ecotypes organized in space? Where is the tumor–immune interface / invasive margin? | `tools/` spatial support layer — reference-provider role only (README boundary) | Skeleton, bounded | Deconvolution reference quality audit; collaborator spatial data | Fig 5 support |
-| R9 | Drug-tolerant persisters / adaptive non-genetic resistance | Which states survive therapy and seed relapse? Reversible or fixed? | `therapy/resistance.py` + `evolution` skeleton; needs state-persistence tracking | Skeleton | State-persistence metric; longitudinal (R6) dependence | Fig 5 (drug-mechanism core) |
-| R10 | Premalignancy / field cancerization | When does the microenvironment permit tumor emergence? What is already altered in adjacent-normal tissue? | No dedicated module; QC/analysis layers apply directly | Gap (no build needed for a case study) | Cohort with precursor/adjacent-normal sampling | Fig 5 alternative scenario |
-| R11 | Therapeutic target prioritization | Which malignant program or TME interaction axis is druggable? | `therapy/target.py` | Skeleton | Prioritization recall vs. known targets | Fig 5 translational close |
+Next decisions are operational, not a request to expand every module:
 
-**Explicitly out of scope (drift guards):**
+- Select the Q1 discovery/application dataset after assay, unit, condition,
+  pairing, access and sample-coverage audit; identify an independent test cohort.
+- Define whether Q2 can reuse those samples and which association is primary.
+- Record the public and own-project roles, including a mouse evaluation if a
+  mouse intended-use claim is made. Do not assume the required metadata exist.
+- Choose C1/C2 scope, comparator settings and endpoint definitions before coding
+  new decision behavior; treat C3 as separately measured practical evidence.
+- Keep selected program resources small, versioned and independent of test data.
 
-- **Foundation models / virtual-cell predictors** (scGPT/scFoundation/GEARS
-  class): conflicts with the lightweight-core, ecosystem-aware-not-replacing
-  positioning; may be mounted as external annotation evidence at most.
-- **Building a spatial platform**: scLucid provides scRNA references to
-  spatial tools; it is not a spatial analysis platform (README boundary).
-- **Wet-lab / assay method development**: outside the tool boundary.
+The dated literature leads below are retained from the earlier draft for
+provenance, not freshly verified recommendations or evidence of implementation.
+The 2026-09-09 design does not ratify their original R6/application preference.
 
 **Representative recent literature (verification pass 2026-08-25, OpenAlex
 search; 2024–2026, top-journal primary studies preferred; metadata reliable
@@ -271,20 +436,3 @@ for title/journal/year/DOI — re-check before quoting in a manuscript):**
   biomarkers; doi:10.1016/j.cell.2024.02.041). Boundary marker: Bunne 2024
   *Cell* (virtual cell with AI; doi:10.1016/j.cell.2024.11.015) exemplifies
   the explicitly out-of-scope foundation-model line.
-
-## Open owner decisions (blocking finalization of this map)
-
-- [ ] Tumor module tier confirmation (Part 0 table)
-- [ ] Fill the **Own** leg for S1–S8 from real projects (or mark not-observed)
-- [x] ~~Literature anchors for S8, S9 (or scope them out)~~ (done 2026-08-25;
-      ⚠ S8 anchor is the general scIB trade-off — a tumor-specific
-      structure-preservation demonstration paper still needs manual search)
-- [ ] Decide whether S10 is promoted to T1 (it has the strongest prior
-      literature of all rows) or remains a T2 contract claim
-- [ ] Pick the Fig 5 application direction (own clinical cohort vs public
-      pan-cancer) — non-blocking for the gate
-- [ ] Ratify Part 4: 11 research-question rows + 3 out-of-scope lines; confirm
-      R6 (longitudinal treatment response, AK112/LPJ) as the Fig 5 main line
-- [x] ~~Run the 2024–2025 literature verification pass for Part 4 rows~~
-      (done 2026-08-25 via OpenAlex; ⚠ R2 still lacks a 2024+ primary-study
-      exemplar — manual verification needed before manuscript use)

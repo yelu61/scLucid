@@ -1,10 +1,13 @@
 # Scientific Reasoning Contracts
 
-Status: P0 documentation contract, `0.1-draft`.
+Status: P0 documentation contract, `0.1-draft`; task-design clarification 2026-09-09.
 
 This page defines how portable scientific-reasoning skills can exchange intent
 and evidence with scLucid without changing the current public Python API. The
-objects below are planned contracts, not implemented scLucid classes.
+research-wide objects below are planned contracts, not implemented task APIs.
+The existing `decision.py` `RunEvidence` is implemented for QC/preprocess policy
+execution. Its proposed research-wide counterpart below is a conceptual mapping,
+not a second class or a claim of current analysis/tumor stage coverage.
 
 ## Why This Layer Exists
 
@@ -148,6 +151,44 @@ links in the causal chain.
 Do not store the entire `ReasoningBrief` in `study_objective`. Until a versioned
 implementation exists, keep the full brief as a project-side artifact and pass
 only current supported metadata into `ProjectContext`.
+
+## Research-task and figure handoff
+
+The initial task specifications are Q1/Q2 in the
+[Claim–Evidence Map](../CLAIM_EVIDENCE_MAP.md). They add concrete examples to
+this draft; they do not require a new generic workflow engine or public model.
+
+Prototype the following links in project-side tables/manifests:
+
+| Link | Required meaning |
+| --- | --- |
+| Question to comparison | Task/version, target quantity, population, contrast, specimen and independent-unit roles |
+| Comparison to measurement | Population eligibility, abundance denominator, expression layer, program definition and missingness |
+| Measurement to estimate | Included samples, aggregation, design, effect, interval type and multiplicity scope |
+| Estimate to sensitivity | Prespecified alternative QC/identity/representation/design choices and their consequences |
+| Estimate to figure | Source table/rows, same units and contrasts, actual pairing, missing values and interval labels |
+| Result to external evidence | Independent source, modality, population/contrast match, support and limitations |
+
+Clinical outcomes remain metadata unless an explicit supervised analysis uses
+them. Discovery and validation roles must survive these links. Workflow-policy
+sensitivity and sampling uncertainty are different quantities and must not be
+silently merged into a confidence interval. Unknown identities and missing
+populations are not automatically normal cells or biological zeros.
+
+Reuse the current QC/preprocess `RunEvidence` by referencing its existing IDs
+from the project manifest. Its `stage` currently covers QC/preprocess only;
+do not feed research-task stages into it or add a same-named parallel model.
+Any later extension requires an explicit compatibility and storage decision.
+
+Q1 figures should distinguish abundance from within-population effects, with
+patient/mouse-level estimates and actual pairing where available. Q2 figures
+link sample distributions, association estimates, compact networks and
+replication. A network edge carries its declared evidence meaning; rendering
+does not convert association into spatial proximity or function.
+
+Missing spatial, repertoire or perturbation evidence limits only the claims
+that require it. A non-identifiable primary contrast blocks that estimate;
+an independently valid descriptive view may still be produced with its scope.
 
 ## Frozen Analysis Metadata Propagation Matrix
 

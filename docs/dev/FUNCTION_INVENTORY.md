@@ -35,8 +35,8 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
   script with `--write`.
 
 <!-- AUTO-GENERATED INVENTORY START -->
-<!-- Generated: 2026-08-14 19:25:32 by scripts/audit_public_api.py -->
-<!-- Total public symbols: 1099 -->
+<!-- Generated: 2026-09-25 00:05:44 by scripts/audit_public_api.py -->
+<!-- Total public symbols: 1153 -->
 
 ## scLucid
 
@@ -61,10 +61,14 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `AnalysisPlan` | Function | `src/scLucid/__init__.py` |  |
 | `AnalysisStep` | Function | `src/scLucid/__init__.py` |  |
 | `AnalysisStepFactory` | Function | `src/scLucid/__init__.py` |  |
+| `apply_preprocess_policy` | Function | `src/scLucid/__init__.py` |  |
+| `apply_qc_policy` | Function | `src/scLucid/__init__.py` |  |
 | `CellAnnotator` | Function | `src/scLucid/__init__.py` |  |
 | `characterize_clusters` | Function | `src/scLucid/__init__.py` | dynamically resolved from submodule workflow |
 | `compact_sclucid_uns` | Function | `src/scLucid/__init__.py` |  |
 | `DatasetProfile` | Function | `src/scLucid/__init__.py` |  |
+| `DecisionCard` | Function | `src/scLucid/__init__.py` |  |
+| `export_adata_subset` | Function | `src/scLucid/__init__.py` |  |
 | `export_audit_report` | Function | `src/scLucid/__init__.py` |  |
 | `get_config` | Function | `src/scLucid/__init__.py` |  |
 | `infer_analysis_context` | Function | `src/scLucid/__init__.py` |  |
@@ -73,19 +77,25 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `normalize_dataset_type` | Function | `src/scLucid/__init__.py` |  |
 | `plan_analysis` | Function | `src/scLucid/__init__.py` |  |
 | `PlottingBackend` | Function | `src/scLucid/__init__.py` |  |
+| `PreprocessPolicy` | Function | `src/scLucid/__init__.py` |  |
 | `ProjectContext` | Function | `src/scLucid/__init__.py` |  |
 | `ProportionAnalysisMethod` | Function | `src/scLucid/__init__.py` |  |
 | `QCFilter` | Function | `src/scLucid/__init__.py` |  |
+| `QCPolicy` | Function | `src/scLucid/__init__.py` |  |
 | `read_10x` | Function | `src/scLucid/__init__.py` |  |
 | `read_h5ad` | Function | `src/scLucid/__init__.py` |  |
 | `recommend_analysis_parameters` | Function | `src/scLucid/__init__.py` | dynamically resolved from submodule workflow |
+| `recommend_preprocess_policy` | Function | `src/scLucid/__init__.py` |  |
+| `recommend_qc_policy` | Function | `src/scLucid/__init__.py` |  |
 | `reset_config` | Function | `src/scLucid/__init__.py` |  |
 | `review_run` | Function | `src/scLucid/__init__.py` |  |
 | `run_iterative_preprocessing` | Function | `src/scLucid/__init__.py` |  |
 | `run_qc` | Function | `src/scLucid/__init__.py` |  |
+| `RunEvidence` | Function | `src/scLucid/__init__.py` |  |
 | `RunReview` | Function | `src/scLucid/__init__.py` |  |
 | `ScoringMethod` | Function | `src/scLucid/__init__.py` |  |
 | `set_config` | Function | `src/scLucid/__init__.py` |  |
+| `write_seurat_conversion_script` | Function | `src/scLucid/__init__.py` |  |
 
 #### Alias
 
@@ -121,7 +131,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 *No flagged symbols.*
 
-**Summary:** 55 symbols (55 stable, 0 flagged). workflow=6, config=0, class=0, function=29, alias=17, constant=3, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 65 symbols (65 stable, 0 flagged). workflow=6, config=0, class=0, function=39, alias=17, constant=3, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.analysis
 
@@ -181,12 +191,16 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `build_annotation_evidence_report` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `build_hierarchical_annotation_plan` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `build_llm_annotation_bundle` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
+| `build_population_features` | Function | `src/scLucid/analysis/__init__.py` | from `sample_features` |
 | `build_subset_annotation_reconciliation` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `calculate_signature_matrix` | Function | `src/scLucid/analysis/__init__.py` | from `scoring` |
 | `celltype_proportion_analysis` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
 | `cluster_cells` | Function | `src/scLucid/analysis/__init__.py` | from `clustering` |
 | `compare_clustering_resolutions` | Function | `src/scLucid/analysis/__init__.py` | from `workflow` |
 | `compare_methods` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
+| `compare_paired_changes` | Function | `src/scLucid/analysis/__init__.py` | from `sample_features` |
+| `compare_population_features` | Function | `src/scLucid/analysis/__init__.py` | from `sample_features` |
+| `compare_sample_scores` | Function | `src/scLucid/analysis/__init__.py` | from `scoring` |
 | `compute_celltype_proportion` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
 | `correlate_abundance_with_clinical` | Function | `src/scLucid/analysis/__init__.py` | [O] from `bulk`; optional |
 | `deconvolve_bulk` | Function | `src/scLucid/analysis/__init__.py` | [O] from `bulk`; optional |
@@ -199,6 +213,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `filter_bulk_genes` | Function | `src/scLucid/analysis/__init__.py` | [O] from `bulk`; optional |
 | `filter_marker_table_for_annotation` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `flag_suspect_clusters` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
+| `leave_one_unit_out_scores` | Function | `src/scLucid/analysis/__init__.py` | from `sample_features` |
 | `merge_annotation_evidence` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `merge_clusters` | Function | `src/scLucid/analysis/__init__.py` | from `clustering` |
 | `normalize_bulk_counts` | Function | `src/scLucid/analysis/__init__.py` | [O] from `bulk`; optional |
@@ -212,6 +227,8 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `plot_celltype_variability` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
 | `plot_composition` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
 | `plot_composition_pca` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
+| `plot_composition_shift_bubble` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
+| `plot_composition_shift_effect` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
 | `plot_composition_transform_heatmap` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
 | `plot_delta_heatmap` | Function | `src/scLucid/analysis/__init__.py` | from `scoring` |
 | `plot_diff_stats` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
@@ -246,6 +263,8 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `score_cell_types` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `standardize_cluster_marker_table` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `summarize_annotation_evidence` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
+| `summarize_composition_shift` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
+| `summarize_sample_scores` | Function | `src/scLucid/analysis/__init__.py` | from `scoring` |
 | `transfer_labels` | Function | `src/scLucid/analysis/__init__.py` | from `annotation` |
 | `transform_composition` | Function | `src/scLucid/analysis/__init__.py` | [O] from `proportion`; optional |
 
@@ -273,7 +292,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 |--------|------|--------|-------|
 | `run_malignancy_interpretation` | Deprecated | `src/scLucid/analysis/__init__.py` | [D] |
 
-**Summary:** 119 symbols (118 stable, 1 flagged). workflow=4, config=21, class=0, function=82, alias=0, constant=0, trace=11, deprecated=1, uncertain=0, private_but_exposed=0.
+**Summary:** 128 symbols (127 stable, 1 flagged). workflow=4, config=21, class=0, function=91, alias=0, constant=0, trace=11, deprecated=1, uncertain=0, private_but_exposed=0.
 
 ## scLucid.analysis.annotation
 
@@ -392,6 +411,8 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `find_markers` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
 | `get_conserved_markers` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
 | `load_results` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
+| `plot_categorized_gene_heatmap` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
+| `plot_grouped_marker_dotplot` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
 | `plot_multi_cluster_deg` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
 | `plot_volcano` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
 | `ResultManager` | Function | `src/scLucid/analysis/differential_expression/__init__.py` |  |
@@ -406,7 +427,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 *No flagged symbols.*
 
-**Summary:** 18 symbols (18 stable, 0 flagged). workflow=0, config=0, class=0, function=18, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 20 symbols (20 stable, 0 flagged). workflow=0, config=0, class=0, function=20, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.analysis.proportion
 
@@ -438,6 +459,8 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `plot_celltype_variability` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `plot_composition` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `plot_composition_pca` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
+| `plot_composition_shift_bubble` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
+| `plot_composition_shift_effect` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `plot_composition_transform_heatmap` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `plot_diff_stats` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `plot_effect_size_volcano` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
@@ -455,6 +478,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `recommend_sccoda_reference` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `run_sccoda` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `run_statistical_test` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
+| `summarize_composition_shift` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `summarize_sccoda` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 | `transform_composition` | Function | `src/scLucid/analysis/proportion/__init__.py` |  |
 
@@ -468,7 +492,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 *No flagged symbols.*
 
-**Summary:** 37 symbols (37 stable, 0 flagged). workflow=0, config=2, class=0, function=34, alias=1, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 40 symbols (40 stable, 0 flagged). workflow=0, config=2, class=0, function=37, alias=1, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.plotting
 
@@ -533,6 +557,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | Symbol | Kind | Source | Notes |
 |--------|------|--------|-------|
 | `annotate_gene_biotypes` | Function | `src/scLucid/preprocess/__init__.py` |  |
+| `apply_preprocess_policy` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `batch_correction` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `build_layer_transition_table` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `build_normalization_decision_policy` | Function | `src/scLucid/preprocess/__init__.py` |  |
@@ -558,6 +583,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `plot_normalization_effect` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `plot_scaling_effect` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `recommend_biotype_strategy` | Function | `src/scLucid/preprocess/__init__.py` |  |
+| `recommend_preprocess_policy` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `regress_out` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `run_embedding_pipeline` | Function | `src/scLucid/preprocess/__init__.py` |  |
 | `run_iterative_preprocessing` | Function | `src/scLucid/preprocess/__init__.py` |  |
@@ -594,7 +620,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 *No flagged symbols.*
 
-**Summary:** 58 symbols (58 stable, 0 flagged). workflow=1, config=10, class=0, function=34, alias=0, constant=1, trace=12, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 60 symbols (60 stable, 0 flagged). workflow=1, config=10, class=0, function=36, alias=0, constant=1, trace=12, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.preprocess.hvg
 
@@ -684,6 +710,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `apply_qc_policy` | Function | `src/scLucid/qc/__init__.py` | from `workflow` |
 | `apply_qc_threshold_decision` | Function | `src/scLucid/qc/__init__.py` | from `policy.thresholds` |
 | `audit_doublets` | Function | `src/scLucid/qc/__init__.py` | from `doublet` |
+| `audit_filtering` | Function | `src/scLucid/qc/__init__.py` | from `policy.marking` |
 | `build_ambient_evidence_summary` | Function | `src/scLucid/qc/__init__.py` | from `trace` |
 | `build_qc_benchmark_assessment` | Function | `src/scLucid/qc/__init__.py` | from `policy.benchmark` |
 | `build_qc_benchmark_scorecard` | Function | `src/scLucid/qc/__init__.py` | from `trace` |
@@ -709,12 +736,12 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `infer_qc_benchmark_profile` | Function | `src/scLucid/qc/__init__.py` | from `policy.benchmark` |
 | `infer_qc_metric_type` | Function | `src/scLucid/qc/__init__.py` | [O] from `policy.adaptive_threshold`; optional |
 | `IntelligentQCRecommender` | Function | `src/scLucid/qc/__init__.py` | [O] from `policy.intelligent_qc`; optional |
+| `mark_low_quality_cell` | Function | `src/scLucid/qc/__init__.py` | from `policy.marking` |
 | `MultiMetricAdaptiveLearner` | Function | `src/scLucid/qc/__init__.py` | [O] from `policy.adaptive_threshold`; optional |
 | `predict_doublets` | Function | `src/scLucid/qc/__init__.py` | from `doublet` |
 | `QCRecommendation` | Function | `src/scLucid/qc/__init__.py` | [O] from `policy.intelligent_qc`; optional |
 | `QCThresholds` | Function | `src/scLucid/qc/__init__.py` | from `config` |
 | `QCWorkflowError` | Function | `src/scLucid/qc/__init__.py` | from `workflow` |
-| `recommend_intelligent_qc` | Function | `src/scLucid/qc/__init__.py` | [O] from `policy.intelligent_qc`; optional |
 | `recommend_qc_policy` | Function | `src/scLucid/qc/__init__.py` | from `workflow` |
 | `recommend_qc_thresholds` | Function | `src/scLucid/qc/__init__.py` | from `policy.thresholds` |
 | `recommended_threshold_methods` | Function | `src/scLucid/qc/__init__.py` | [O] from `policy.adaptive_threshold`; optional |
@@ -771,9 +798,13 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 ### Deprecated / Uncertain / Private-but-Exposed
 
-*No flagged symbols.*
+#### Deprecated
 
-**Summary:** 87 symbols (87 stable, 0 flagged). workflow=3, config=6, class=0, function=54, alias=0, constant=5, trace=19, deprecated=0, uncertain=0, private_but_exposed=0.
+| Symbol | Kind | Source | Notes |
+|--------|------|--------|-------|
+| `recommend_intelligent_qc` | Deprecated | `src/scLucid/qc/__init__.py` | [D] [O] from `policy.intelligent_qc`; optional |
+
+**Summary:** 89 symbols (88 stable, 1 flagged). workflow=3, config=6, class=0, function=55, alias=0, constant=5, trace=19, deprecated=1, uncertain=0, private_but_exposed=0.
 
 ## scLucid.qc.doublet
 
@@ -825,6 +856,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 | Symbol | Kind | Source | Notes |
 |--------|------|--------|-------|
+| `apply_evidence_calibrated_qc` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `apply_qc_threshold_decision` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `build_qc_benchmark_assessment` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `build_qc_decisions` | Function | `src/scLucid/qc/policy/__init__.py` |  |
@@ -836,7 +868,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `infer_qc_benchmark_profile` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `IntelligentQCRecommender` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `QCRecommendation` | Function | `src/scLucid/qc/policy/__init__.py` |  |
-| `recommend_intelligent_qc` | Function | `src/scLucid/qc/policy/__init__.py` |  |
+| `recommend_evidence_calibrated_qc` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `recommend_qc_thresholds` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `render_qc_benchmark_compact_markdown` | Function | `src/scLucid/qc/policy/__init__.py` |  |
 | `render_qc_benchmark_markdown` | Function | `src/scLucid/qc/policy/__init__.py` |  |
@@ -862,9 +894,13 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 ### Deprecated / Uncertain / Private-but-Exposed
 
-*No flagged symbols.*
+#### Deprecated
 
-**Summary:** 24 symbols (24 stable, 0 flagged). workflow=0, config=0, class=0, function=20, alias=0, constant=2, trace=2, deprecated=0, uncertain=0, private_but_exposed=0.
+| Symbol | Kind | Source | Notes |
+|--------|------|--------|-------|
+| `recommend_intelligent_qc` | Deprecated | `src/scLucid/qc/policy/__init__.py` | [D] |
+
+**Summary:** 26 symbols (25 stable, 1 flagged). workflow=0, config=0, class=0, function=21, alias=0, constant=2, trace=2, deprecated=1, uncertain=0, private_but_exposed=0.
 
 ## scLucid.qc.trace
 
@@ -955,23 +991,31 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `DataProfile` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `HVGRecommendation` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `IntelligentPreprocessRecommender` | Function | `src/scLucid/recommendation/__init__.py` |  |
+| `IntelligentQCRecommender` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `NeighborsRecommendation` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `ParameterRecommendation` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `PCARecommendation` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `PreprocessingStrategy` | Function | `src/scLucid/recommendation/__init__.py` |  |
+| `QCRecommendation` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `recommend_analysis_parameters` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `recommend_intelligent_preprocessing` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `RecommendationEngine` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `RecommendationSection` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `ResolutionRecommendation` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `run_intelligent_preprocessing` | Function | `src/scLucid/recommendation/__init__.py` |  |
+| `StrategyType` | Function | `src/scLucid/recommendation/__init__.py` |  |
+| `ThresholdRecommendation` | Function | `src/scLucid/recommendation/__init__.py` |  |
 | `WorkflowRecommendations` | Function | `src/scLucid/recommendation/__init__.py` |  |
 
 ### Deprecated / Uncertain / Private-but-Exposed
 
-*No flagged symbols.*
+#### Deprecated
 
-**Summary:** 17 symbols (17 stable, 0 flagged). workflow=0, config=2, class=0, function=15, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+| Symbol | Kind | Source | Notes |
+|--------|------|--------|-------|
+| `recommend_intelligent_qc` | Deprecated | `src/scLucid/recommendation/__init__.py` | [D] |
+
+**Summary:** 22 symbols (21 stable, 1 flagged). workflow=0, config=2, class=0, function=19, alias=0, constant=0, trace=0, deprecated=1, uncertain=0, private_but_exposed=0.
 
 ## scLucid.recommendation.engine
 
@@ -1428,10 +1472,12 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `analyze_cell_interactions` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `analyze_dissemination` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `analyze_ecosystem_composition` | Function | `src/scLucid/tumor/__init__.py` |  |
+| `analyze_ecosystem_covariation` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `analyze_immune_infiltration` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `analyze_regional_heterogeneity` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `analyze_treatment_response_trajectory` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `analyze_tumor_progression` | Function | `src/scLucid/tumor/__init__.py` |  |
+| `apply_malignancy_review` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `assign_cnv_signature` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `build_phylogenetic_tree` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `calculate_clonal_diversity` | Function | `src/scLucid/tumor/__init__.py` |  |
@@ -1477,7 +1523,6 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `MalignancyInterpretationStep` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `MalignancyScoringStep` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `predict_metastasis_risk` | Function | `src/scLucid/tumor/__init__.py` |  |
-| `predict_therapy_response` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `prioritize_druggable_genes` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `query_cancer_gene_census` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `root_tree` | Function | `src/scLucid/tumor/__init__.py` |  |
@@ -1486,6 +1531,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `score_immune_interactions` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `score_malignancy` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `score_malignancy_potential` | Function | `src/scLucid/tumor/__init__.py` |  |
+| `score_therapy_signatures` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `stratify_patients` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `suggest_targeted_therapies` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `TherapyPredictionStep` | Function | `src/scLucid/tumor/__init__.py` |  |
@@ -1507,6 +1553,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `TUMOR_MODULE_MATURITY_SCHEMA_VERSION` | Trace / Contract | `src/scLucid/tumor/__init__.py` | [T] |
 | `TUMOR_REVIEW_SUMMARY_REQUIRED_KEYS` | Trace / Contract | `src/scLucid/tumor/__init__.py` | [T] |
 | `TUMOR_TRACE_SCHEMA_VERSION` | Trace / Contract | `src/scLucid/tumor/__init__.py` | [T] |
+| `validate_ecosystem_covariation` | Trace / Contract | `src/scLucid/tumor/__init__.py` | [T] |
 | `validate_tumor_module_completeness` | Trace / Contract | `src/scLucid/tumor/__init__.py` | [T] |
 | `validate_tumor_review_summary` | Trace / Contract | `src/scLucid/tumor/__init__.py` | [T] |
 
@@ -1516,9 +1563,10 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 | Symbol | Kind | Source | Notes |
 |--------|------|--------|-------|
+| `predict_therapy_response` | Deprecated | `src/scLucid/tumor/__init__.py` | [D] |
 | `run_malignancy_interpretation` | Deprecated | `src/scLucid/tumor/__init__.py` | [D] |
 
-**Summary:** 76 symbols (75 stable, 1 flagged). workflow=0, config=0, class=0, function=67, alias=1, constant=0, trace=7, deprecated=1, uncertain=0, private_but_exposed=0.
+**Summary:** 80 symbols (78 stable, 2 flagged). workflow=0, config=0, class=0, function=69, alias=1, constant=0, trace=8, deprecated=2, uncertain=0, private_but_exposed=0.
 
 ## scLucid.tumor.cnv
 
@@ -1614,6 +1662,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 | Symbol | Kind | Source | Notes |
 |--------|------|--------|-------|
+| `apply_malignancy_review` | Function | `src/scLucid/tumor/malignancy/__init__.py` |  |
 | `calculate_proliferation_index` | Function | `src/scLucid/tumor/malignancy/__init__.py` |  |
 | `calculate_stemness_score` | Function | `src/scLucid/tumor/malignancy/__init__.py` |  |
 | `classify_malignant_cells` | Function | `src/scLucid/tumor/malignancy/__init__.py` |  |
@@ -1634,7 +1683,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 |--------|------|--------|-------|
 | `run_malignancy_interpretation` | Deprecated | `src/scLucid/tumor/malignancy/__init__.py` | [D] |
 
-**Summary:** 12 symbols (11 stable, 1 flagged). workflow=0, config=0, class=0, function=11, alias=0, constant=0, trace=0, deprecated=1, uncertain=0, private_but_exposed=0.
+**Summary:** 13 symbols (12 stable, 1 flagged). workflow=0, config=0, class=0, function=12, alias=0, constant=0, trace=0, deprecated=1, uncertain=0, private_but_exposed=0.
 
 ## scLucid.tumor.microenvironment
 
@@ -1646,6 +1695,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 |--------|------|--------|-------|
 | `analyze_cell_interactions` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
 | `analyze_ecosystem_composition` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
+| `analyze_ecosystem_covariation` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
 | `analyze_immune_infiltration` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
 | `calculate_tumor_microenvironment_score` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
 | `compare_ecosystems` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
@@ -1657,11 +1707,17 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `score_immune_interactions` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
 | `TMEProfiler` | Function | `src/scLucid/tumor/microenvironment/__init__.py` |  |
 
+#### Trace / Contract
+
+| Symbol | Kind | Source | Notes |
+|--------|------|--------|-------|
+| `validate_ecosystem_covariation` | Trace / Contract | `src/scLucid/tumor/microenvironment/__init__.py` | [T] |
+
 ### Deprecated / Uncertain / Private-but-Exposed
 
 *No flagged symbols.*
 
-**Summary:** 12 symbols (12 stable, 0 flagged). workflow=0, config=0, class=0, function=12, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 14 symbols (14 stable, 0 flagged). workflow=0, config=0, class=0, function=13, alias=0, constant=0, trace=1, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.tumor.therapy
 
@@ -1673,19 +1729,23 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 |--------|------|--------|-------|
 | `discover_therapeutic_targets` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 | `identify_resistance_mechanisms` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
-| `predict_therapy_response` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 | `prioritize_druggable_genes` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 | `ResistanceAnalyzer` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 | `ResponsePredictor` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 | `score_drug_resistance` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
+| `score_therapy_signatures` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 | `stratify_patients` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 | `TargetDiscovery` | Function | `src/scLucid/tumor/therapy/__init__.py` |  |
 
 ### Deprecated / Uncertain / Private-but-Exposed
 
-*No flagged symbols.*
+#### Deprecated
 
-**Summary:** 9 symbols (9 stable, 0 flagged). workflow=0, config=0, class=0, function=9, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+| Symbol | Kind | Source | Notes |
+|--------|------|--------|-------|
+| `predict_therapy_response` | Deprecated | `src/scLucid/tumor/therapy/__init__.py` | [D] |
+
+**Summary:** 10 symbols (9 stable, 1 flagged). workflow=0, config=0, class=0, function=9, alias=0, constant=0, trace=0, deprecated=1, uncertain=0, private_but_exposed=0.
 
 ## scLucid.tumor.utils
 
@@ -1724,10 +1784,12 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `AnalysisContext` | Function | `src/scLucid/utils/__init__.py` |  |
 | `api_layer_contract_to_dict` | Function | `src/scLucid/utils/__init__.py` |  |
 | `APILayerContract` | Function | `src/scLucid/utils/__init__.py` |  |
+| `approve_qc_review` | Function | `src/scLucid/utils/__init__.py` |  |
 | `AssayKeys` | Function | `src/scLucid/utils/__init__.py` |  |
 | `assert_analysis_ready` | Function | `src/scLucid/utils/__init__.py` |  |
 | `assert_preprocessing_ready` | Function | `src/scLucid/utils/__init__.py` |  |
 | `assert_qc_ready` | Function | `src/scLucid/utils/__init__.py` |  |
+| `assert_raw_counts` | Function | `src/scLucid/utils/__init__.py` |  |
 | `assert_trusted_resources` | Function | `src/scLucid/utils/__init__.py` |  |
 | `assess_matrix_semantics` | Function | `src/scLucid/utils/__init__.py` |  |
 | `audit_curation_index` | Function | `src/scLucid/utils/__init__.py` |  |
@@ -1759,6 +1821,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `EvidenceBundle` | Function | `src/scLucid/utils/__init__.py` |  |
 | `EvidenceItem` | Function | `src/scLucid/utils/__init__.py` |  |
 | `EvidenceLevel` | Function | `src/scLucid/utils/__init__.py` |  |
+| `export_adata_subset` | Function | `src/scLucid/utils/__init__.py` |  |
 | `export_audit_report` | Function | `src/scLucid/utils/__init__.py` |  |
 | `export_review_summary` | Function | `src/scLucid/utils/__init__.py` |  |
 | `filter_by_species` | Function | `src/scLucid/utils/__init__.py` |  |
@@ -1798,6 +1861,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `load_reference_index` | Function | `src/scLucid/utils/__init__.py` |  |
 | `load_resource_manifest` | Function | `src/scLucid/utils/__init__.py` |  |
 | `load_result` | Function | `src/scLucid/utils/__init__.py` |  |
+| `load_samples_from_manifest` | Function | `src/scLucid/utils/__init__.py` |  |
 | `load_workflow_result` | Function | `src/scLucid/utils/__init__.py` |  |
 | `Manager` | Function | `src/scLucid/utils/__init__.py` |  |
 | `memory_tracker` | Function | `src/scLucid/utils/__init__.py` |  |
@@ -1822,14 +1886,18 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `profile_performance` | Function | `src/scLucid/utils/__init__.py` |  |
 | `progress_decorator` | Function | `src/scLucid/utils/__init__.py` |  |
 | `ProjectContext` | Function | `src/scLucid/utils/__init__.py` |  |
+| `qc_review_candidate` | Function | `src/scLucid/utils/__init__.py` |  |
 | `read_10x` | Function | `src/scLucid/utils/__init__.py` |  |
 | `read_h5ad` | Function | `src/scLucid/utils/__init__.py` |  |
 | `record_artifact` | Function | `src/scLucid/utils/__init__.py` |  |
 | `record_config_lineage` | Function | `src/scLucid/utils/__init__.py` |  |
 | `record_contract_result` | Function | `src/scLucid/utils/__init__.py` |  |
 | `record_error` | Function | `src/scLucid/utils/__init__.py` |  |
+| `record_preprocessed_handoff` | Function | `src/scLucid/utils/__init__.py` |  |
 | `RecoveryError` | Function | `src/scLucid/utils/__init__.py` |  |
 | `register_anndata_semantics` | Function | `src/scLucid/utils/__init__.py` |  |
+| `require_notebook_handoff` | Function | `src/scLucid/utils/__init__.py` |  |
+| `require_qc_review` | Function | `src/scLucid/utils/__init__.py` |  |
 | `ReviewAction` | Function | `src/scLucid/utils/__init__.py` |  |
 | `rollup_step_status` | Function | `src/scLucid/utils/__init__.py` |  |
 | `run_joblib_or_sequential` | Function | `src/scLucid/utils/__init__.py` |  |
@@ -1857,6 +1925,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `WorkflowError` | Function | `src/scLucid/utils/__init__.py` |  |
 | `WorkflowStepIterator` | Function | `src/scLucid/utils/__init__.py` |  |
 | `write_h5ad_safe` | Function | `src/scLucid/utils/__init__.py` |  |
+| `write_seurat_conversion_script` | Function | `src/scLucid/utils/__init__.py` |  |
 | `write_validation_outputs` | Function | `src/scLucid/utils/__init__.py` |  |
 
 #### Constant
@@ -1892,7 +1961,9 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `validate_analysis_results` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
 | `validate_config` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
 | `validate_modality_contract` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
+| `validate_preprocessed_handoff` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
 | `validate_review_summary_schema` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
+| `validate_sample_metadata` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
 | `validate_stage_contract` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
 | `validate_workflow_contract` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
 | `VALIDATION_SCAFFOLD_SCHEMA_VERSION` | Trace / Contract | `src/scLucid/utils/__init__.py` | [T] |
@@ -1905,7 +1976,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 |--------|------|--------|-------|
 | `_get_cancer_markers` | Private-but-Exposed | `src/scLucid/utils/__init__.py` | [P] |
 
-**Summary:** 166 symbols (165 stable, 1 flagged). workflow=0, config=0, class=0, function=137, alias=0, constant=11, trace=17, deprecated=0, uncertain=0, private_but_exposed=1.
+**Summary:** 177 symbols (176 stable, 1 flagged). workflow=0, config=0, class=0, function=146, alias=0, constant=11, trace=19, deprecated=0, uncertain=0, private_but_exposed=1.
 
 ## Global Summary
 
@@ -1914,13 +1985,13 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | Workflow Orchestrator | 17 |
 | Config Class | 82 |
 | Class | 0 |
-| Function | 841 |
+| Function | 886 |
 | Alias | 21 |
 | Constant | 40 |
-| Trace / Contract | 93 |
-| Deprecated | 4 |
+| Trace / Contract | 97 |
+| Deprecated | 9 |
 | Uncertain | 0 |
 | Private-but-Exposed | 1 |
-| **Total** | **1099** |
+| **Total** | **1153** |
 
 <!-- AUTO-GENERATED INVENTORY END -->

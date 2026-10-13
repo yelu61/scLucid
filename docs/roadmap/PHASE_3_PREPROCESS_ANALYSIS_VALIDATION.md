@@ -1,8 +1,15 @@
 # Phase 3: Preprocess + Analysis 稳定性验证
 
+> **2026-09-09 scope:** This topic supports Q1/Q2 in the [Roadmap](index.md).
+> Repair task-relevant design/representation failures while retaining the full
+> locked preprocessing gate. The checklist below is a work inventory, not a new
+> acceptance contract or a claim that all listed recommendations are validated.
+> Use independent task endpoints: retained prior markers, visually separated
+> patients or a stable clustering alone do not prove biological correctness.
+
 **Recommended duration**: 1-2 个月  
 **Primary output**: Figure 3 and workflow stability benchmark  
-**Main claim**: scLucid 的预处理和分析不是只生成漂亮 UMAP，而是保留生物信号、记录推断边界并提供可复查的 annotation evidence。
+**Candidate contribution**: 对 Q1/Q2 所需的表达表示、样本比较和注释进行可复核处理，并检验其对生物学估计的影响；有效性由对应任务和现有模块协议分别验证。
 
 ## 目标
 
@@ -68,7 +75,7 @@
 比较不同流程对 marker/program genes 的保留：
 
 - standard HVG。
-- tumor-aware retained genes。
+- 如比较先验基因增强策略，明确标为候选；不得将同一 marker 列表同时用于选择和独立评价。
 - marker/resource genes。
 - pathway/module genes。
 
@@ -166,16 +173,17 @@ the broader multi-dataset annotation, batch, or comparative-method benchmarks.
 - proportion analysis 是否区分 descriptive 和 inferential。
 - plots 是否避免过度宣称。
 
-## 完成标准
+## 验收依据与候选检查
 
-Phase 3 通过条件：
+完整预处理模块依据现有 full protocol 和 locked contract 验收；Q1/Q2 的
+统计正确性与外部表现按所选任务主张验证。以下为候选检查：
 
-- 至少 3 个数据集完成 preprocess + analysis benchmark。
+- 数据覆盖与留出设计满足对应合同或预先定义的任务评估范围。
 - 每个数据集有 data contract report。
 - annotation evidence table 可以人工复查。
 - batch correction 建议有 evidence，而不是默认开关。
 - DE/proportion 输出含 inference level。
-- Figure 3 草图完成。
+- 图组及 source data 能检查对应比较、效应和限制；图号随论文证据组织确定。
 
 ## 交付物
 

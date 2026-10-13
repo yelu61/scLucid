@@ -1,166 +1,96 @@
-# Phase 5: Tumor Ecosystem Modeling
+# Phase 5: Tumor Ecosystem Relationships
 
-**Recommended duration**: 2-3 个月  
-**Primary output**: sample-level ecosystem feature matrix, ecotype prototype, Figure 5 candidate  
-**Main claim**: scLucid 的长期学术壁垒来自从 cell-level annotation 走向 sample-level / patient-level tumor ecosystem interpretation。
+**Updated**: 2026-09-09.
+**Role**: Q2 prototype in M2 and independent evaluation in M3; use the
+[Roadmap](index.md) for scheduling and the [claim map](../CLAIM_EVIDENCE_MAP.md)
+for the canonical task specification. All new task behavior remains proposed.
 
-## 目标
+## Objective and entry conditions
 
-把 Phase 4 的 tumor state interpretation 进一步聚合为：
+Evaluate relationships between malignant-cell and microenvironment states across
+biological samples, linking composition, within-population programs and optional
+external evidence. Reuse the Q1 sample-summary work.
 
-- cell communities。
-- sample-level tumor states。
-- microenvironment archetypes。
-- ecotype-style summaries。
-- patient stratification。
-- optional spatial/bulk/clinical support evidence。
+Do not wait for all unrelated phase checklists to finish. Require suitable
+specimen/unit metadata, interpretable population/program measurements and valid
+inputs for the selected analysis. Existing ecosystem helpers are starting points,
+not evidence that a validated multi-sample task already exists.
 
-这一 phase 的重点不是做一个通用 clustering 工具，而是建立可审计的 tumor ecosystem interpretation object。
+## M2 implementation sequence
 
-## 准备
+### 1. Assemble interpretable sample features
 
-### 输入数据
+Keep specimen/region/time point as observations with explicit patient/mouse
+membership. Maintain separately:
 
-至少需要 2-3 个 tumor case studies，其中至少一个具备多病人或多样本结构：
+- lineage abundance among captured cells;
+- state abundance within a declared lineage;
+- within-population program activity and its uncertainty;
+- annotation/malignancy support, capture depth and relevant quality diagnostics;
+- provenance and missingness for every feature.
 
-- cell type / state annotation。
-- malignancy calls。
-- tumor program scores。
-- TME state scores。
-- sample/patient metadata。
-- optional spatial zones。
-- optional bulk deconvolution or pseudobulk data。
-- optional clinical response/outcome metadata。
+Metadata and outcomes are annotations, not automatic inputs to unsupervised
+state/ecosystem discovery. Keep lineage identity separate from overlapping
+program activity. A missing lineage, unmeasured feature and observed zero have
+different meanings. Do not call residual unclassified cells malignant.
 
-### Ecosystem acceptance datasets
+Prototype with ordinary source tables and existing module outputs; freeze any
+new storage schema only after real-project reuse and serialization review.
 
-优先建立三个 acceptance routes：
+### 2. Specify relationships and comparators
 
-1. **PDAC ecosystem**
-   - 目标：CAF/myeloid/TME-rich ecosystem interpretation。
-   - 重点：malignant-stromal-immune co-abundance、CAF states、suppressive myeloid patterns。
-2. **NSCLC ecosystem**
-   - 目标：immune infiltration/exclusion and exhaustion archetypes。
-   - 重点：T/NK exhaustion、cytotoxicity、myeloid suppression、therapy-relevant immune context。
-3. **CRC ecosystem**
-   - 目标：epithelial state, inflammation, stromal/immune co-abundance。
-   - 重点：tumor epithelial programs、inflammatory TME、stromal remodeling。
+Choose a primary association or module question. Examine denominator sensitivity,
+compositional closure, shared patient/site/batch drivers and annotation uncertainty.
+Use an analysis suitable for the design; adding covariates cannot recover a fully
+confounded contrast. Repeated samples remain nested within the biological unit.
 
-### 前置条件
+Compare composition alone with composition plus cell-state/program information.
+Add network/module/subtype complexity only when it provides independently
+supported value for the question. Continuous axes or no stable module are valid
+outcomes. Do not require a fixed number of ecotypes.
 
-- Phase 1-3 核心 workflow 和 review summary 稳定。
-- Phase 4 已能输出 malignancy、program、TME state evidence。
-- 所有输入 features 都有 evidence source、confidence 和 limitations。
+### 3. Evaluate uncertainty and transport
 
-## 具体步骤
+- Resample or hold out biological units/studies, not random cells from the same
+  patient on both sides of validation.
+- Test known/null/shared-driver scenarios and feature/denominator sensitivity.
+- Carry relevant alternative QC, identity and representation choices through to
+  the association; report workflow sensitivity separately from statistical CIs.
+- Freeze features, programs, transformations and assignment rules before external
+  validation; audit overlap with published atlases and reference models.
+- Examine cancer/assay/model transport only in separately declared evaluations.
 
-### Step 1. 定义 ecosystem feature schema
+### 4. Link figures and independent evidence
 
-样本或区域级 feature matrix 至少包括：
+The default evidence sequence is sample×feature distribution, association/effect
+table, compact network or continuous structure, robustness, and independent
+replication. Each panel retains sample coverage and source-data links.
 
-- cell type proportions。
-- malignant program averages。
-- TME state abundance。
-- immune exhaustion/cytotoxicity balance。
-- myeloid suppressive/inflammatory balance。
-- CAF state abundance。
-- malignancy confidence summary。
-- optional spatial niche/zone scores。
-- optional bulk concordance scores。
-- optional clinical metadata。
+Network edges explicitly mean co-abundance, adjusted association, candidate
+ligand–receptor relation or independently supported spatial/functional relation.
+An edge does not gain causal meaning from its visual style.
 
-输出建议：
+Attach spatial coordinates, distances and neighborhood tests only when measured.
+Keep protein, receiver response and perturbation evidence separate by source and
+claim; shared RNA inputs do not become independent evidence by using more tools.
 
-```text
-adata.uns["sclucid"]["tumor"]["ecosystem_features"]
-adata.uns["sclucid"]["tumor"]["ecosystem_review_summary"]
-```
+## Acceptance and failure criteria
 
-### Step 2. Cell community construction
+A prototype passes when sample features, denominators, unit nesting, missingness,
+association meaning, source figures and sensitivities are correct and reviewable.
+Ecotype production or clinical significance is not required.
 
-从 cell-level 结果构建 community evidence：
+Scientific contribution requires frozen independent evaluation of incremental
+value over simpler summaries, including uncertainty and failure cases. Stable
+clusters or agreement with a published label alone do not establish validity.
+No stable structure, loss of associations after appropriate design checks, or
+failure to replicate must remain visible in the final report.
 
-- cluster/state composition。
-- neighborhood or co-abundance pattern。
-- sample-level co-occurrence matrix。
-- patient-level composition similarity。
+Existing QC/preprocess release gates remain unchanged. A Q2 example using external
+preprocessing validates neither those selectors nor universal ecosystem recovery.
 
-注意：
+## Deferred scope
 
-- community 不等于 spatial neighborhood，除非有 spatial evidence。
-- 没有空间数据时应称为 co-abundance community 或 ecosystem component。
-
-### Step 3. Ecotype / archetype discovery
-
-可选方法：
-
-- NMF。
-- consensus clustering。
-- hierarchical clustering。
-- graph community detection。
-- manually defined archetype score。
-
-每个 ecotype/archetype 输出：
-
-- assignment。
-- confidence。
-- stability。
-- dominant programs。
-- dominant cell states。
-- sample membership。
-- limitations。
-- exploratory/sample-level inference status。
-
-### Step 4. Stability and validation
-
-至少评估：
-
-- resampling stability。
-- feature sensitivity。
-- cancer-type specificity。
-- sample-size limitation。
-- agreement with known paper subtype, if available。
-- association with clinical metadata, if available。
-- program/state co-occurrence consistency。
-- patient-level separability when metadata support it。
-- optional spatial/bulk/clinical support evidence concordance。
-
-### Step 5. Visualization templates
-
-优先做：
-
-- ecosystem heatmap。
-- sample-level archetype map。
-- ecotype composition stacked bar。
-- program/state contribution plot。
-- patient stratification summary。
-- optional spatial region overlay。
-
-## 完成标准
-
-Phase 5 通过条件：
-
-- 至少 1 个 tumor dataset 生成完整 ecosystem feature matrix。
-- 至少 1 个 case study 生成 ecotype/archetype prototype。
-- 所有 ecotype 输出标注 exploratory 或 sample-level inference status。
-- 有 stability summary。
-- 有 review summary 和 limitations。
-- 不把 ecotype 当作未经验证的临床 subtype。
-
-## 交付物
-
-- `validation/tumor_ecosystem/` scripts/notebooks。
-- ecosystem feature schema。
-- ecotype/archetype prototype。
-- stability report。
-- ecosystem visualization templates。
-- manuscript figure source data。
-
-## 风险与处理
-
-| 风险 | 表现 | 处理 |
-|------|------|------|
-| 样本量不足 | ecotype 不稳定 | 默认 exploratory，强调 prototype |
-| 概念过度包装 | 被审稿人认为过度解释 | 输出 limitations 和 stability |
-| spatial 证据缺失 | community 被误解为空间结构 | 明确 co-abundance vs spatial niche |
-| 临床关联过度 | 小样本也谈预测 | 只谈 association，不谈 prediction |
+General spatial platforms, automated mechanism claims, fixed pan-cancer subtypes,
+receptor reconstruction and new communication algorithms remain optional future
+work. Import suitable external evidence when the chosen question requires it.

@@ -1,5 +1,12 @@
 # QC API
 
+When `calculate_qc_metric` finds no matching mitochondrial features, it retains
+the zero-valued percentage column for compatibility and records
+`metrics.params.metric_availability["mt"] = False`. This is unavailable evidence,
+not a measured zero mitochondrial fraction. The review/apply policy respects
+that distinction and binds coverage changes to a fresh review. Existing external
+MT measurements without an internal missing-coverage record remain usable.
+
 This page is generated at build time with `mkdocstrings`. The Markdown source is
 intentionally small; the rendered documentation below is pulled from the current
 Python objects and docstrings.
@@ -19,6 +26,12 @@ minor release.
 
 Calling `recommend_qc_policy(adata)` without context intentionally preserves the
 legacy dictionary result during migration.
+
+Marking has a single general entrypoint: `mark_low_quality_cell()` accepts fixed
+thresholds, MAD ladders, and (via `MarkingConfig.adaptive_*`) batch-adaptive
+thresholds. `mark_low_quality_cells_adaptive()` remains as a deprecated shim that
+delegates to it. Read-only advisors such as `recommend_intelligent_qc()` live in
+`scLucid.recommendation`; the `scLucid.qc` alias emits a `DeprecationWarning`.
 
 The maintained QC path is:
 

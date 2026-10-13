@@ -99,19 +99,20 @@ Optional enhancements:
 ## Current Scientific Maturity
 
 QC and Preprocess remain `REVIEW`, not `CORE`. A contract-complete run does not
-establish superiority. Analysis and Tumor feature development remains frozen
-until the locked blinded/held-out validation and all three real-project UX gates
-pass.
+establish superiority. The [current roadmap](../roadmap/index.md) permits bounded
+Q1/Q2 research-task prototypes and necessary fixes while broader Analysis/Tumor
+expansion remains deferred. The locked blinded/held-out validation and all three
+real-project UX gates for QC/preprocess readiness are unchanged.
 
 ## Related Repository Entry Points
 
-- `examples/02_simple_api/qc_preprocess_review.py`: canonical four-action path
+- `examples/02_key_api/qc_preprocess_review.py`: canonical four-action path
 - `examples/01_workflow/basic_pipeline.py`: compatibility pipeline
-- `examples/02_simple_api/qc_step_by_step.py`: composable QC inspection
+- `examples/02_key_api/qc_step_by_step.py`: composable QC inspection
   path
-- `examples/02_simple_api/preprocess_step_by_step.py`: composable
+- `examples/02_key_api/preprocess_step_by_step.py`: composable
   preprocessing path
-- `examples/03_advanced_notebooks/`: full notebook analyses with richer
+- `examples/03_notebooks/`: full notebook analyses with richer
   outputs
 - `scripts/run_pbmc_golden_path.py`: real-data acceptance script with
   manifest output

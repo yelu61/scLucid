@@ -58,7 +58,7 @@ The three user-facing API layers are:
 
 - **Workflow**: `scl.run_pipeline()`, `scl.run_standard_qc()`, etc.
 - **Simple API**: `scl.pp.normalize_data()`, `scl.qc.calculate_qc_metric()`, etc.
-- **Advanced notebooks**: `examples/03_advanced_notebooks/`
+- **Advanced notebooks**: `examples/03_notebooks/`
 
 A new feature must work cleanly in **all three layers** (or come with a clear
 note about which layer it intentionally skips).

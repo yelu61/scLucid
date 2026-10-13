@@ -1,8 +1,15 @@
 # Phase 2: QC Evidence Benchmark
 
+> **2026-09-09 scope:** The [Roadmap](index.md) schedules task-relevant QC work
+> alongside Q1/Q2 prototypes. Full release requirements and executed status come
+> from the locked acceptance contract, full QC protocol and evidence records.
+> The retained checklist below is a candidate work inventory, not an additional
+> gate or proof of scientific benefit. Marker/program retention is a proxy;
+> independent damage/identity evidence is needed for the corresponding claims.
+
 **Recommended duration**: 1-2 个月  
 **Primary output**: QC 证据链 benchmark、QC source data、claim scorecard
-**Main claim**: scLucid QC 比固定阈值流程更可审计，并在肿瘤场景中更少误伤关键生物信号。当前证据支持系统性证据框架和若干明确优势方向，但不应表述为所有场景下的全面准确性优越。
+**Candidate claim**: 在明确的数据和任务范围内，QC 决策减少可独立验证的误删或损伤，并改善相关生物学估计。该主张须通过对应验证；当前清单和 proxy 结果不构成通过证据。
 
 ## 目标
 
@@ -163,17 +170,16 @@
 - 是否生成可审计理由。
 - **统计模型是否更适合数据类型（count mixture vs GMM/percentile）。**
 
-## 完成标准
+## 验收依据与候选检查
 
-Phase 2 通过条件：
+完整模块验收依据现有 full QC protocol、locked contract 和执行记录。
+以下保留为候选检查，不增加独立于合同之外的固定数据集数量或图号要求：
 
-- 至少 5 个数据集完成 QC benchmark。当前本地 inventory 已有 8 个 h5ad
-  validation datasets，其中 7 个进入 threshold/tumor/doublet/ambient QC
-  evidence 路径。
+- 数据集覆盖按 locked portfolio 记录；本地文件数量不作为验证通过证据。
 - 每个 benchmark 输出都有 machine-readable reviewer/source table。
 - 标准 QC review summary 包含 `qc_handoff_readiness`，可直接被 preprocess
   和 Figure evidence package 消费。
-- 至少 2 个 tumor case 显示 scLucid QC 相比固定阈值更少误伤关键生物信号。当前 PDAC/NSCLC/CRC 通过 marker/program retention proxy 支撑该方向。
+- 肿瘤场景的比较范围和通过条件遵循现有 locked contract；marker/program retention proxy 仅作辅助，不能替代独立真值或将未通过结果升级。
 - doublet evidence 有算法对照、fallback、Python/R parity、threshold
   calibration、algorithm_weight recommendation 和解释表。
 - QC source-data package 完成，并区分 supported / partial /

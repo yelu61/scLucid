@@ -1,185 +1,96 @@
-# Phase 4: Tumor Interpretation 与 Case Studies
+# Phase 4: Tumor Research Tasks and Case Studies
 
-**Recommended duration**: 2-3 个月  
-**Primary output**: Figure 4 and tumor case-study evidence  
-**Main claim**: scLucid 的核心特色是肿瘤单细胞解释系统，而不是通用单细胞工具集合。
+**Updated**: 2026-09-09.
+**Role**: Q1 prototype and real application in M0/M1/M3; scheduling lives in
+[Roadmap](index.md). This is a work plan, not an implemented task API.
+**Specification**: [Q1 and candidate claims](../CLAIM_EVIDENCE_MAP.md).
 
-## 目标
+## Objective
 
-把 scLucid 的肿瘤特色变成可投稿的生物学叙事：
+Complete a defined tumor research comparison with linked estimates, figures,
+sensitivities and claim limits. Start with Q1: composition change versus
+within-population expression/program change during treatment or progression.
+The first example determines which existing functions need repair or connection.
+A fixed list of three cancers or a malignancy/TME/ecotype figure in every case
+is not an acceptance requirement.
 
-- malignant cell evidence。
-- CNV/malignancy signature。
-- tumor programs。
-- TME states。
-- CAF/myeloid/immune exhaustion。
-- spatial/bulk concordance。
-- ecotype/cellular ecosystem summaries。
+## M0: question and dataset audit
 
-Phase 4 的重点不是发明所有肿瘤算法，而是把高水平肿瘤单细胞论文中常见分析内容整理为可复用、可审计、可验证的 interpretation workflow。
+Record a primary question and the quantity to estimate before choosing methods.
+For each candidate dataset, audit:
 
-本 phase 应明确展示 scLucid 的核心差异化：同样的分析结果要被放回
-具体肿瘤情境中解释。malignancy、TME state、therapy signal 和 ecosystem
-summary 都需要说明适用癌种、证据来源、置信度、限制和可支持的 claim
-level，而不是只输出标签或分数。
+- assay, counts/normalization provenance and available pre-filtering data;
+- specimen, patient/mouse and technical-replicate mapping;
+- actual conditions, time points, treatment, response definition and pairing;
+- site/region, batch, missing observations and population coverage;
+- annotation/program source, available orthogonal evidence and its resolution;
+- discovery/test/reference-model overlap and access/reuse constraints.
 
-## 准备
+Separate discovery, validation and usability roles. Start with one appropriate
+cancer/application; select an independent cohort for the intended claim.
+Own projects are candidates, not assumed to contain the needed clinical fields.
+Use human and mouse data as separate scope checks if both are claimed.
 
-### 癌种选择
+## M1: implement a project-side Q1 example
 
-建议至少 3 个 case study：
+1. Map supported fields to `ProjectContext`; keep the complete question and
+   task-specific metadata mapping in the project-side brief.
+2. Run input/design checks and relevant QC/preprocess review. Block invalid
+   inputs or non-identifiable contrasts; keep descriptive branches explicit.
+3. Verify population identities and version program definitions. Keep uncertain
+   identity assignments available for a prespecified sensitivity analysis.
+4. Estimate composition with explicit denominators and within-population
+   expression/program change with the appropriate representation and unit.
+5. For repeated observations, use the actual patient/mouse pairing. Where the
+   question is differential change by response, test that contrast directly.
+6. Evaluate prespecified alternatives: composition-only effects, patient/site
+   dominance, capture/quality differences, program definition and missingness.
+7. Produce figures from the same source tables and inclusion rules as inference.
+   Record analyst interventions and any project-specific code changes.
 
-1. PDAC：CAF/myeloid/TME 复杂，适合做首个 tumor benchmark。
-2. NSCLC 或 CRC：免疫/TME 较丰富，公开数据多。
-3. BRCA/HCC/melanoma/GBM 任选一个：展示泛化能力。
+Reuse the current proportion, pseudobulk, annotation, scoring and plotting
+interfaces. Add only missing behavior demonstrated by the example. The current
+research `ReasoningBrief`/`WorkflowReview` handoff is a documentation draft;
+public-model expansion follows the existing two-project compatibility gate.
 
-每个 case study 准备：
+## Output and verification list
 
-- raw or processed h5ad。
-- sample/patient metadata。
-- published cell type annotations, 如果有。
-- paper-reported marker/programs。
-- clinical/response metadata, 如果有。
-- bulk/spatial paired data, 如果有。
+| Output | Verification |
+| --- | --- |
+| Sample eligibility and design table | Specimen/unit/condition/pair mapping, replicate counts and exclusions are explicit |
+| Population abundance estimates | Whole-capture and within-lineage denominators are distinguished; missing is not automatically zero |
+| Within-population expression/program effects | Appropriate counts/normalized representation; no integrated latent values used as counts; known program definition |
+| Effect and uncertainty tables | Contrast, independent unit, interval meaning and multiplicity scope are explicit |
+| Patient/mouse plots and effect heatmap | Source rows, pairing, sample coverage and effect scale match inference |
+| Sensitivity and evidence review | Relevant QC/identity/design alternatives, unsupported claims and missing validation remain visible |
 
-### marker/program 资源
+Meaningful controlled cases include composition-only change, within-population
+change, a null contrast, unequal cell depth, patient imbalance, missing pairs,
+absent populations and rank-deficient designs. Use simulations for bias and
+calibration under declared assumptions; use real independent evidence for
+external validity. Original-paper replication is a reproducibility check, not
+an automatic gold standard.
 
-至少准备模块：
+## M3: evaluate the task contribution
 
-- epithelial/malignant markers。
-- proliferation。
-- EMT。
-- hypoxia。
-- interferon/inflammation。
-- cytotoxicity。
-- exhaustion。
-- suppressive myeloid。
-- inflammatory myeloid。
-- CAF subtypes。
-- endothelial states。
+- Freeze task definitions, endpoints and comparison settings before final testing.
+- Compare a documented competent standard/expert workflow with the task workflow;
+  share computational backends when measuring the value of orchestration.
+- Ablate the relevant design checks or upstream-sensitivity components.
+- Measure error, effect bias/coverage/power as appropriate, accepted-result
+  coverage, review burden, active analyst time and compute cost.
+- Evaluate independent studies/units; report nonreplication and failed cases.
+- Use external spatial, genetic, bulk or perturbation data only for claims they
+  directly address. Absence of these modalities does not block unrelated outputs.
 
-## 具体步骤
+## Exit criteria and limits
 
-### Step 1. Malignancy evidence workflow
+M1 passes only when the chosen example runs reproducibly, relevant behavior
+checks pass, source-linked outputs are inspectable and limitations are explicit.
+That pass does not establish C1/C2 superiority or full QC/preprocess readiness.
+M3 requires independent comparative evidence for the selected paper claims.
 
-对 epithelial/tumor-like cells 输出：
-
-- marker-based malignancy evidence。
-- CNV evidence, 如果有。
-- malignancy signature score。
-- tumor/normal epithelial distinction。
-- confidence。
-- unresolved/suspect calls。
-
-标准输出：
-
-| Field | Meaning |
-|-------|---------|
-| `malignancy_call` | malignant / non_malignant / suspect / unresolved |
-| `confidence` | 证据强度 |
-| `evidence_sources` | marker, CNV, signature, manual |
-| `review_required` | 是否需要人工确认 |
-| `limitations` | 缺失 CNV 或 reference 等限制 |
-
-### Step 2. TME state interpretation
-
-对主要 compartment 输出 state/program：
-
-- T/NK：cytotoxicity、exhaustion、IFN response。
-- Myeloid：inflammatory、suppressive、TAM-like、DC-like。
-- CAF：myCAF、iCAF、apCAF 或文献定义变体。
-- Endothelial：angiogenic、lymphatic、vascular。
-- Plasma/B：plasma、germinal-center-like、memory-like, 视数据支持。
-
-每个 state 必须有：
-
-- gene set 来源。
-- score distribution。
-- sample-level abundance。
-- marker heatmap。
-- review note。
-
-### Step 3. Ecotype / cellular ecosystem summary
-
-目标不是复制某个 ecotype 工具，而是引入可解释生态型概念：
-
-- sample-level TME composition。
-- malignant program + stromal/immune state co-occurrence。
-- cellular community / ecosystem score。
-- patient-level clustering。
-- ecotype heatmap。
-
-输出：
-
-- sample x program matrix。
-- sample x cell-state abundance matrix。
-- ecosystem summary table。
-- ecotype label, 如果证据足够。
-- exploratory status 标注。
-
-### Step 4. Bulk/spatial evidence linkage
-
-使用 `tools.bulk` 和 `tools.spatial` 作为 evidence modules：
-
-- bulk expression 与 single-cell program concordance。
-- pseudobulk DE 与 bulk DE concordance。
-- deconvolution 与 single-cell composition concordance。
-- spatial SVG / niche 与 single-cell cell-state program concordance。
-
-所有 bulk/spatial 输出需要标注：
-
-- exploratory。
-- descriptive。
-- sample-level。
-- spatial evidence。
-
-### Step 5. Case-study narrative
-
-每个癌种输出一页 case-study summary：
-
-- 数据集介绍。
-- QC 与保留情况。
-- major compartments。
-- malignancy evidence。
-- TME state map。
-- ecosystem summary。
-- 与原论文/已知生物学一致点。
-- scLucid 额外提供的 evidence/audit 价值。
-- 当前结论的 claim level、inference level、主要 limitations。
-- 如果 QC、annotation、CNV 或 program evidence 变化，哪些解释最可能改变。
-
-## 完成标准
-
-Phase 4 通过条件：
-
-- 至少 3 个 tumor case studies。
-- 每个 case study 有 malignancy/TME/ecotype summary。
-- 至少 1 个 case 使用 bulk 或 spatial evidence module。
-- 肿瘤解释输出不依赖单一 UMAP。
-- 所有 tumor calls 都有 confidence 和 limitations。
-- Figure 4 草图完成。
-
-## 交付物
-
-- `validation/tumor_case_studies/` scripts/notebooks。
-- tumor program gene sets。
-- tumor interpretation review summary。
-- case-study markdown report。
-- Figure 4 绘图脚本。
-
-## 推荐主图
-
-Figure 4A: tumor interpretation workflow。  
-Figure 4B: malignancy evidence and CNV/signature support。  
-Figure 4C: TME state landscape across patients。  
-Figure 4D: ecotype/cellular ecosystem summary。  
-Figure 4E: bulk/spatial concordance example。
-
-## 风险与处理
-
-| 风险 | 表现 | 处理 |
-|------|------|------|
-| 肿瘤解释太散 | 功能很多但无主张 | 聚焦 malignancy、TME states、ecotype summary |
-| gene sets 主观 | 审稿人质疑来源 | 每个 gene set 记录来源和版本 |
-| ecotype 太像过度概念化 | 数据支持不足 | 默认标注 exploratory，强调 summary 而非 definitive subtype |
-| bulk/spatial 证据薄 | paired data 少 | 作为 optional evidence，不做主结论基础 |
+Longitudinal association is not automatically treatment causation; a state
+observed after therapy is not proven to have been induced. Without a suitable
+comparative design, an outcome association is not a treatment-benefit predictor.
+No generalization to another species, assay or cancer is asserted without evidence.

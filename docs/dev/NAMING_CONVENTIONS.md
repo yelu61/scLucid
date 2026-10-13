@@ -22,6 +22,29 @@ All public functions should use descriptive names following these prefixes:
 | `predict_*` | Predictive operations | `predict_doublets()` |
 | `recommend_*` | Recommend parameters or policies with evidence | `recommend_qc_thresholds()`, `recommend_qc_policy()` |
 
+### Entry-Layer Naming Contract
+
+The four usage layers (`examples/` directories mirror them) each own a
+distinct verb family. Names must not cross layers:
+
+| Layer | Verb family | Mutates `adata`? | Examples |
+|-------|-------------|------------------|----------|
+| Notebooks (`03_notebooks/`) | plain stepwise calls (`scl.qc.*`, `scl.preprocess.*`) | yes, cell by cell | canonical Step1-4 chain |
+| Workflow (`01_workflow/`) | `run_*` (one-call quick tier), `recommend_*_policy` + `apply_*` (reviewed policy tier) | yes | `run_qc()`, `apply_qc_policy()` |
+| Recommendation (`scLucid.recommendation`) | `recommend_*`, `decide_*` | **no — read-only advisors** | `recommend_intelligent_qc()` |
+| Simple API (`02_key_api/`) | stage verbs (`calculate_*`, `mark_*`, `filter_*`, `find_*`) | yes, one stage at a time | `mark_low_quality_cell()` |
+
+Rules enforced by this contract:
+
+- `recommend_*` / `decide_*` never mutate the object; they return a
+  decision/recommendation payload for human review.
+- `apply_*` is the only way a reviewed recommendation is executed; it
+  takes the decision payload plus the object.
+- `run_*` bundles the whole stage for the quick tier; anything requiring
+  per-parameter tuning belongs in the simple API, not in `run_*`.
+- Read-only advisors live in `scLucid.recommendation`; legacy aliases in
+  other subpackages must emit `DeprecationWarning` and delegate.
+
 ### Private Functions
 
 Private functions (for internal use only) should start with a single underscore:

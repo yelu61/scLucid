@@ -4,18 +4,27 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Build Status](https://github.com/yelu61/scLucid/actions/workflows/build.yml/badge.svg)](https://github.com/yelu61/scLucid/actions)
 
-**scLucid** is an evidence-calibrated review, strategy-comparison, and
-reproducible execution system for real multi-sample, especially tumor,
-single-cell RNA-seq projects. It is not a large automatic analysis package and
-does not replace biological judgment. Its job is to expose where common
-strategies can fail, compare their consequences, and return an explicit
-`READY / REVIEW / BLOCKED` decision with one next action.
+**scLucid** is designed for multi-sample clinical tumor and mouse-model
+single-cell RNA-seq research. It connects analytical decisions with questions
+about malignant cell states, microenvironment composition, and their changes
+during disease progression or treatment, with reproducible results and explicit
+evidence boundaries.
 
-The current product focus is QC and preprocessing. Analysis and tumor modules
-remain available for compatibility, but new feature development is frozen until
-the locked QC/preprocessing scientific and real-project usability gates pass.
-Until then, scLucid does **not** claim universal superiority over traditional
-QC or preprocessing workflows.
+The current implementation centers on QC/preprocessing review and execution,
+with existing analysis and tumor components. Development now focuses on two
+bounded research-task prototypes: separating composition from within-population
+program changes, and evaluating malignant-state/microenvironment relationships.
+Q1 has an executable project example, a real-data technical control and a
+source-verified paired CRC application separating composition from a fixed
+within-T expression proxy. The same Q1 entrypoint has also been reused on
+paired CRC tumor/adjacent-normal data. These are scoped application and reuse
+checks; Q2 has a limited prototype and independent scientific validation remains
+unfinished.
+
+QC and preprocessing remain `REVIEW` under their existing locked scientific and
+real-project usability gates. Task prototypes do not establish module-wide
+readiness or universal superiority. See the [development roadmap](docs/roadmap/index.md)
+for the current scope and acceptance criteria.
 
 ## 60-Second Quickstart
 
@@ -75,8 +84,8 @@ pip install sclucid
 # Optional analysis extras (CellTypist, cosg, etc.)
 pip install "sclucid[analysis]"
 
-# Optional advanced tools (scVelo, infercnvpy, scVI-related workflows)
-pip install "sclucid[tools]"
+# Optional velocity, CNV and integration workflows
+pip install "sclucid[velocity,cnv,integration]"
 
 # Optional bulk RNA-seq evidence modules
 pip install "sclucid[bulk]"
@@ -88,7 +97,7 @@ pip install "sclucid[spatial]"
 pip install "sclucid[all]"
 ```
 
-Install the latest development version from GitHub:
+Install the development version available on GitHub:
 
 ```bash
 pip install "git+https://github.com/yelu61/scLucid.git"
@@ -99,8 +108,12 @@ For editable development:
 ```bash
 git clone https://github.com/yelu61/scLucid.git
 cd scLucid
-pip install -e ".[all]"
+pip install -e ".[analysis,de]"
 ```
+
+Uncommitted local changes are available only from the editable checkout; PyPI
+and GitHub installations do not include them. The scoped initial-preview
+acceptance checklist lives in the [roadmap](docs/roadmap/index.md#initial-usable-preview).
 
 ## A 5-Minute Example
 
@@ -167,9 +180,8 @@ details live in `docs/`, especially `docs/README.md`, `docs/user/`,
 
 ## Core Differentiators
 
-scLucid's long-term value is not a larger list of wrappers. Its core
-competition is interpretability and scientific restraint around tumor
-single-cell workflows:
+scLucid's intended value is to make recurring tumor research tasks easier to
+complete, inspect, and evaluate across projects. Existing foundations include:
 
 - **Reviewable decisions**: QC, preprocessing, and analysis steps leave behind
   structured review records that explain what was recommended, what was applied,
@@ -198,7 +210,7 @@ Implementation details, field names, design plans, and roadmaps live in
 | Guided first pass | **Workflow** | `scl.plan_analysis()`, `scl.run_pipeline()`, `scl.review_run()` | Beginners, standard projects, reproducible baselines |
 | One stage | **Stage workflow** | `scl.run_qc()`, `scl.pp.run_preprocessing()`, `scl.analysis.run_standard_analysis()` | Analysts rerunning one decision boundary |
 | Composable steps | **Simple API** | `scl.qc.calculate_qc_metric()`, `scl.pp.normalize_data()`, etc. | Analysts who need parameter control |
-| Full transparency | **Advanced** | `examples/03_advanced_notebooks/Step1A-QC_Audit.ipynb` | Review-grade audits |
+| Cell-by-cell analysis | **Notebook** | `examples/03_notebooks/Step1-Data_preprosessing.ipynb` | Visible parameters, diagnostics and stage handoffs |
 
 ## Documentation
 
@@ -213,7 +225,7 @@ Implementation details, field names, design plans, and roadmaps live in
 * **Strategic Plan**: [docs/SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md](docs/SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md)
 * **Roadmap**: [docs/roadmap/](docs/roadmap/)
 * **Plugin Development**: [docs/dev/PLUGIN_DEVELOPMENT_GUIDE.md](docs/dev/PLUGIN_DEVELOPMENT_GUIDE.md)
-* **R Parity Matrix**: [docs/user/r_parity.md](docs/user/r_parity.md)
+* **R/Python Parity Plan**: [Support evidence and parity](docs/roadmap/PHASE_7_SUPPORT_EVIDENCE_AND_R_PYTHON_PARITY.md)
 * **PBMC Golden Path**: [scripts/run_pbmc_golden_path.py](scripts/run_pbmc_golden_path.py)
 * **Analysis Acceptance Runner**: [scripts/run_analysis_acceptance.py](scripts/run_analysis_acceptance.py)
 
@@ -233,7 +245,7 @@ spatial, clinical, and mature ecosystem evidence.
 ## Contributing
 
 We welcome contributions from the community! Please check out our
-[Contributing Guidelines](CONTRIBUTING.md) and the issue tracker.
+[Contributing Guidelines](docs/CONTRIBUTING.md) and the issue tracker.
 
 ## License
 

@@ -70,32 +70,43 @@ Each stage should write a compact reviewer-facing summary that explains:
 - affected cells, genes, clusters, or comparisons where applicable
 - remaining biological or technical risk
 
+## Research-task development direction
+
+The research-task design connects existing modules through Q1 (composition
+versus within-population change) and Q2 (malignant-state/TME relationships).
+Q1 has callable `build_population_features` / `compare_population_features`
+APIs, a project example and a non-tumor technical control. Q2 has a limited
+sample-level prototype with synthetic checks. Tumor application results and
+independent scientific validation remain pending. See the
+[claim map](../CLAIM_EVIDENCE_MAP.md) for specifications and evidence requirements.
+The [sample-feature API reference](../api/analysis.md#sample-level-research-features)
+states the input, missingness and comparison limits.
+
+| Existing capability | Q1/Q2 use | Work to validate |
+| --- | --- | --- |
+| Project context and inference metadata | Specimen, biological unit, condition and pairing | Complete task-specific contrasts and coverage checks |
+| QC/preprocess review | Input validity and sensitivity of task measurements | Which decisions materially change the intended estimates |
+| Annotation/malignancy and scoring | Population eligibility and program definition | Identity/program uncertainty and external validity |
+| Proportion and pseudobulk | Separate abundance and within-population effects | Correct denominators, repeated units, missingness and calibration |
+| Ecosystem helpers | Sample-level relationships | Shared-driver/composition sensitivity and independent replication |
+| Plotting/review | Evidence-linked task figures | Consistent source rows, units, pairing, effects and interval labels |
+
+Keep the current module/API structure. Prototype with existing calls before
+extracting repeated behavior or adding a public research-task schema.
+
 ## Stage Plan
 
-Stage 0: Documentation hygiene  
-Keep root README stable; make MkDocs pages under `docs/` the user-facing current
-contract; mark roadmap and developer audit documents as plan/provenance
-when they are not the current implementation truth.
+The canonical schedule is [Roadmap](../roadmap/index.md): M0 task/data audit,
+M1 Q1 example, M2 Q2 example, M3 independent evaluation, M4 supported packaging.
+Numbered phase documents provide topic details, not sequential prerequisites.
+The [initial usable preview](../roadmap/index.md#initial-usable-preview) scopes
+five delivery stages around the stepwise foundation and Q1; it does not require
+completion of every planned module or establish M3/M4 completion.
 
-Stage 1: Core contract stabilization  
-Keep QC, preprocess, and analysis review summaries aligned around stable
-schema fields. New outputs should extend reviewer tables instead of
-creating isolated `adata.uns` payloads. Use `review_run()` as the common
-product-facing read model rather than duplicating module evidence.
-
-Stage 2: Validation hardening  
-Expand PBMC and tumor real-data validation for QC thresholds, doublets,
-ambient contamination, layer contracts, HVG/PCA/batch handling,
-clustering, annotation, and pseudobulk DE.
-
-Stage 3: Tumor interpretation integration  
-Make tumor modules consume stable analysis outputs directly, preserve
-uncertainty, and validate malignancy/TME/program calls in public tumor
-case studies.
-
-Stage 4: Evidence bridges and release assets  
-Connect bulk, spatial, clinical, marker resources, and manuscript
-figures as support evidence around the main tumor single-cell workflow.
+Bounded task prototypes and necessary fixes proceed alongside QC/preprocess
+validation. Broad feature expansion remains deferred. Existing full acceptance
+contracts, thresholds and saved results are unchanged; pilot success does not
+promote QC/preprocess to scientific CORE or validate the entire tumor module.
 
 ## What To Update When Code Changes
 

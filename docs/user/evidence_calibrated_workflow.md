@@ -8,8 +8,10 @@ not claim that a complex method is better because it is newer or more
 statistical.
 
 QC and preprocessing are currently `REVIEW`, not `CORE`. Analysis and Tumor
-remain callable for compatibility, but their feature development is frozen
-until the locked scientific and real-project usability gates pass.
+remain callable. The [2026-09-09 roadmap](../roadmap/index.md) permits bounded
+Q1/Q2 research-task prototypes and necessary fixes while broader feature
+expansion remains deferred. This scheduling change does not alter the locked
+scientific and real-project usability requirements for QC/preprocessing readiness.
 
 ## The Four-Action Main Path
 
@@ -147,7 +149,8 @@ isolated favorable metric is insufficient. See
 Until every locked gate and all three real-project usability runs pass:
 
 - QC and Preprocess stay `REVIEW`
-- Analysis and Tumor feature development stays frozen
+- Analysis and Tumor work is limited to the roadmap's Q1/Q2 prototypes and
+  necessary fixes; each dependent estimate still requires valid inputs/design
 - no universal superiority statement is permitted
 
 ## Compatibility

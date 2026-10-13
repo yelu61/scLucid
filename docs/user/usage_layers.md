@@ -16,22 +16,41 @@ Use this layer when:
 - the project needs a reproducible baseline before manual tuning
 - the goal is to compare datasets with the same supported path
 
-Primary entrypoints:
+Primary entrypoints by depth:
 
-- `scLucid.plan_analysis`
-- `scLucid.run_pipeline`
-- `scLucid.review_run`
-- `scLucid.qc.run_qc`
-- `scLucid.preprocess.run_preprocessing`
-- `scLucid.analysis.run_standard_analysis`
+- quick (one call, conservative defaults): `scLucid.qc.run_qc`,
+  `scLucid.preprocess.run_preprocessing`,
+  `scLucid.analysis.run_standard_analysis`
+- policy (read-only recommendation, then explicit apply):
+  `scLucid.qc.recommend_qc_policy` + `scLucid.qc.apply_qc_policy`,
+  `scLucid.preprocess.recommend_preprocess_policy`
+- project level: `scLucid.plan_analysis`, `scLucid.run_pipeline`,
+  `scLucid.review_run`
 
-`scLucid.qc.run_standard_qc` remains available for compatibility, explicit
-step/resume control, and legacy threshold-filtering behavior. It is not the
-default reviewer-first QC entrypoint.
+Read-only parameter advisors live in the recommendation layer
+(`scLucid.recommendation`), not beside the executors:
+`recommend_intelligent_qc`, `recommend_intelligent_preprocessing`, and
+`recommend_analysis_parameters`. They never mutate the object; execution
+always goes through a workflow or simple-API call.
+
+`scLucid.qc.run_standard_qc` and `scLucid.qc.run_iterative_qc` remain
+available for compatibility, explicit step/resume control, and legacy
+threshold-filtering behavior. They are not the default reviewer-first QC
+entrypoint.
+
+Naming contract across the package:
+
+- `recommend_*` / `decide_*`: read-only; return evidence or a decision
+  card and never mutate the AnnData
+- `apply_*`: execute a previously reviewed decision
+- `run_*`: one-call workflow execution
+- stage verbs (`calculate_*`, `find_*`, `mark_*`, `filter_*`,
+  `normalize_*`, `select_*`, `scale_*`): simple-API step functions used
+  by the notebook chain
 
 Canonical example:
 
-- `examples/02_simple_api/qc_preprocess_review.py` for the recommended
+- `examples/02_key_api/qc_preprocess_review.py` for the recommended
   four-action QC/Preprocess review and apply path
 - `examples/01_workflow/basic_pipeline.py` for compatibility pipeline use
 
@@ -79,10 +98,10 @@ scientific superiority.
 
 Canonical examples:
 
-- `examples/02_simple_api/qc_preprocess_review.py` for stage-level
+- `examples/02_key_api/qc_preprocess_review.py` for stage-level
   workflows with review-summary inspection
-- `examples/02_simple_api/qc_step_by_step.py` and
-  `examples/02_simple_api/preprocess_step_by_step.py` for low-level
+- `examples/02_key_api/qc_step_by_step.py` and
+  `examples/02_key_api/preprocess_step_by_step.py` for low-level
   teaching examples that should be paired with manual review
   finalization before being promoted to project templates
 
@@ -96,11 +115,9 @@ Expected output:
 
 ### Manual API Contract Rule
 
-Manual API calls are first-class scLucid usage, not a fallback. The
-requirement is that a manual path must not leave the package contract
-behind. If a notebook or script performs QC, preprocessing, or analysis
-manually, the final handoff must still write the same module-level keys
-used by the workflow layer:
+Manual API calls are first-class scLucid usage. Preserve matrix semantics,
+sample identities, applied parameters and decisions at each handoff. Scripts
+that need a workflow-compatible module summary use these keys:
 
 ``` python
 adata.uns["sclucid"][module]["workflow_config"]
@@ -109,9 +126,11 @@ adata.uns["sclucid"][module]["review_summary"]
 ```
 
 Use `scLucid.utils.finalize_manual_review_summary()` to normalize, validate,
-store, and optionally export a manual stage into this contract. The advanced
-notebooks remain narrative examples, but notebook-local finalizers should no
-longer be copied into new projects.
+store, and optionally export that summary. The canonical notebooks retain their
+QC/annotation reviews and stage identities directly; they do not need a second
+copy of each decision solely to populate this envelope. Their upstream freshness
+checks are necessary even when a module summary is complete. Do not copy custom
+notebook-local finalizers into new projects.
 
 ## Layer 3: Advanced
 
@@ -129,22 +148,22 @@ Use this layer when:
 
 Primary artifacts:
 
-- `examples/03_advanced_notebooks/`
+- `examples/03_notebooks/`
 - project notebooks based on the same contracts
 - golden-path scripts such as `scripts/run_pbmc_golden_path.py`
 
-Recommended product-facing notebook sequence:
+Recommended product-facing notebook sequence (the canonical stepwise
+chain in `examples/03_notebooks/`):
 
-1.  `Step1A-QC_Audit.ipynb` -\> `Step1-sce_cleaned.h5ad`
-2.  `Step1B-Preprocessing_Audit.ipynb` -\> `Step2-sce_preprocessed.h5ad`
-3.  `Step2-Annotation_and_Malignancy.ipynb` -\>
-    `Step3-sce_annotated.h5ad`
-4.  `Step3-Standard_Downstream.ipynb`
-5.  `Step4-Signature_and_Target_Analysis.ipynb`
+1.  `Step1-Data_preprosessing.ipynb` -\> `Step1-sce_cleaned.h5ad` and
+    `Step1-sce_preprocessed.h5ad`
+2.  `Step2-Celltype_annotation.ipynb`
+3.  `Step3-Composition_Pseudobulk_DE.ipynb`
+4.  `Step4-Optional_Advanced_Analyses.ipynb`
 
-Legacy unsplit notebooks may remain as references, but the split
-Step1A/Step1B sequence is the canonical advanced handoff for QC and
-preprocessing.
+The earlier split audit series (`Step1A`/`Step1B` and companions) is
+archived under `.archive/notebook_consolidation_20260921/`; its
+scientifically necessary content was merged into the canonical chain.
 
 Expected output:
 
@@ -214,7 +233,7 @@ Examples should make this layering explicit:
 - no hidden package policy that is absent from docs
 - explicit labels for canonical, teaching, legacy, or extension examples
 
-`examples/03_advanced_notebooks/` should show full analysis narratives:
+`examples/03_notebooks/` should show full analysis narratives:
 
 - richer intermediate plots
 - parameter review sections

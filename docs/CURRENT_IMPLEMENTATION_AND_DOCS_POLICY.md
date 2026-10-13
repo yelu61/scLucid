@@ -1,6 +1,7 @@
 # Current Implementation And Documentation Policy
 
-**Status**: current documentation governance  
+**Status**: current documentation governance; synchronized 2026-10-05
+
 **Purpose**: keep scLucid documentation from mixing current implementation,
 active plans, developer audits, and historical design notes at the same level.
 
@@ -57,41 +58,51 @@ implementation status.
 | Tools / Bulk / Spatial | Support evidence rather than core product sprawl | selected bulk, spatial, deconvolution, R/Python parity helpers | dependency isolation and evidence-contract integration |
 | Marker Resources | Source-aware biological knowledge | marker registry, curation contract, quality summaries | provenance completion and mouse/tumor parity |
 
-## Stage Plan
+## Current Design and Development Order
 
-### Stage 0: Documentation Hygiene
+The [strategic plan](SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md) defines the
+research-task direction. The [claim map](CLAIM_EVIDENCE_MAP.md) defines Q1/Q2,
+decision scenarios and candidate contributions. The canonical schedule lives
+only in [Roadmap](roadmap/index.md).
 
-- Keep `README.md` stable and high-level.
-- Keep implementation details in `docs/api/*.md` and
-  `docs/user/best_practices.md`.
-- Add a banner to stale `docs/dev` audits when they are superseded by current
-  code.
-- Prefer updating an existing roadmap or this policy over creating another
-  parallel plan.
+The 2026-09-09 revision permits bounded Q1/Q2 prototypes and necessary fixes
+while deferring broader Analysis/Tumor expansion. Task input and design checks
+still apply. Existing QC/preprocess full scientific and real-project gates,
+thresholds, status semantics and saved results remain unchanged.
 
-### Stage 1: Core Contract Stabilization
+Q1 has callable sample-feature APIs, an explicit project example and a Kang
+non-tumor real-data control with independently checked numerical summaries.
+GSE236581 has a completed source-verified development application with separate
+composition and fixed T-lineage expression estimates, independent numerical
+checks and sensitivity results. The unchanged Q1 project entrypoint has also
+completed paired Lee CRC tumor/adjacent-normal reuse, with non-estimable rows
+retained and every patient-omission estimate checked. Paired-estimator simulations
+test only their declared Gaussian assumptions. The roadmap owns the scope, stage
+status and evidence locations; stage 5 local packaging/replay is complete with
+explicit repository-wide style and strict-docstring limitations.
+Q2 has callable prototype APIs and synthetic checks, without independent real-cohort validation.
+See the [claim map](CLAIM_EVIDENCE_MAP.md) for exact scope and the
+[initial-preview checklist](roadmap/index.md#initial-usable-preview) for remaining
+delivery work. Documentation updates do not supply scientific performance evidence.
+Current `ProjectContext` pairing and experimental-unit fields are already
+implemented; their existence does not establish a complete longitudinal task.
+The existing `decision.py` RunEvidence is for QC/preprocess; the broader research
+handoff remains a draft to adapt without creating conflicting APIs.
 
-- Keep QC, preprocess, and analysis review summaries serializable to `.h5ad`.
-- Keep reviewer tables as the notebook/API/report-facing surface.
-- Keep `adata.uns["sclucid"]` as the shared audit namespace.
-- Keep `review_run()` as a derived product read model; module review summaries
-  remain the source evidence.
+### Canonical ownership
 
-### Stage 2: Module-Specific Hardening
+| Question | Canonical file |
+| --- | --- |
+| What is the product and intended scope? | `SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md` |
+| What do tasks/claims mean and how are they evaluated? | `CLAIM_EVIDENCE_MAP.md` |
+| What is implemented? | Code/tests, maintained API and workflow documentation |
+| How do scientific intent and executed evidence connect? | `user/scientific_reasoning_contracts.md` (draft research handoff) |
+| What work runs next? | `roadmap/index.md`; numbered phase files give topic details |
+| What has actually passed? | Executable validation contracts plus intact, source-bound run artifacts; release bindings and local pilot manifests have different scopes |
 
-- QC: strengthen ambient correction evidence, doublet calibration, and
-  tumor-aware validation.
-- Preprocess: benchmark normalization/HVG/layer handoff across PBMC, tumor,
-  low-RNA, and multi-sample settings.
-- Analysis: build a dedicated pseudobulk DE reviewer summary on the frozen
-  sample/condition/experimental-unit contract and validate annotation evidence
-  on additional real datasets.
-
-### Stage 3: Tumor Interpretation And Evidence Bridges
-
-- Use stable analysis outputs as inputs to tumor interpretation.
-- Keep malignancy, CNV, TME, therapy, bulk, and spatial outputs labelled with
-  confidence, evidence source, and inference level.
+Update these existing files instead of creating competing positioning, task or
+phase documents. README stays concise and distinguishes design intent from
+validated capabilities. Preserve dated evidence when schedules change.
 
 ## Cleanup Rules
 
@@ -116,4 +127,8 @@ implementation status.
   but avoid duplicating every implementation detail already covered by API docs.
 - Keep `docs/validation/qc_preprocess_evidence_pilot.md` only as a historical
   proxy-evidence log; `validation/evidence_run_index.json` and
-  `validation_outputs/current/` define the active evidence surface.
+  `validation_outputs/current/` define the release-gate evidence surface.
+  Dated Q1 pilot manifests record local execution only, as explained in
+  repository validation guidance (`validation/README.md`). Missing indexed artifacts
+  cannot be treated as a currently verified pass; preserve historical snapshots
+  and report availability separately.

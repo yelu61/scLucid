@@ -27,6 +27,16 @@ details, field names, design notes, plans, and roadmaps should be tracked here,
 in `docs/api/*.md`, `docs/user/best_practices.md`, and `docs/roadmap/`.
 Archived design notes are provenance only and do not need routine updates.
 
+The Q1 project example, current-source non-tumor technical control, fixed paired
+CRC treatment application and distinct-project CRC tumor/adjacent-normal reuse
+have executed. All five preview stages are complete: local packaging and installed
+replay passed, with documented full-repository style and strict-docstring warnings.
+Independent scientific
+validation remains unfinished; execution and Gaussian-null checks do not establish
+superiority. The [initial usable preview](roadmap/index.md#initial-usable-preview)
+records the five delivery stages, their actual status and artifact availability. Keep that
+checklist in the roadmap rather than duplicating it in module or audit pages.
+
 For the current source-of-truth hierarchy, module feature map, stage plan, and
 cleanup rules, read:
 
@@ -55,9 +65,9 @@ cleanup rules, read:
 
 | File | Purpose |
 |------|---------|
-| `CLAIM_EVIDENCE_MAP.md` | Claim-tier assignment (T1/T2/T3) for every module, the tumor decision-scenario catalog (S1–S10), and the claim → endpoint → figure map that ties positioning, validation, and the paper together. |
+| `CLAIM_EVIDENCE_MAP.md` | Research tasks Q1–Q6, decision scenarios S1–S15, claim-specific evidence requirements, candidate C1–C3 contributions, and validation/figure roles; dated prior evidence remains labeled. |
 | `SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md` | Current strategic architecture, priorities, guardrails, support layers, and long-term roadmap. |
-| `roadmap/README.md` | Phase-level execution playbook for building scLucid toward Nature Methods-level standards and Genome Biology / Nature Communications / Nature Computational Science submission readiness. |
+| `roadmap/index.md` | Canonical M0–M4 schedule: dataset audit, Q1/Q2 prototypes, independent evaluation, and supported release/manuscript scope. Numbered phases are topic plans, not sequential prerequisites. |
 
 ### Marker Resources
 

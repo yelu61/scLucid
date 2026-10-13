@@ -4,8 +4,10 @@
 
 **Python Version**: 3.9 or higher
 
-**Core Dependencies**: - scanpy \>= 1.10 - anndata \>= 0.10 - pandas \>=
-1.5 - numpy \>= 1.23 - scipy \>= 1.10 - pydantic \>= 2.0
+Dependency declarations live in `pyproject.toml`: Scanpy >= 1.9 and Pydantic >= 2,
+plus AnnData, NumPy, pandas, SciPy and the listed plotting/IO dependencies.
+The current preview acceptance environment uses Python 3.11; package metadata
+alone is not evidence of testing on every declared Python version.
 
 ## Quick Install
 
@@ -19,13 +21,13 @@ Install with all optional dependencies:
 
 Install with specific extras:
 
-    # Analysis tools (scrublet, celltypist, gseapy, etc.)
+    # Analysis tools (Leiden, Scrublet, CellTypist, etc.)
     pip install "sclucid[analysis]"
 
     # External tools (scVelo, CellPhoneDB, etc.)
     pip install "sclucid[tools]"
 
-    # Development version
+    # Developer test/tool dependencies, not a separate development version
     pip install "sclucid[dev]"
 
 ## Install from Source
@@ -39,6 +41,16 @@ For the latest development version:
 Install with extras:
 
     pip install -e ".[all]"
+
+For the canonical Step1–Step4 notebooks, use the narrower installation:
+
+    pip install -e ".[analysis,de]"
+
+`analysis` supplies the Scrublet and Leiden defaults; `de` supplies PyDESeq2
+and optional enrichment. Integration, CNV, velocity and spatial backends need
+their own extras only when those branches are selected. Uncommitted preview
+changes require this local editable checkout; they are not included in an
+existing PyPI release or a different GitHub revision.
 
 ## Verify Installation
 
@@ -56,16 +68,17 @@ Run the test suite (optional):
 
 - **scrublet**: Doublet detection
 - **celltypist**: Automated cell type annotation
-- **gseapy**: Gene set enrichment analysis
+- **igraph**, **leidenalg**: Graph clustering used by Step2
 - **cosg**: Fast marker gene detection
 - **hdbscan**: Density-based clustering
 
-### Tools Extras
+### Other Extras
 
-- **scvelo**: RNA velocity analysis
-- **harmonypy**, **scanorama**, **scvi-tools**: Batch correction methods
-- **triku**: Alternative HVG selection
-- **squidpy**: Spatial analysis
+- `de`: **pydeseq2** and **gseapy** for pseudobulk DE and enrichment
+- `velocity`: **scvelo** for RNA velocity
+- `integration`: **harmonypy**, **scanorama**, **scvi-tools** and other integration backends
+- `tools`: advanced adapters, including **triku** for alternative HVG selection
+- `spatial`: **squidpy** and spatial utilities
 
 R bridges such as **rpy2** are not part of the maintained default
 QC/preprocess path. Prefer Python-native defaults and use Scanpy's
@@ -126,14 +139,16 @@ For large datasets, enable low-memory mode:
 ## Next Steps
 
 - `quickstart` - Get started with a basic workflow
-- `examples/02_simple_api/qc_preprocess_review.py` - stage-level QC +
+- `examples/02_key_api/qc_preprocess_review.py` - stage-level QC +
   preprocessing with review-summary inspection
-- `examples/03_advanced_notebooks/Step1A-QC_Audit.ipynb` - advanced QC
-  benchmark notebook writing `Step1-sce_cleaned.h5ad`
-- `examples/03_advanced_notebooks/Step1B-Preprocessing_Audit.ipynb` -
-  advanced preprocessing benchmark notebook writing
-  `Step2-sce_preprocessed.h5ad`
-- `examples/03_advanced_notebooks/Step2-Annotation_and_Malignancy.ipynb` -
-  advanced annotation and malignancy notebook writing
-  `Step3-sce_annotated.h5ad`
+- `examples/03_notebooks/Step1-Data_preprosessing.ipynb` - cell-by-cell
+  QC and preprocessing; writes `Step1-sce_cleaned.h5ad` and
+  `Step1-sce_preprocessed.h5ad`
+- `examples/03_notebooks/Step2-Celltype_annotation.ipynb` - clustering,
+  annotation review and optional malignancy evidence; writes
+  `Step2-sce_annotated.h5ad`
+- `examples/03_notebooks/Step3-Composition_Pseudobulk_DE.ipynb` -
+  sample-level composition and pseudobulk comparisons
+- `examples/03_notebooks/Step4-Optional_Advanced_Analyses.ipynb` -
+  selected program, target and supporting analyses
 - `best_practices` - Recommended practices for scLucid usage
