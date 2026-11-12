@@ -1,0 +1,13 @@
+{
+  "source_path": "src/scLucid/resources/marker_registry_human.toml",
+  "source_sha256": "8c11197ae0895948ce5079fa772281f28711947b0f85022b8a9d0895f26682de",
+  "selection": [
+    "B cells",
+    "CD4+ T",
+    "CD8+ T",
+    "Monocytes",
+    "NK cells",
+    "T cells"
+  ],
+  "selection_basis": "Existing repository markers; predetermined PBMC broad types and CD4/CD8 T children; no expression/truth performance consulted"
+}

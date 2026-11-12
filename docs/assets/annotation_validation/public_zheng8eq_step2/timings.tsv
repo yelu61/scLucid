@@ -1,0 +1,4 @@
+method	annotation_seconds
+B_overlap_flat	0.6008387910042075
+C_auroc_flat	0.06500724999932572
+D_auroc_hierarchical	0.09297824999521254

@@ -1,0 +1,69 @@
+{
+  "dataset": "Hao 2021 via UniVI Zenodo 22883697",
+  "source_url": "https://zenodo.org/records/22883697",
+  "license": "CC-BY-4.0 (Zenodo record)",
+  "source_md5": {
+    "rna": "a662a8d96be9aaa584aee1c33c37b8d2",
+    "adt": "907f91cbf68cc5d1f8e3657b66d0c1b0"
+  },
+  "source_shapes": {
+    "rna": [
+      161764,
+      20729
+    ],
+    "adt": [
+      161764,
+      228
+    ]
+  },
+  "selected_shape": [
+    16000,
+    20729
+  ],
+  "selected_counts_sum": 111229261.0,
+  "design": {
+    "dataset": "Hao2021_UniVI_22883697",
+    "selection": "time == 0 only; sort SHA256(seed|donor|original_cell_id), first 2000 per donor",
+    "seed": 42,
+    "n_per_donor": 2000,
+    "development_donors": [
+      "P1",
+      "P2"
+    ],
+    "test_donors": [
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "marker_source": "src/scLucid/resources/marker_registry_human.toml",
+    "marker_source_sha256": "8c11197ae0895948ce5079fa772281f28711947b0f85022b8a9d0895f26682de",
+    "marker_policy": "exact existing markers/negative markers; selected PBMC identity nodes; CD4/CD8 TCM and TEM pooled as memory; no phenotype-derived markers",
+    "scenarios": [
+      "full_panel",
+      "without_nk",
+      "without_cd8"
+    ],
+    "protein_gate": "development-only two-component GMM on log1p ADT per-cell normalization to 1e4; posterior >=.9/<=.1; both CD3 clones positive, both CD4 clones and both CD8 clones reciprocal; min mixtureweight .05, pooled-SD separation >=1.5, 10-bootstrap mean assignment agreement >=.90",
+    "protein_subtype": "NOT_ASSESSED: CCR7 absent; CD45RA alone cannot distinguish naive from TEMRA",
+    "statistics": "per-donor accuracy/F1/coverage; donor-equal paired effects descriptive only; no cell-level significance",
+    "historical_A": "NOT_RECONSTRUCTED; B is current overlap control"
+  },
+  "preparation_source_sha256": "eefe545d7d2f15f8ba2626dceef96bad2b2aff1eea8151931887d8547c059eda",
+  "configuration_sha256": {
+    "author_mapping.json": "6158fdf3ee50ccd38090ffaa01396868bf1836f2ccff2199dffd3d59953d3ee8",
+    "design.json": "51fe933843faeb7c3fcc7c01c5c6d2c45a77bf316521fce841e66cbdc4fa167f",
+    "ontology.json": "741dba27e406b5e24c646379a5bd019bd335ebc8a5d2b78e7cdc73ceab8fd212",
+    "panel.toml": "03982efa5ef4c39fab92a6aee1c89e0c47b18726c2d3a9b331c7e589eb26ea05"
+  },
+  "source_label_counts": {
+    "celltype.l1": 8,
+    "celltype.l2": 31,
+    "celltype.l3": 58
+  },
+  "reference_kind": "multimodal_author_silver_and_development_calibrated_protein_proxy",
+  "manual_review": "NOT_RUN",
+  "protein_subtype_reference": "NOT_ASSESSED: missing CCR7; RA-only naive calls would confound TEMRA"
+}

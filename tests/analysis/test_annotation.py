@@ -344,7 +344,7 @@ class TestAnnotation:
         assert subtype_items[0]["label"] == "CD4+ T"
         assert "major lineage evidence" in bundle["instructions"]
 
-    def test_subset_annotation_refinement_reprocesses_counts_without_writeback(self):
+    def test_subset_annotation_refinement_reprocesses_counts_without_writeback(self, tmp_path, monkeypatch):
         rng = np.random.default_rng(42)
         counts = rng.poisson(2, size=(70, 30)).astype(float)
         counts[:35, :4] += 4
@@ -354,6 +354,13 @@ class TestAnnotation:
         adata.var_names = [f"gene{i}" for i in range(30)]
         adata.layers["counts"] = counts.copy()
         adata.obs["lineage"] = ["T cells"] * 70
+        marker_file = tmp_path / "subset-markers.toml"
+        marker_file.write_text('[[identity]]\nname="Subtype"\nmarkers=["gene0", "gene1"]\n')
+
+        def fixed_clusters(obj, *, key_added, **kwargs):
+            obj.obs[key_added] = pd.Categorical(["0"] * 35 + ["1"] * 35)
+
+        monkeypatch.setattr(sc.tl, "leiden", fixed_clusters)
 
         build_hierarchical_annotation_plan(
             adata,
@@ -372,11 +379,16 @@ class TestAnnotation:
             n_neighbors=5,
             min_cells=20,
             write_back=False,
+            marker_config=str(marker_file),
         )
 
         assert "T cells" in subsets
         subset = subsets["T cells"]
         assert "subset_annotation_input" in subset.layers
+        assert subset.raw.n_vars == 30
+        assert np.min(subset.raw.X) >= 0
+        annotation_ns = subset.uns["sclucid"]["analysis"]["annotation"]
+        assert len(annotation_ns["subset_annotation_refinement_T_cells_marker_evidence"]) == 2
         summary = adata.uns["sclucid"]["analysis"]["annotation"]["subset_annotation_refinement"]
         assert summary.loc[0, "input_mode"] == "layer:counts"
         assert summary.loc[0, "status"] == "completed"
@@ -735,12 +747,19 @@ markers = {subtype_genes[3:6]}
             .str.contains("Type_A")
             .all()
         )
+        # Only one cluster belongs to Type_A: there is no within-parent
+        # comparison to justify the former global-background subtype label.
         assert (
             result.obs.loc[clusters == cluster_a, "subtype_auto"]
             .astype(str)
-            .str.contains("Naive-like T")
+            .eq("Unknown")
             .all()
         )
+        parent_evidence = result.uns["sclucid"]["analysis"]["annotation"][
+            "subtype_auto_parent_evidence"
+        ]
+        assert parent_evidence["Type_A"]["reason"] == "no_within_parent_comparison"
+        assert result.obs.loc[clusters == cluster_a, "celltype_display"].astype(str).str.startswith("Type_A").all()
         assert (
             result.obs.loc[clusters == cluster_a, "state_auto"]
             .astype(str)

@@ -1,0 +1,297 @@
+{
+  "scope": "Protein measurements and frozen GMM diagnostics only; no RNA values, cell-type labels or annotation predictions",
+  "primary_protocol_unchanged": true,
+  "posterior_is_not_calibrated_identity_probability": true,
+  "findings": [
+    "CD14 has no posterior>=0.9 positives in either batch despite passing the original component-level checks; component separation alone does not assure usable positive and negative gates",
+    "CD197/CCR7 fails the fixed separation criterion in both batches; unavailable posterior values preserve all naive reference labels as unassigned",
+    "CD56 has a component centered at zero counts; its gate may distinguish detection from nondetection, and independent lineage exclusions are essential. NK phenotypes are proxies, not certified identities",
+    "The original primary T gate additionally requires CD14-negative posterior, restricting coverage; the appended T-only sensitivity removes only that requirement"
+  ],
+  "by_batch": {
+    "1": {
+      "n": 10362,
+      "markers": {
+        "CD3_PROT": {
+          "positive_count": 6451,
+          "negative_count": 3730,
+          "unavailable_count": 0,
+          "ambiguous_count": 181,
+          "maximum_posterior": 0.9999974387546412,
+          "minimum_posterior": 1.2924561062645916e-30,
+          "separation_pooled_sd": 4.741681689976746,
+          "means": [
+            2.7662322715942387,
+            5.866480010133091
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD4_PROT": {
+          "positive_count": 4092,
+          "negative_count": 6222,
+          "unavailable_count": 0,
+          "ambiguous_count": 48,
+          "maximum_posterior": 0.9998294909709784,
+          "minimum_posterior": 0.0,
+          "separation_pooled_sd": 5.252785274871817,
+          "means": [
+            3.91098553644081,
+            7.464737156094246
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD8_PROT": {
+          "positive_count": 2302,
+          "negative_count": 7912,
+          "unavailable_count": 0,
+          "ambiguous_count": 148,
+          "maximum_posterior": 0.999999999999558,
+          "minimum_posterior": 6.983282662761103e-21,
+          "separation_pooled_sd": 6.188633944312682,
+          "means": [
+            4.4774176971384465,
+            7.670929238221209
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD19_PROT": {
+          "positive_count": 1150,
+          "negative_count": 9185,
+          "unavailable_count": 0,
+          "ambiguous_count": 27,
+          "maximum_posterior": 0.999998950108098,
+          "minimum_posterior": 3.6590179729798972e-68,
+          "separation_pooled_sd": 6.4278662772036315,
+          "means": [
+            6.425053720846344,
+            2.26899853055898
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD14_PROT": {
+          "positive_count": 0,
+          "negative_count": 2656,
+          "unavailable_count": 0,
+          "ambiguous_count": 7706,
+          "maximum_posterior": 0.8798278972952677,
+          "minimum_posterior": 9.672116057509934e-13,
+          "separation_pooled_sd": 1.6941329429438217,
+          "means": [
+            2.5441673518332695,
+            3.7009378117650353
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD56_PROT": {
+          "positive_count": 4715,
+          "negative_count": 5647,
+          "unavailable_count": 0,
+          "ambiguous_count": 0,
+          "maximum_posterior": 1.0,
+          "minimum_posterior": 7.8213845395386e-05,
+          "separation_pooled_sd": 3.0707388230599264,
+          "means": [
+            0.0,
+            2.194623071810788
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD45RA_PROT": {
+          "positive_count": 4647,
+          "negative_count": 4905,
+          "unavailable_count": 0,
+          "ambiguous_count": 810,
+          "maximum_posterior": 0.9998107050610344,
+          "minimum_posterior": 2.89978546415538e-43,
+          "separation_pooled_sd": 3.9668294616635484,
+          "means": [
+            6.457268051830723,
+            4.096624955407605
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD45RO_PROT": {
+          "positive_count": 2030,
+          "negative_count": 6907,
+          "unavailable_count": 0,
+          "ambiguous_count": 1425,
+          "maximum_posterior": 0.9886651206323428,
+          "minimum_posterior": 1.4171956838339324e-27,
+          "separation_pooled_sd": 3.2425059890119563,
+          "means": [
+            3.3293320247749962,
+            5.628318921084221
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD197_PROT": {
+          "positive_count": 0,
+          "negative_count": 0,
+          "unavailable_count": 10362,
+          "ambiguous_count": 0,
+          "maximum_posterior": null,
+          "minimum_posterior": null,
+          "separation_pooled_sd": 0.8824133363731186,
+          "means": [
+            2.7957187643035786,
+            2.035923381764788
+          ],
+          "supported_by_frozen_checks": false,
+          "unsupported_reasons": [
+            "separation_below_1.5_sd"
+          ]
+        }
+      }
+    },
+    "2": {
+      "n": 9638,
+      "markers": {
+        "CD3_PROT": {
+          "positive_count": 6040,
+          "negative_count": 3477,
+          "unavailable_count": 0,
+          "ambiguous_count": 121,
+          "maximum_posterior": 0.9999999513454167,
+          "minimum_posterior": 4.072276663687173e-28,
+          "separation_pooled_sd": 4.954346300980055,
+          "means": [
+            5.858316878189121,
+            2.924039891937259
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD4_PROT": {
+          "positive_count": 3514,
+          "negative_count": 6082,
+          "unavailable_count": 0,
+          "ambiguous_count": 42,
+          "maximum_posterior": 0.9998589839831096,
+          "minimum_posterior": 0.0,
+          "separation_pooled_sd": 5.371558346506962,
+          "means": [
+            3.9209045455930522,
+            7.416455074872078
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD8_PROT": {
+          "positive_count": 2376,
+          "negative_count": 7138,
+          "unavailable_count": 0,
+          "ambiguous_count": 124,
+          "maximum_posterior": 0.9999999999999968,
+          "minimum_posterior": 3.15640388511738e-16,
+          "separation_pooled_sd": 6.30836053308602,
+          "means": [
+            4.7877136193525125,
+            7.69883492775824
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD19_PROT": {
+          "positive_count": 931,
+          "negative_count": 8698,
+          "unavailable_count": 0,
+          "ambiguous_count": 9,
+          "maximum_posterior": 0.9999998844765758,
+          "minimum_posterior": 1.5344236452226164e-75,
+          "separation_pooled_sd": 6.823308553997451,
+          "means": [
+            2.459959565010079,
+            6.505120848483328
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD14_PROT": {
+          "positive_count": 0,
+          "negative_count": 2626,
+          "unavailable_count": 0,
+          "ambiguous_count": 7012,
+          "maximum_posterior": 0.8955058666072222,
+          "minimum_posterior": 1.4821049900266334e-13,
+          "separation_pooled_sd": 1.7480028568811141,
+          "means": [
+            4.0102862421873775,
+            2.9447296533172476
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD56_PROT": {
+          "positive_count": 5260,
+          "negative_count": 4378,
+          "unavailable_count": 0,
+          "ambiguous_count": 0,
+          "maximum_posterior": 1.0,
+          "minimum_posterior": 0.000129180350545,
+          "separation_pooled_sd": 2.9644912434651025,
+          "means": [
+            2.1668414211522613,
+            0.0
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD45RA_PROT": {
+          "positive_count": 4555,
+          "negative_count": 4252,
+          "unavailable_count": 0,
+          "ambiguous_count": 831,
+          "maximum_posterior": 0.999996342199596,
+          "minimum_posterior": 2.0569657381553144e-18,
+          "separation_pooled_sd": 4.00979827923635,
+          "means": [
+            4.2944846484376225,
+            6.359171389614712
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD45RO_PROT": {
+          "positive_count": 2370,
+          "negative_count": 5538,
+          "unavailable_count": 0,
+          "ambiguous_count": 1730,
+          "maximum_posterior": 0.9997802240021618,
+          "minimum_posterior": 1.0314452347855815e-14,
+          "separation_pooled_sd": 3.1134869358692274,
+          "means": [
+            5.496020705692996,
+            3.4526028104497355
+          ],
+          "supported_by_frozen_checks": true,
+          "unsupported_reasons": []
+        },
+        "CD197_PROT": {
+          "positive_count": 0,
+          "negative_count": 0,
+          "unavailable_count": 9638,
+          "ambiguous_count": 0,
+          "maximum_posterior": null,
+          "minimum_posterior": null,
+          "separation_pooled_sd": 0.7572636264164896,
+          "means": [
+            2.9155077500155095,
+            2.2943826503498994
+          ],
+          "supported_by_frozen_checks": false,
+          "unsupported_reasons": [
+            "separation_below_1.5_sd"
+          ]
+        }
+      }
+    }
+  }
+}

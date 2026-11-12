@@ -1,0 +1,30 @@
+# Frozen before benchmark; exact markers from the local human registry.
+# Broad types plus CD4/CD8 T children; no data-derived marker tuning.
+
+[[identity]]
+name = "B cells"
+markers = ["MS4A1", "CD19", "CD79A", "CD79B", "BANK1", "PAX5", "IGHM", "IGHD", "CD22"]
+negative_markers = ["CD3D", "CD3E", "TRAC", "NKG7", "LYZ", "EPCAM", "PECAM1"]
+
+[[identity]]
+name = "T cells"
+markers = ["CD3D", "CD3E", "CD3G", "TRAC", "CD2", "CD4", "CD8A", "IL7R", "TCF7", "LEF1", "SELL", "CD27"]
+negative_markers = ["MS4A1", "CD79A", "CD79B", "LYZ", "EPCAM", "PECAM1", "COL1A1"]
+
+[[identity.minor]]
+name = "CD4+ T"
+markers = ["CD4", "CD40LG", "FOXP3", "IL7R", "CCR7"]
+
+[[identity.minor]]
+name = "CD8+ T"
+markers = ["CD8A", "CD8B", "GZMA", "GZMB"]
+
+[[identity]]
+name = "NK cells"
+markers = ["NCAM1", "NKG7", "KLRF1", "KLRD1", "GNLY", "FCGR3A", "GZMB", "PRF1", "CD244"]
+negative_markers = ["CD3D", "CD3E", "TRAC", "MS4A1", "CD79A", "LYZ", "EPCAM", "PECAM1"]
+
+[[identity]]
+name = "Monocytes"
+markers = ["FCN1", "S100A8", "S100A9", "CD14", "VCAN", "LYZ", "S100A12", "CD36"]
+negative_markers = ["CD3D", "CD3E", "MS4A1", "NKG7", "EPCAM", "PECAM1", "COL1A1"]

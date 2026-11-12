@@ -1,0 +1,762 @@
+{
+  "status": "COMPLETED",
+  "manual_review_passed": false,
+  "statistical_scope": "descriptive, donor-equal; no significance claims",
+  "split_policy": "test only; no development training; no reference-based cell filtering",
+  "input_hashes": {
+    "input_h5ad": {
+      "path": "data/external/hao_citeseq/prepared/counts.h5ad",
+      "sha256": "aa8b07d16476995b8d34736a605525ce7be232655115769a2009e9d070c00325"
+    },
+    "truth_tsv": {
+      "path": "data/external/hao_citeseq/prepared/truth.tsv",
+      "sha256": "ca1e4470b14530b0fac13d11f86818fe5aa07362c7ef84f12554ec942d5c47af"
+    },
+    "marker_toml": {
+      "path": "validation/fixtures/hao_annotation/panel.toml",
+      "sha256": "03982efa5ef4c39fab92a6aee1c89e0c47b18726c2d3a9b331c7e589eb26ea05"
+    },
+    "ontology_json": {
+      "path": "validation/fixtures/hao_annotation/ontology.json",
+      "sha256": "741dba27e406b5e24c646379a5bd019bd335ebc8a5d2b78e7cdc73ceab8fd212"
+    },
+    "protein_truth_tsv": {
+      "path": "data/external/hao_citeseq/prepared/protein_truth.tsv",
+      "sha256": "1c6fec2d7cef0763c83d8c6ca4db53f927edd8e68bf104e8d64f83e603849c2f"
+    }
+  },
+  "source_hashes": {
+    "validation/analysis/run_multidonor_annotation_benchmark.py": "a72af0e74fe1305aa653041ce2f3e2e57861cdda3c1cd3eaa8e007a0a8c1f5f7",
+    "validation/analysis/run_public_annotation_benchmark.py": "c8034dda64fc484949529b6012589d28cb9aa6d7b0dc0331c4a577bc44920097",
+    "src/scLucid/utils/manager.py": "3aec6aecb7cd86174008ee2a1c2d7b2afb92c06c5c1a1301b5258ed46862aad6",
+    "src/scLucid/analysis/annotation/__init__.py": "26a6f243a1ec6201e5c5acc9f6c85cdecefaa40d0673621800df4088e14f4b81",
+    "src/scLucid/analysis/annotation/cluster.py": "082bbb4ced4a69a46ab397729111683d36b742138c4431364235810e1e2a3135",
+    "src/scLucid/analysis/annotation/core.py": "8ccf9d98986850c564fef5843d10ba3b1138bb880b4a8eca1a2bd3fde9759bdf",
+    "src/scLucid/analysis/annotation/evidence.py": "e84ba4263ddd41fb09bbd9aa161b509ee90bd19c1d01ea1d46b0e71f81f0613b",
+    "src/scLucid/analysis/annotation/expression.py": "5cedc21b789ceb41e5a9f170ccfee8428033316a84e26c1c21430b467be476fa",
+    "src/scLucid/analysis/annotation/hierarchy.py": "5ec18e826fabbd5c4105895482e07ae5bc73dff16c64e16250943887df8feaa7",
+    "src/scLucid/analysis/annotation/mapping.py": "65021137c2abf0e7e61a7777515231a1f21f0cb5413eea2e096cb11bb153efc2",
+    "src/scLucid/analysis/annotation/marker_metrics.py": "8dc090a6bf130f6ff1d2b830b50c5f90d63d070875595573641074e020eca8d2",
+    "src/scLucid/analysis/annotation/reference.py": "767906dd7e10fc1b3220ea26222552cf6244bfdf5ab3cab8fccc7e2ecaa58db0",
+    "src/scLucid/analysis/annotation/report.py": "677accb29abbcc0801c609166ba71785036b4d647171bcf1379fc5e07d5341f1",
+    "src/scLucid/analysis/annotation/review.py": "6f405830ce7ea24c260646d6e59eb61a22b949fbc00dd088171f7b7bc12ca1d8",
+    "src/scLucid/analysis/annotation/scoring.py": "8d931b06c7e1537fe7b0a98c0a792e6481dd38b902fb655f9b772056c3eb6884",
+    "src/scLucid/analysis/annotation/utils.py": "f629498ccfe7e41ddbf984ad6395c55506acf4ea4d64b75df21606ede9268bc6",
+    "src/scLucid/analysis/annotation/workflow.py": "88f770cdf8b6e2d48255b4ebba7d398c6383a2ccfa7de0846740ddf3a73f3fd2"
+  },
+  "preprocessing": {
+    "normalize_target_sum": 10000,
+    "hvg_n_top_genes": 2000,
+    "hvg_flavor": "seurat",
+    "pca_n_comps": 30,
+    "pca_zero_center": true,
+    "pca_solver": "arpack",
+    "scale_genes": false,
+    "n_neighbors": 15,
+    "leiden_resolution": 0.6,
+    "leiden_flavor": "leidenalg",
+    "random_state": 42
+  },
+  "methods": {
+    "B_overlap_flat": {
+      "method": "overlap",
+      "hierarchical": false,
+      "marker_options": {
+        "min_overlap": 1,
+        "min_confidence": 0.05,
+        "min_score_margin": 0.0,
+        "min_marker_coverage": 0.0,
+        "top_n_markers": 50
+      }
+    },
+    "C_auroc_flat": {
+      "method": "auroc_detection",
+      "hierarchical": false,
+      "marker_options": {
+        "min_overlap": 1,
+        "min_marker_coverage": 0.25,
+        "min_detection": 0.1,
+        "min_auc": 0.5,
+        "min_confidence": 0.5,
+        "min_score_margin": 0.05,
+        "marker_summary": "max",
+        "top_n_markers": 50
+      }
+    },
+    "D_auroc_hierarchical": {
+      "method": "auroc_detection",
+      "hierarchical": true,
+      "marker_options": {
+        "min_overlap": 1,
+        "min_marker_coverage": 0.25,
+        "min_detection": 0.1,
+        "min_auc": 0.5,
+        "min_confidence": 0.5,
+        "min_score_margin": 0.05,
+        "marker_summary": "max",
+        "top_n_markers": 50
+      }
+    }
+  },
+  "scenarios": {
+    "full_panel": [],
+    "without_nk": [
+      "NK cells"
+    ],
+    "without_cd8": [
+      "CD8+ T",
+      "CD8+ Tm",
+      "CD8+ Tn"
+    ]
+  },
+  "ontology": {
+    "T cells": {
+      "parent": null,
+      "lineage": "T cells",
+      "family": "",
+      "subtype": ""
+    },
+    "CD4+ T": {
+      "parent": "T cells",
+      "lineage": "T cells",
+      "family": "CD4+ T",
+      "subtype": ""
+    },
+    "CD4+ Tn": {
+      "parent": "CD4+ T",
+      "lineage": "T cells",
+      "family": "CD4+ T",
+      "subtype": "CD4+ Tn"
+    },
+    "CD4+ Tm": {
+      "parent": "CD4+ T",
+      "lineage": "T cells",
+      "family": "CD4+ T",
+      "subtype": "CD4+ Tm"
+    },
+    "Treg": {
+      "parent": "CD4+ T",
+      "lineage": "T cells",
+      "family": "CD4+ T",
+      "subtype": "Treg"
+    },
+    "CD8+ T": {
+      "parent": "T cells",
+      "lineage": "T cells",
+      "family": "CD8+ T",
+      "subtype": ""
+    },
+    "CD8+ Tn": {
+      "parent": "CD8+ T",
+      "lineage": "T cells",
+      "family": "CD8+ T",
+      "subtype": "CD8+ Tn"
+    },
+    "CD8+ Tm": {
+      "parent": "CD8+ T",
+      "lineage": "T cells",
+      "family": "CD8+ T",
+      "subtype": "CD8+ Tm"
+    },
+    "MAIT": {
+      "parent": "T cells",
+      "lineage": "T cells",
+      "family": "MAIT",
+      "subtype": "MAIT"
+    },
+    "Gamma delta T": {
+      "parent": "T cells",
+      "lineage": "T cells",
+      "family": "Gamma delta T",
+      "subtype": "Gamma delta T"
+    },
+    "B cells": {
+      "parent": null,
+      "lineage": "B cells",
+      "family": "B cells",
+      "subtype": ""
+    },
+    "Naive B": {
+      "parent": "B cells",
+      "lineage": "B cells",
+      "family": "B cells",
+      "subtype": "Naive B"
+    },
+    "Memory B": {
+      "parent": "B cells",
+      "lineage": "B cells",
+      "family": "B cells",
+      "subtype": "Memory B"
+    },
+    "Plasmablast": {
+      "parent": "B cells",
+      "lineage": "B cells",
+      "family": "B cells",
+      "subtype": "Plasmablast"
+    },
+    "NK cells": {
+      "parent": null,
+      "lineage": "NK cells",
+      "family": "NK cells",
+      "subtype": ""
+    },
+    "Monocytes": {
+      "parent": null,
+      "lineage": "Monocytes",
+      "family": "Monocytes",
+      "subtype": ""
+    },
+    "CD14+ Mono": {
+      "parent": "Monocytes",
+      "lineage": "Monocytes",
+      "family": "Monocytes",
+      "subtype": "CD14+ Mono"
+    },
+    "CD16+ Mono": {
+      "parent": "Monocytes",
+      "lineage": "Monocytes",
+      "family": "Monocytes",
+      "subtype": "CD16+ Mono"
+    },
+    "Dendritic cells": {
+      "parent": null,
+      "lineage": "Dendritic cells",
+      "family": "Dendritic cells",
+      "subtype": ""
+    },
+    "pDC": {
+      "parent": "Dendritic cells",
+      "lineage": "Dendritic cells",
+      "family": "Dendritic cells",
+      "subtype": "pDC"
+    },
+    "cDC1": {
+      "parent": "Dendritic cells",
+      "lineage": "Dendritic cells",
+      "family": "Dendritic cells",
+      "subtype": "cDC1"
+    },
+    "cDC2": {
+      "parent": "Dendritic cells",
+      "lineage": "Dendritic cells",
+      "family": "Dendritic cells",
+      "subtype": "cDC2"
+    }
+  },
+  "union_classes_for_tables": {
+    "author_multimodal_reference": {
+      "lineage": [
+        "B cells",
+        "Dendritic cells",
+        "Monocytes",
+        "NK cells",
+        "T cells"
+      ],
+      "family": [
+        "B cells",
+        "CD4+ T",
+        "CD8+ T",
+        "Dendritic cells",
+        "Gamma delta T",
+        "MAIT",
+        "Monocytes",
+        "NK cells"
+      ],
+      "subtype": [
+        "CD14+ Mono",
+        "CD16+ Mono",
+        "CD4+ Tm",
+        "CD4+ Tn",
+        "CD8+ Tm",
+        "CD8+ Tn",
+        "Gamma delta T",
+        "MAIT",
+        "Memory B",
+        "Naive B",
+        "Plasmablast",
+        "Treg",
+        "cDC1",
+        "cDC2",
+        "pDC"
+      ]
+    },
+    "protein_posthoc": {
+      "lineage": [
+        "T cells"
+      ],
+      "family": [
+        "CD4+ T",
+        "CD8+ T"
+      ],
+      "subtype": []
+    }
+  },
+  "test_donors": [
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "macro_f1_policy": "Mean F1 over positive-support truth classes in each donor, reference source, level and evaluation scope; same support across methods. Zero-support union classes are retained in tables only.",
+  "evaluation_scopes": {
+    "all_reference": "All known reference labels at this level, including OOD identities.",
+    "in_panel": "Only known reference values supported at the same level by remaining active marker nodes; finer unsupported identities are excluded, not promoted by lineage/family fallback."
+  },
+  "panel_status_policy": "Ontology-resolved reference identity only, with panel_status_resolution recording the source field. Family/lineage fallback does not establish coverage of an unsupported raw-label leaf.",
+  "reference_claim_boundary": "Author labels combine RNA and protein and are a multimodal silver reference; optional protein phenotypes are evaluated posthoc and are not complete cell-identity ground truth.",
+  "ood_reference_source": "author_multimodal_reference; only ontology-resolved identities",
+  "truth_split_counts": {
+    "test": 12000,
+    "development": 4000
+  },
+  "donor_counts": {
+    "P3": 2000,
+    "P4": 2000,
+    "P5": 2000,
+    "P6": 2000,
+    "P7": 2000,
+    "P8": 2000
+  },
+  "historical_A": "NOT_RUN",
+  "comparison_boundary": "B-D combines source-specific scoring/threshold changes; C-D isolates tree routing",
+  "annotation_inputs": "fresh AnnData with obs cluster only; no truth, donor, split, protein, or prior predictions",
+  "timings": [
+    {
+      "donor": "P3",
+      "stage": "preprocessing",
+      "seconds": 2.1202265409956453
+    },
+    {
+      "donor": "P3",
+      "scenario": "full_panel",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.6824686670006486
+    },
+    {
+      "donor": "P3",
+      "scenario": "full_panel",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.15317724999476923
+    },
+    {
+      "donor": "P3",
+      "scenario": "full_panel",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.1390154589971644
+    },
+    {
+      "donor": "P3",
+      "scenario": "without_nk",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.6200578749994747
+    },
+    {
+      "donor": "P3",
+      "scenario": "without_nk",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.14943020899954718
+    },
+    {
+      "donor": "P3",
+      "scenario": "without_nk",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.13693854199664202
+    },
+    {
+      "donor": "P3",
+      "scenario": "without_cd8",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.6203336250036955
+    },
+    {
+      "donor": "P3",
+      "scenario": "without_cd8",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.14458316699892748
+    },
+    {
+      "donor": "P3",
+      "scenario": "without_cd8",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.14330175000213785
+    },
+    {
+      "donor": "P4",
+      "stage": "preprocessing",
+      "seconds": 0.3026561250007944
+    },
+    {
+      "donor": "P4",
+      "scenario": "full_panel",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.5603067500051111
+    },
+    {
+      "donor": "P4",
+      "scenario": "full_panel",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.14092037500086008
+    },
+    {
+      "donor": "P4",
+      "scenario": "full_panel",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.13723016600124538
+    },
+    {
+      "donor": "P4",
+      "scenario": "without_nk",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.5672995839995565
+    },
+    {
+      "donor": "P4",
+      "scenario": "without_nk",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.13474112499534385
+    },
+    {
+      "donor": "P4",
+      "scenario": "without_nk",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.12802608300262364
+    },
+    {
+      "donor": "P4",
+      "scenario": "without_cd8",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.563479250005912
+    },
+    {
+      "donor": "P4",
+      "scenario": "without_cd8",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.13369187499483814
+    },
+    {
+      "donor": "P4",
+      "scenario": "without_cd8",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.13946083400514908
+    },
+    {
+      "donor": "P5",
+      "stage": "preprocessing",
+      "seconds": 0.4378647080011433
+    },
+    {
+      "donor": "P5",
+      "scenario": "full_panel",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.7971193749981467
+    },
+    {
+      "donor": "P5",
+      "scenario": "full_panel",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.19566416699672118
+    },
+    {
+      "donor": "P5",
+      "scenario": "full_panel",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.16373012499389006
+    },
+    {
+      "donor": "P5",
+      "scenario": "without_nk",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.7808262079997803
+    },
+    {
+      "donor": "P5",
+      "scenario": "without_nk",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.17760624999937136
+    },
+    {
+      "donor": "P5",
+      "scenario": "without_nk",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.15150091699615587
+    },
+    {
+      "donor": "P5",
+      "scenario": "without_cd8",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.7883667079950101
+    },
+    {
+      "donor": "P5",
+      "scenario": "without_cd8",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.17999462500301888
+    },
+    {
+      "donor": "P5",
+      "scenario": "without_cd8",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.1663821670008474
+    },
+    {
+      "donor": "P6",
+      "stage": "preprocessing",
+      "seconds": 0.3372627500066301
+    },
+    {
+      "donor": "P6",
+      "scenario": "full_panel",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.7530686250029248
+    },
+    {
+      "donor": "P6",
+      "scenario": "full_panel",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.17793312499998137
+    },
+    {
+      "donor": "P6",
+      "scenario": "full_panel",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.16493337499559857
+    },
+    {
+      "donor": "P6",
+      "scenario": "without_nk",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.7485809589998098
+    },
+    {
+      "donor": "P6",
+      "scenario": "without_nk",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.16842454199650092
+    },
+    {
+      "donor": "P6",
+      "scenario": "without_nk",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.1528849589958554
+    },
+    {
+      "donor": "P6",
+      "scenario": "without_cd8",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.7337887089961441
+    },
+    {
+      "donor": "P6",
+      "scenario": "without_cd8",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.16820854200341273
+    },
+    {
+      "donor": "P6",
+      "scenario": "without_cd8",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.16296395799872698
+    },
+    {
+      "donor": "P7",
+      "stage": "preprocessing",
+      "seconds": 0.3144830000019283
+    },
+    {
+      "donor": "P7",
+      "scenario": "full_panel",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.8152089590003015
+    },
+    {
+      "donor": "P7",
+      "scenario": "full_panel",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.1931422920024488
+    },
+    {
+      "donor": "P7",
+      "scenario": "full_panel",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.16859437499806518
+    },
+    {
+      "donor": "P7",
+      "scenario": "without_nk",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.8090493749987218
+    },
+    {
+      "donor": "P7",
+      "scenario": "without_nk",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.17980324999371078
+    },
+    {
+      "donor": "P7",
+      "scenario": "without_nk",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.15735658300400246
+    },
+    {
+      "donor": "P7",
+      "scenario": "without_cd8",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.8143682910013013
+    },
+    {
+      "donor": "P7",
+      "scenario": "without_cd8",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.17983349999849452
+    },
+    {
+      "donor": "P7",
+      "scenario": "without_cd8",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.16614108399517136
+    },
+    {
+      "donor": "P8",
+      "stage": "preprocessing",
+      "seconds": 0.28812254200602183
+    },
+    {
+      "donor": "P8",
+      "scenario": "full_panel",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.8471391670027515
+    },
+    {
+      "donor": "P8",
+      "scenario": "full_panel",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.20540987500135088
+    },
+    {
+      "donor": "P8",
+      "scenario": "full_panel",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.1815567080047913
+    },
+    {
+      "donor": "P8",
+      "scenario": "without_nk",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.8156608330027666
+    },
+    {
+      "donor": "P8",
+      "scenario": "without_nk",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.18206887500127777
+    },
+    {
+      "donor": "P8",
+      "scenario": "without_nk",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.16919166600564495
+    },
+    {
+      "donor": "P8",
+      "scenario": "without_cd8",
+      "method": "B_overlap_flat",
+      "stage": "annotation",
+      "seconds": 0.8128819589983323
+    },
+    {
+      "donor": "P8",
+      "scenario": "without_cd8",
+      "method": "C_auroc_flat",
+      "stage": "annotation",
+      "seconds": 0.1777156659954926
+    },
+    {
+      "donor": "P8",
+      "scenario": "without_cd8",
+      "method": "D_auroc_hierarchical",
+      "stage": "annotation",
+      "seconds": 0.18108929099980742
+    }
+  ],
+  "total_seconds": 29.231680540993693,
+  "full_manifest": "validation_outputs/annotation_hao_multidonor/manifest.json",
+  "full_manifest_sha256": "19e84f272f0532bd137163e2db961bca60603ded99f6a7d22c4b8a72ea7459cb",
+  "summarizer_source_sha256": "c83e97ed9c51aac5e37cacc51e8ce84cda3e869e82fe2d050a1a314576693275",
+  "result_sha256": {
+    "donor_metrics.tsv": "650bd43f5f45804d376bf7b97b528d47df31a65244f58bbc2b9b2cbfed9137e7",
+    "donor_rejection.tsv": "825d5bc448653b96551fd016d4ba83b759ad330d45ca5a59ecff63e23fb28505",
+    "donor_equal_summary.tsv": "ad30fd50774a3b8fe86e41213695e691cbcca1dce9ae4729ff256dad19a0e3d1",
+    "paired_differences.tsv": "afd9d19b47720de69b940ab63a2d67deb724d998368804e7a91a201490e77b55",
+    "donor_equal_rejection_summary.tsv": "ab1f0be1a556e5f397f06dcc7989aca1abe793f69e116fa0bcc266f02aea3694",
+    "paired_rejection_differences.tsv": "5a1210dc295a16aa6d9a1831ed7a99341f029841bcdc5a1546fcc1c550af51b6",
+    "cluster_purity_ceiling.tsv": "baa2bc6fbee2845421597a57282d7b1c514cb91d11dcb8d195e8af1574a29f66",
+    "subtype_summary.tsv": "96a9152a3888b33faf52cefc3a8939e06149d2bd4ef44e7dc8a27b527b36d3f5",
+    "protein_donor_rejection.tsv": "b7297c66619ff3094348143628abd29c66907179d6ed10080200b73103f1c4bb",
+    "protein_equal_rejection_summary.tsv": "3b5fcea5c27e22a3f3583a9149694a83329a51ee3a1c271b65718b64fc3b96e5",
+    "protein_paired_rejection_differences.tsv": "815a86237f54e67ec32570e8a215895d07addc9cc169ef7328d039239ad40b40"
+  },
+  "packages": {
+    "anndata": "0.12.6",
+    "scanpy": "1.11.5",
+    "pandas": "2.3.3",
+    "numpy": "2.3.4",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.7.2",
+    "leidenalg": "0.11.0",
+    "igraph": "1.0.0"
+  }
+}

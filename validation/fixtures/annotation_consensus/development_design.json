@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "development_dataset": "Hao2021 time0",
+  "development_donors": [
+    "P1",
+    "P2"
+  ],
+  "previously_inspected_regression_only": [
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "independent_validation": "Kotliarov2020 baseline; independent study; no annotation parameters selected using this dataset",
+  "fixed_panel": "validation/fixtures/hao_annotation/panel.toml",
+  "panel_sha256": "03982efa5ef4c39fab92a6aee1c89e0c47b18726c2d3a9b331c7e589eb26ea05",
+  "algorithm": "Expected-signature mean clip(2*AUROC-1,0,1)*pct_in; missing=0; bounded mean negative penalty; minimum supporting-marker count and expected-signature fraction; retain ancestor on failed refinement",
+  "fixed_options": {
+    "min_overlap": 2,
+    "min_marker_coverage": 0.25,
+    "min_detection": 0.1,
+    "min_auc": 0.55,
+    "min_score_margin": 0.05,
+    "negative_penalty": 0.25,
+    "marker_summary": "mean",
+    "top_n_markers": 50
+  },
+  "grid": {
+    "min_confidence": [
+      0.15,
+      0.25,
+      0.35
+    ],
+    "min_support_fraction": [
+      0.4,
+      0.6
+    ]
+  },
+  "selection": "Hierarchical profile only: eligible when development donor-equal full-panel lineage macro-F1 >= B overlap minus 0.03; maximize mean full-panel macro-F1 across lineage/family/subtype minus 0.5*mean OOD incorrect-fine/coarse assignment rate across without_nk/without_cd8 minus 0.25*mean in-panel strict-Unknown rate across those scenarios. Tie: higher min_confidence then higher min_support_fraction. If no profile eligible retain best objective as experimental and report failed constraint. No significance tests; n=2 development donors.",
+  "independent_policy": "Freeze selected options and all source hashes before first independent annotation; evaluate B/C/D frozen before source and E/F selected consensus on same cells, preprocessing, panel and scenarios; no subsequent tuning. Independent phenotype reference thresholds use predeclared RNA-blind ADT gate construction, not annotation outputs.",
+  "baseline_snapshot": "validation_outputs/annotation_consensus_development/before_snapshot/snapshot_manifest.json"
+}

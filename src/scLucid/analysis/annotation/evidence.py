@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
@@ -10,6 +11,9 @@ import scanpy as sc
 from anndata import AnnData
 
 from ...utils import Manager, get_marker_manager, sanitize_for_hdf5
+from .expression import resolve_annotation_expression, validate_annotation_cluster_ids
+from .hierarchy import hierarchical_marker_evidence
+from .marker_metrics import marker_auroc_evidence
 from .utils import _classify_annotation_marker, _map_compartments
 
 __all__ = [
@@ -639,6 +643,9 @@ def run_subset_annotation_refinement(
         )
         sc.pp.normalize_total(subset, target_sum=1e4)
         sc.pp.log1p(subset)
+        if marker_mgr is not None:
+            # Keep full-gene log expression before HVG selection and scaling.
+            subset.raw = subset
         n_hvgs = min(int(n_top_hvgs), max(1, subset.n_vars - 1))
         sc.pp.highly_variable_genes(subset, n_top_genes=n_hvgs, flavor="seurat")
         if "highly_variable" in subset.var.columns and subset.var["highly_variable"].any():
@@ -661,7 +668,7 @@ def run_subset_annotation_refinement(
                 cluster_key,
                 marker_mgr,
                 top_n_markers=50,
-                use_raw=False,
+                use_raw=True,
                 key_added=f"{key_added}_{result_key}_marker_evidence",
             )
 
@@ -763,44 +770,101 @@ def run_marker_annotation_evidence(
     top_n_markers: int = 50,
     min_overlap: int = 1,
     min_confidence: float = 0.05,
-    use_raw: bool = True,
+    use_raw: bool = False,
+    layer: Optional[str] = None,
+    method: str = "overlap",
+    min_score_margin: float = 0.0,
+    min_marker_coverage: float = 0.0,
+    min_detection: float = 0.1,
+    min_auc: float = 0.5,
+    marker_summary: str = "max",
+    min_support_fraction: float = 0.5,
+    negative_penalty: float = 0.25,
+    refinement_min_confidence: Optional[float] = None,
+    refinement_min_score_margin: Optional[float] = None,
+    sample_col: Optional[str] = None,
+    parent_key: Optional[str] = None,
+    candidate_parents: Optional[Dict[str, str]] = None,
     key_added: str = "marker_annotation_evidence",
 ) -> pd.DataFrame:
     """
-    Score cluster labels from marker-manager overlap evidence.
+    Score candidate labels with overlap or native AUROC/detection evidence.
+
+    ``auroc_detection`` and ``auroc_consensus`` retain per-gene, per-candidate and optional per-sample
+    tables in the annotation namespace. Inputs must be explicitly selected
+    nonnegative log1p expression. Scores are uncalibrated, not probabilities.
+    Parent-restricted comparisons require both parent_key and candidate_parents.
+    ``auroc_consensus`` requires multi-marker support and applies negative-marker
+    evidence using ``min_support_fraction`` and ``negative_penalty`` (both [0, 1]).
+    These options do not change the legacy overlap or AUROC/detection score.
+    ``refinement_min_confidence`` and ``refinement_min_score_margin`` are only
+    supported in ``run_annotation_evidence(hierarchical=True, marker_options=...)``;
+    this flat scorer rejects non-None values instead of silently ignoring them.
 
     This function is intentionally cluster-level and auditable: it reports the
     winning label, confidence, matched genes, and runner-up for each cluster.
     """
-    if cluster_key not in adata.obs.columns:
-        raise KeyError(f"'{cluster_key}' not found in adata.obs.")
+    if refinement_min_confidence is not None or refinement_min_score_margin is not None:
+        raise ValueError("refinement_min_confidence/refinement_min_score_margin require "
+                         "run_annotation_evidence(hierarchical=True, marker_options=...)")
+    validate_annotation_cluster_ids(adata, cluster_key)
     if isinstance(marker_config, str):
         mgr = Manager(marker_config)
     elif isinstance(marker_config, Manager):
         mgr = marker_config
     else:
         raise TypeError("marker_config must be a file path or Manager instance.")
-    mgr.intersect_with(adata.raw if use_raw and adata.raw is not None else adata)
+    if method in {"auroc_detection", "auroc_consensus"}:
+        for name, value in {"min_support_fraction": min_support_fraction,
+                            "negative_penalty": negative_penalty}.items():
+            if not np.isfinite(value) or not 0 <= value <= 1:
+                raise ValueError(f"{name} must be finite and between 0 and 1")
+        return marker_auroc_evidence(
+            adata, cluster_key, mgr, layer=layer, use_raw=use_raw,
+            min_overlap=min_overlap, min_confidence=min_confidence,
+            min_score_margin=min_score_margin, min_marker_coverage=min_marker_coverage,
+            min_detection=min_detection, min_auc=min_auc, marker_summary=marker_summary,
+            sample_col=sample_col, parent_key=parent_key,
+            candidate_parents=candidate_parents, key_added=key_added,
+            consensus=method == "auroc_consensus",
+            min_support_fraction=min_support_fraction, negative_penalty=negative_penalty,
+        )
+    if method != "overlap":
+        raise ValueError("method must be 'overlap', 'auroc_detection' or 'auroc_consensus'")
+    if parent_key is not None or candidate_parents is not None:
+        raise ValueError("Explicit parent comparisons require method='auroc_detection' or 'auroc_consensus'")
+    if min_score_margin < 0 or not np.isfinite(min_score_margin):
+        raise ValueError("min_score_margin must be finite and nonnegative")
+    expression = resolve_annotation_expression(adata, layer=layer, use_raw=use_raw)
+    expected = {name: len(cell.markers) for name, cell in mgr.CELLS.items()}
+    mgr = deepcopy(mgr)
+    mgr.intersect_with(expression)
 
     if markers_df is None:
         rank_key = f"rank_genes_{cluster_key}"
         sc.tl.rank_genes_groups(
-            adata,
+            expression,
             groupby=cluster_key,
             method="wilcoxon",
-            use_raw=use_raw and adata.raw is not None,
+            use_raw=False,
             pts=True,
             key_added=rank_key,
         )
-        markers_df = sc.get.rank_genes_groups_df(adata, key=rank_key, group=None)
+        adata.uns[rank_key] = expression.uns[rank_key]
+        markers_df = sc.get.rank_genes_groups_df(expression, key=rank_key, group=None)
 
     marker_table = standardize_cluster_marker_table(
         markers_df,
         cluster_col=marker_group_col,
         gene_col=marker_gene_col,
-        keep_top_n_per_cluster=top_n_markers,
+        keep_top_n_per_cluster=None,
         drop_noise=True,
     )
+
+    for direction_col in ["score", "logfoldchanges"]:
+        if marker_table[direction_col].notna().any():
+            marker_table = marker_table[marker_table[direction_col] > 0].copy()
+    marker_table = marker_table.groupby("cluster", group_keys=False).head(top_n_markers)
 
     rows: List[Dict[str, Any]] = []
     cluster_series = adata.obs[cluster_key].astype(str)
@@ -811,7 +875,7 @@ def run_marker_annotation_evidence(
         for label, cell in mgr.CELLS.items():
             markers = [str(g) for g in getattr(cell, "markers", [])]
             marker_set = {gene.upper() for gene in markers}
-            if not marker_set:
+            if not marker_set or len(marker_set) / max(1, expected[label]) < min_marker_coverage:
                 continue
             matched = [gene for gene in cluster_genes if gene.upper() in marker_set]
             overlap = len(matched)
@@ -853,7 +917,10 @@ def run_marker_annotation_evidence(
         )
         winner = scored_labels[0] if scored_labels else None
         runner_up = scored_labels[1] if len(scored_labels) > 1 else None
-        if winner is None or float(winner["confidence"]) < min_confidence:
+        margin = (float(winner["confidence"]) - float(runner_up["confidence"])) if runner_up else (float(winner["confidence"]) if winner else 0.0)
+        if (winner is None or float(winner["confidence"]) < min_confidence
+                or margin < min_score_margin or (runner_up is not None and np.isclose(margin, 0))
+                or winner.get("n_negative_hits", 0) > 0):
             marker_label = "Unknown"
             confidence = 0.0
             matched_markers = ""
@@ -874,6 +941,9 @@ def run_marker_annotation_evidence(
                 "n_cells": int((cluster_series == str(cluster)).sum()),
                 "marker_label": marker_label,
                 "marker_confidence": confidence,
+                "marker_score_margin": margin,
+                "evidence_family": "marker",
+                "confidence_basis": "uncalibrated_marker_overlap",
                 "marker_overlap": int(winner["overlap"]) if winner else 0,
                 "marker_recall": float(winner["recall"]) if winner else 0.0,
                 "marker_precision": float(winner["precision"]) if winner else 0.0,
@@ -897,6 +967,9 @@ def run_marker_annotation_evidence(
     annotation_ns[f"{key_added}_params"] = sanitize_for_hdf5(
         {
             "cluster_key": cluster_key,
+            "method": method, "layer": layer, "use_raw": use_raw,
+            "min_score_margin": min_score_margin, "min_marker_coverage": min_marker_coverage,
+            "score_is_probability": False,
             "top_n_markers": int(top_n_markers),
             "min_overlap": int(min_overlap),
             "min_confidence": float(min_confidence),
@@ -914,6 +987,7 @@ def run_program_annotation_evidence(
     species: str = "human",
     tissue: Optional[str] = None,
     use_raw: bool = False,
+    layer: Optional[str] = None,
     min_genes: int = 3,
     top_n_programs: int = 5,
     score_suffix: str = "_program_score",
@@ -942,11 +1016,8 @@ def run_program_annotation_evidence(
     else:
         raise TypeError("program_config must be None, a file path, or Manager instance.")
 
-    source_var_names = (
-        set(adata.raw.var_names.astype(str))
-        if use_raw and adata.raw is not None
-        else set(adata.var_names.astype(str))
-    )
+    expression = resolve_annotation_expression(adata, layer=layer, use_raw=use_raw)
+    source_var_names = set(expression.var_names.astype(str))
     score_columns: Dict[str, str] = {}
     program_metadata: Dict[str, Dict[str, Any]] = {}
     skipped_rows: List[Dict[str, Any]] = []
@@ -970,11 +1041,12 @@ def run_program_annotation_evidence(
         if score_col in adata.obs.columns:
             adata.obs = adata.obs.drop(columns=[score_col])
         sc.tl.score_genes(
-            adata,
+            expression,
             gene_list=matched,
             score_name=score_col,
-            use_raw=use_raw and adata.raw is not None,
+            use_raw=False,
         )
+        adata.obs[score_col] = expression.obs[score_col]
         score_columns[str(program_name)] = score_col
 
     cluster_series = adata.obs[cluster_key].astype(str)
@@ -1060,7 +1132,8 @@ def run_program_annotation_evidence(
             "cluster_key": cluster_key,
             "species": species,
             "tissue": tissue,
-            "use_raw": bool(use_raw and adata.raw is not None),
+            "use_raw": use_raw,
+            "layer": layer,
             "min_genes": int(min_genes),
             "top_n_programs": int(top_n_programs),
             "score_suffix": score_suffix,
@@ -1272,6 +1345,16 @@ def build_llm_annotation_bundle(
     return bundle
 
 
+def _validate_reference_columns(adata, label_key, confidence_key):
+    """Validate explicitly requested columns without calculating evidence."""
+    if not label_key and confidence_key:
+        raise ValueError("reference_confidence_key requires reference_key")
+    if label_key and label_key not in adata.obs:
+        raise KeyError(f"Reference label column '{label_key}' not found in adata.obs")
+    if confidence_key and confidence_key not in adata.obs:
+        raise KeyError(f"Reference confidence column '{confidence_key}' not found in adata.obs")
+
+
 def _cluster_label_from_obs(
     adata: AnnData,
     cluster_key: str,
@@ -1279,27 +1362,31 @@ def _cluster_label_from_obs(
     confidence_key: Optional[str] = None,
 ) -> pd.DataFrame:
     """Aggregate a cell-level label column into cluster-level evidence."""
-    if not label_key or label_key not in adata.obs.columns:
-        return pd.DataFrame(columns=["cluster", "label", "confidence"])
+    columns = ["cluster", "label", "confidence", "reference_majority_fraction"]
+    _validate_reference_columns(adata, label_key, confidence_key)
+    if not label_key:
+        return pd.DataFrame(columns=columns)
     cluster_series = adata.obs[cluster_key].astype(str)
     rows = []
     for cluster in cluster_series.drop_duplicates().tolist():
         mask = cluster_series == str(cluster)
-        labels = adata.obs.loc[mask, label_key].astype(str)
-        labels = labels[labels.notna() & ~labels.isin(["nan", "None"])]
+        labels = adata.obs.loc[mask, label_key].dropna().astype(str)
+        labels = labels[~labels.str.strip().isin(["", "nan", "None", "<NA>", "Not_applicable"])]
         if labels.empty:
-            rows.append({"cluster": str(cluster), "label": "Unknown", "confidence": 0.0})
+            rows.append({"cluster": str(cluster), "label": "Unknown", "confidence": np.nan, "reference_majority_fraction": 0.0})
             continue
         counts = labels.value_counts()
         label = str(counts.index[0])
-        majority = float(counts.iloc[0] / max(1, counts.sum()))
+        majority = float(counts.iloc[0] / max(1, int(mask.sum())))
         if confidence_key and confidence_key in adata.obs.columns:
-            conf = pd.to_numeric(adata.obs.loc[mask, confidence_key], errors="coerce").mean()
-            confidence = float(np.nanmean([majority, conf])) if pd.notna(conf) else majority
+            winner_mask = mask & adata.obs[label_key].astype(str).eq(label)
+            conf = pd.to_numeric(adata.obs.loc[winner_mask, confidence_key], errors="coerce").mean()
+            confidence = float(conf) if pd.notna(conf) else np.nan
         else:
             confidence = majority
-        rows.append({"cluster": str(cluster), "label": label, "confidence": confidence})
-    return pd.DataFrame(rows)
+        rows.append({"cluster": str(cluster), "label": label if majority > 0.5 else "Unknown",
+                     "confidence": confidence, "reference_majority_fraction": majority})
+    return pd.DataFrame(rows, columns=columns)
 
 
 def _coerce_llm_evidence(
@@ -1320,6 +1407,8 @@ def _coerce_llm_evidence(
         df = pd.DataFrame(rows)
     else:
         raise TypeError("llm_annotations must be a DataFrame, dict, or None.")
+    if df.empty:
+        return pd.DataFrame(columns=["cluster", "llm_label", "llm_confidence"])
     if "cluster" not in df.columns:
         raise KeyError("llm_annotations must contain a 'cluster' column.")
     if "llm_label" not in df.columns and "label" in df.columns:
@@ -1495,14 +1584,24 @@ def merge_annotation_evidence(
     subtype_evidence: Optional[pd.DataFrame] = None,
     state_evidence: Optional[pd.DataFrame] = None,
     min_final_confidence: float = 0.2,
-    prefer_llm_when_confident: bool = True,
+    min_reference_confidence: float = 0.5,
+    min_reference_majority: float = 0.6,
+    prefer_llm_when_confident: bool = False,
     key_added: str = "annotation_review_table",
 ) -> pd.DataFrame:
     """
-    Merge reference, marker-manager, and LLM evidence into final cluster labels.
+    Merge source-filtered candidates without comparing score scales.
+
+    Conflicting marker/reference labels remain Unknown; LLM labels are review
+    suggestions only. All outputs need review. ``min_final_confidence`` and
+    ``prefer_llm_when_confident`` are retained for call compatibility but no
+    longer authorize cross-method score selection or automatic acceptance.
     """
-    if cluster_key not in adata.obs.columns:
-        raise KeyError(f"'{cluster_key}' not found in adata.obs.")
+    for name, value in {"min_reference_confidence": min_reference_confidence,
+                        "min_reference_majority": min_reference_majority}.items():
+        if not np.isfinite(value) or not 0 <= value <= 1:
+            raise ValueError(f"{name} must be finite and between 0 and 1")
+    validate_annotation_cluster_ids(adata, cluster_key)
 
     cluster_series = adata.obs[cluster_key].astype(str)
     base = pd.DataFrame(
@@ -1526,9 +1625,14 @@ def merge_annotation_evidence(
     )
     llm_df = _coerce_llm_evidence(llm_annotations)
 
-    merged = base.merge(reference_df, on="cluster", how="left")
-    merged = merged.merge(marker_df, on="cluster", how="left")
-    merged = merged.merge(llm_df, on="cluster", how="left")
+    marker_df = marker_df.drop(columns=["n_cells", "pct_cells"], errors="ignore")
+    for table in [reference_df, marker_df, llm_df]:
+        table["cluster"] = table["cluster"].astype(str)
+        if table["cluster"].duplicated().any():
+            raise ValueError("Annotation evidence must contain at most one row per cluster")
+    merged = base.merge(reference_df, on="cluster", how="left", validate="one_to_one")
+    merged = merged.merge(marker_df, on="cluster", how="left", validate="one_to_one")
+    merged = merged.merge(llm_df, on="cluster", how="left", validate="one_to_one")
 
     if review_table is not None and not review_table.empty and "cluster" in review_table.columns:
         optional_cols = [
@@ -1574,8 +1678,11 @@ def merge_annotation_evidence(
     ]:
         if evidence_df is not None and not evidence_df.empty and "cluster" in evidence_df.columns:
             sub = evidence_df[["cluster", "marker_label", "marker_confidence"]].copy()
+            sub["cluster"] = sub["cluster"].astype(str)
+            if sub["cluster"].duplicated().any():
+                raise ValueError("Hierarchical evidence must contain at most one row per cluster")
             sub = sub.rename(columns={"marker_label": label_col, "marker_confidence": conf_col})
-            merged = merged.merge(sub, on="cluster", how="left")
+            merged = merged.merge(sub, on="cluster", how="left", validate="one_to_one")
         else:
             merged[label_col] = "Unknown"
             merged[conf_col] = np.nan
@@ -1601,88 +1708,48 @@ def merge_annotation_evidence(
             for source, label, conf in candidates
             if label not in {"Unknown", "nan", "None", ""}
         ]
-        votes: Dict[str, List[tuple[str, float]]] = {}
-        for source, label, conf in usable:
-            votes.setdefault(label, []).append((source, conf))
-
-        conflicts = []
-        final_label = "Unknown"
+        # Scores have different scales. Never average/rank them across methods,
+        # and never use an LLM self-rating as independent identity evidence.
+        conflicts = sorted({label for _, label, _ in usable})
+        conflicts = conflicts if len(conflicts) > 1 else []
+        reference_passed = (
+            pd.notna(row.get("reference_confidence"))
+            and float(row["reference_confidence"]) >= min_reference_confidence
+            and float(row.get("reference_majority_fraction", 0)) >= min_reference_majority
+        )
+        biological = [(source, label, score) for source, label, score in usable
+                      if source != "llm" and (source != "reference" or reference_passed)]
+        final_label, confidence = "Unknown", 0.0
         decision = "insufficient_evidence"
-        confidence = 0.0
-        if votes:
-            if len(votes) > 1:
-                conflicts = sorted(votes)
-            agreement = {
-                label: {
-                    "sources": [s for s, _ in entries],
-                    "mean_conf": float(np.mean([c for _, c in entries])),
-                    "n_sources": len(entries),
-                }
-                for label, entries in votes.items()
-            }
-            agreed = [(label, info) for label, info in agreement.items() if info["n_sources"] >= 2]
-            if agreed:
-                final_label, info = sorted(
-                    agreed,
-                    key=lambda item: (item[1]["n_sources"], item[1]["mean_conf"], item[0]),
-                    reverse=True,
-                )[0]
-                confidence = min(1.0, 0.15 + 0.85 * float(info["mean_conf"]))
-                decision = "multi_source_agreement"
-            elif (
-                prefer_llm_when_confident
-                and row["llm_label"] not in {"Unknown", "nan", "None", ""}
-                and pd.notna(row["llm_confidence"])
-                and float(row["llm_confidence"]) >= 0.75
-            ):
-                final_label = row["llm_label"]
-                confidence = float(row["llm_confidence"])
-                decision = "llm_high_confidence"
-            else:
-                source, final_label, confidence = sorted(
-                    usable,
-                    key=lambda item: (item[2], item[0] == "marker", item[1]),
-                    reverse=True,
-                )[0]
-                decision = f"{source}_best_available"
+        if len({label for _, label, _ in biological}) > 1:
+            decision = "marker_reference_conflict"
+        elif biological:
+            # Marker and reference were filtered at their own source. Preserve
+            # the marker score for compatibility, not as a combined probability.
+            source, final_label, confidence = next(
+                (entry for entry in biological if entry[0] == "marker"), biological[0]
+            )
+            decision = "marker_reference_agreement" if len(biological) > 1 else f"{source}_candidate"
+        elif any(source == "llm" for source, _, _ in usable):
+            decision = "llm_suggestion_only"
 
-        # Apply suspect-flag penalties before threshold check
+        # Suspect flags remain review evidence, not score multipliers.
         suspect_flag = str(row.get("suspect_flag", "clean"))
-        suspect_penalties = {
-            "doublet_suspect": 0.3,
-            "stress_high": 0.6,
-            "ribosomal_dominant": 0.6,
-            "low_information": 0.7,
-            "mt_high": 0.8,
-        }
-        if suspect_flag in suspect_penalties:
-            confidence *= suspect_penalties[suspect_flag]
-            decision = f"{decision}_with_{suspect_flag}"
-
-        if confidence < min_final_confidence:
-            final_label = "Unknown"
-            decision = "below_confidence_threshold"
-
         warnings = []
+        if row["reference_label"] != "Unknown" and not reference_passed:
+            warnings.append("reference_below_source_threshold")
         if conflicts:
             warnings.append("evidence_conflict")
         if row.get("marker_label") == "Unknown" and row.get("reference_label") == "Unknown":
             warnings.append("weak_marker_reference_evidence")
         if suspect_flag != "clean":
             warnings.append(suspect_flag)
-        needs_review = bool(
-            conflicts or final_label == "Unknown" or confidence < 0.5 or suspect_flag != "clean"
-        )
+        needs_review = True  # Candidate generation never constitutes manual approval.
         final_rows.append(
             {
                 "final_label": final_label,
-                "lineage_label": str(row.get("lineage_label", "Unknown")),
-                "lineage_confidence": float(row.get("lineage_confidence", 0.0)) if pd.notna(row.get("lineage_confidence")) else 0.0,
-                "subtype_label": str(row.get("subtype_label", "Unknown")),
-                "subtype_confidence": float(row.get("subtype_confidence", 0.0)) if pd.notna(row.get("subtype_confidence")) else 0.0,
-                "state_label": str(row.get("state_label", "Unknown")),
-                "state_confidence": float(row.get("state_confidence", 0.0)) if pd.notna(row.get("state_confidence")) else 0.0,
                 "annotation_confidence": float(confidence),
+                "annotation_confidence_basis": "source_score_not_consensus_probability",
                 "decision": decision,
                 "conflicts": ",".join(conflicts),
                 "warnings": ",".join(warnings),
@@ -1691,7 +1758,11 @@ def merge_annotation_evidence(
             }
         )
 
-    final_df = pd.concat([merged.reset_index(drop=True), pd.DataFrame(final_rows)], axis=1)
+    decisions = pd.DataFrame(final_rows)
+    final_df = pd.concat(
+        [merged.drop(columns=decisions.columns, errors="ignore").reset_index(drop=True), decisions],
+        axis=1,
+    )
     for col in ANNOTATION_REVIEW_SCHEMA:
         if col not in final_df.columns:
             final_df[col] = "" if col not in {"needs_review", "n_cells", "pct_cells"} else np.nan
@@ -1713,7 +1784,12 @@ def merge_annotation_evidence(
             "reference_key": reference_key,
             "reference_confidence_key": reference_confidence_key,
             "min_final_confidence": float(min_final_confidence),
+            "min_reference_confidence": min_reference_confidence,
+            "min_reference_majority": min_reference_majority,
             "prefer_llm_when_confident": bool(prefer_llm_when_confident),
+            "selection_policy": "source_filtered_labels_conflicts_require_review",
+            "legacy_score_selection_parameters_applied": False,
+            "confidence_is_probability": False,
             "has_program_evidence": bool(
                 program_evidence is not None and not program_evidence.empty
             ),
@@ -1735,7 +1811,7 @@ def merge_annotation_evidence(
                 }
             )
         n_neg = row.get("n_negative_hits")
-        if n_neg is not None and int(n_neg) > 0:
+        if n_neg is not None and pd.notna(n_neg) and int(n_neg) > 0:
             posthoc_rows.append(
                 {
                     "cluster": str(row["cluster"]),
@@ -1761,6 +1837,8 @@ def run_annotation_evidence(
     marker_config: Optional[Union[str, Manager]] = None,
     reference_key: Optional[str] = None,
     reference_confidence_key: Optional[str] = None,
+    min_reference_confidence: float = 0.5,
+    min_reference_majority: float = 0.6,
     llm_annotations: Optional[Union[pd.DataFrame, Dict[str, Any]]] = None,
     llm_annotator: Optional[Any] = None,
     enrichment_dict: Optional[Dict[str, pd.DataFrame]] = None,
@@ -1768,6 +1846,10 @@ def run_annotation_evidence(
     group_col: Optional[str] = None,
     top_n_markers: int = 15,
     hierarchical: bool = False,
+    marker_method: str = "overlap",
+    layer: Optional[str] = None,
+    use_raw: bool = False,
+    marker_options: Optional[Dict[str, Any]] = None,
     species: str = "human",
     tissue: Optional[str] = None,
     key_added: str = "annotation_review_table",
@@ -1781,56 +1863,59 @@ def run_annotation_evidence(
     accepts one cluster payload and returns a dict with ``llm_label`` and optional
     ``llm_confidence``.
 
-    When ``hierarchical=True`` and ``marker_config`` is None, the function uses
-    built-in marker manager views (``lineage_annotation``, ``subtype_annotation``,
-    ``state_annotation``) to produce layered evidence rather than a single label.
+    ``hierarchical=True`` walks the marker-manager identity tree recursively,
+    restricting each comparison to the supported parent population. A failed
+    refinement retains its parent; states/programs remain separate evidence.
+    ``marker_options`` forwards thresholds to run_marker_annotation_evidence.
+    With hierarchy enabled, optional ``refinement_min_confidence`` and
+    ``refinement_min_score_margin`` override only comparisons below the roots.
+    Non-None refinement thresholds are rejected for flat annotation.
+    Matrix selection is explicit; X is used only when layer=None/use_raw=False.
     """
-    if cluster_key not in adata.obs.columns:
-        raise KeyError(f"'{cluster_key}' not found in adata.obs.")
+    validate_annotation_cluster_ids(adata, cluster_key)
 
     active_methods = set(methods or ())
+    supported_methods = {"reference", "celltypist", "marker_manager", "data_driven", "program", "program_scoring"}
+    if active_methods - supported_methods:
+        raise ValueError(f"Unknown annotation evidence methods: {sorted(active_methods - supported_methods)}")
+    # Disabled sources are absent from both the consensus and LLM payload.
+    if not ({"reference", "celltypist"} & active_methods):
+        reference_key = None
+        reference_confidence_key = None
+    else:
+        # Validate explicit source requests before scoring or invoking callbacks.
+        _validate_reference_columns(adata, reference_key, reference_confidence_key)
     marker_evidence = None
     lineage_evidence = None
     subtype_evidence = None
     state_evidence = None
     program_evidence = None
 
+    options = dict(marker_options or {})
+    reserved = {"method", "layer", "use_raw", "key_added", "sample_col", "markers_df"}
+    if reserved.intersection(options):
+        raise ValueError(f"marker_options contains reserved keys: {sorted(reserved.intersection(options))}")
+    options.setdefault("top_n_markers", max(top_n_markers, 20))
+    options["sample_col"] = sample_col
     if "marker_manager" in active_methods:
-        if hierarchical and marker_config is None:
-            lineage_mgr = get_marker_manager(species=species, tissue=tissue, view="lineage_annotation")
-            lineage_evidence = run_marker_annotation_evidence(
-                adata,
-                cluster_key,
-                lineage_mgr,
-                markers_df=markers_df,
-                top_n_markers=max(top_n_markers, 20),
-                key_added="lineage_annotation_evidence",
+        mgr = (Manager(marker_config) if isinstance(marker_config, str) else marker_config)
+        if mgr is None:
+            mgr = get_marker_manager(
+                species=species, tissue=tissue,
+                view=None if hierarchical else "global_annotation",
             )
-            subtype_mgr = get_marker_manager(species=species, tissue=tissue, view="subtype_annotation")
-            subtype_evidence = run_marker_annotation_evidence(
-                adata,
-                cluster_key,
-                subtype_mgr,
-                markers_df=markers_df,
-                top_n_markers=max(top_n_markers, 20),
-                key_added="subtype_annotation_evidence",
+        if hierarchical:
+            marker_evidence = hierarchical_marker_evidence(
+                adata, cluster_key, mgr, run_marker_annotation_evidence,
+                layer=layer, use_raw=use_raw, method=marker_method, options=options,
             )
-            state_mgr = get_marker_manager(species=species, tissue=tissue, view="state_annotation")
-            state_evidence = run_marker_annotation_evidence(
-                adata,
-                cluster_key,
-                state_mgr,
-                markers_df=markers_df,
-                top_n_markers=max(top_n_markers, 20),
-                key_added="state_annotation_evidence",
-            )
-        elif marker_config is not None:
+            lineage_evidence = marker_evidence[["cluster", "lineage_label", "lineage_confidence"]].rename(columns={"lineage_label": "marker_label", "lineage_confidence": "marker_confidence"})
+            subtype_evidence = marker_evidence[["cluster", "subtype_label", "subtype_confidence"]].rename(columns={"subtype_label": "marker_label", "subtype_confidence": "marker_confidence"})
+            marker_evidence = marker_evidence.drop(columns=["lineage_label", "subtype_label", "lineage_confidence", "subtype_confidence"])
+        else:
             marker_evidence = run_marker_annotation_evidence(
-                adata,
-                cluster_key,
-                marker_config,
-                markers_df=markers_df,
-                top_n_markers=max(top_n_markers, 20),
+                adata, cluster_key, mgr, markers_df=markers_df, method=marker_method,
+                layer=layer, use_raw=use_raw, **options,
             )
 
     if "program" in active_methods or "program_scoring" in active_methods:
@@ -1839,6 +1924,8 @@ def run_annotation_evidence(
             cluster_key,
             species=species,
             tissue=tissue,
+            layer=layer,
+            use_raw=use_raw,
             top_n_programs=5,
             key_added="program_annotation_evidence",
         )
@@ -1881,6 +1968,8 @@ def run_annotation_evidence(
         if {"reference", "celltypist"} & active_methods
         else None,
         reference_confidence_key=reference_confidence_key,
+        min_reference_confidence=min_reference_confidence,
+        min_reference_majority=min_reference_majority,
         llm_annotations=llm_annotations if "data_driven" in active_methods else None,
         program_evidence=program_evidence,
         lineage_evidence=lineage_evidence,

@@ -1,0 +1,20 @@
+{
+  "reason": "Development P1/P2 initial grid preserved roots but subtype F1=0; within-parent positive identity scores 0.03-0.09 fall below broad threshold. This amendment is based exclusively on development evidence, before independent prediction. Single-cluster parents still cannot be refined.",
+  "parent_design": "development_design.json",
+  "root_parameters": "selected_profile.json frozen from original six-trial grid",
+  "refinement_min_confidence": [
+    0.03,
+    0.05,
+    0.1
+  ],
+  "refinement_min_score_margin": [
+    0.01,
+    0.05
+  ],
+  "selection": "Same eligible constraint and objective as initial design; include initial selected profile as comparator. Tie: higher refinement confidence then higher margin. No marker changes or donor-specific parameters.",
+  "development_donors": [
+    "P1",
+    "P2"
+  ],
+  "independent_data_used_for_selection": false
+}

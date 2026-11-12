@@ -1,0 +1,46 @@
+reference_class	method	donor_equal_f1	total_support	n_donors
+CD14+ Mono	B_overlap_flat	0.18427893718882207	3827	6
+CD14+ Mono	C_auroc_flat	0.5411529452338966	3827	6
+CD14+ Mono	D_auroc_hierarchical	0.0	3827	6
+CD16+ Mono	B_overlap_flat	0.7870335341636977	561	6
+CD16+ Mono	C_auroc_flat	0.7870335341636977	561	6
+CD16+ Mono	D_auroc_hierarchical	0.0	561	6
+CD4+ Tm	B_overlap_flat	0.0	1318	6
+CD4+ Tm	C_auroc_flat	0.003968253968253967	1318	6
+CD4+ Tm	D_auroc_hierarchical	0.7536484633348673	1318	6
+CD4+ Tn	B_overlap_flat	0.0	1021	6
+CD4+ Tn	C_auroc_flat	0.0	1021	6
+CD4+ Tn	D_auroc_hierarchical	0.6741474830556072	1021	6
+CD8+ Tm	B_overlap_flat	0.0	1032	6
+CD8+ Tm	C_auroc_flat	0.0	1032	6
+CD8+ Tm	D_auroc_hierarchical	0.0	1032	6
+CD8+ Tn	B_overlap_flat	0.0	666	6
+CD8+ Tn	C_auroc_flat	0.0	666	6
+CD8+ Tn	D_auroc_hierarchical	0.0	666	6
+Gamma delta T	B_overlap_flat	0.12471655328798187	222	6
+Gamma delta T	C_auroc_flat	0.0	222	6
+Gamma delta T	D_auroc_hierarchical	0.0213903743315508	222	6
+MAIT	B_overlap_flat	0.0	251	6
+MAIT	C_auroc_flat	0.0	251	6
+MAIT	D_auroc_hierarchical	0.16040955631399317	251	6
+Memory B	B_overlap_flat	0.0	266	6
+Memory B	C_auroc_flat	0.0	266	6
+Memory B	D_auroc_hierarchical	0.0	266	6
+Naive B	B_overlap_flat	0.0	486	6
+Naive B	C_auroc_flat	0.0	486	6
+Naive B	D_auroc_hierarchical	0.0	486	6
+Plasmablast	B_overlap_flat	0.0	15	5
+Plasmablast	C_auroc_flat	0.0	15	5
+Plasmablast	D_auroc_hierarchical	0.0	15	5
+Treg	B_overlap_flat	0.0	113	6
+Treg	C_auroc_flat	0.0	113	6
+Treg	D_auroc_hierarchical	0.0	113	6
+cDC1	B_overlap_flat	0.0	15	5
+cDC1	C_auroc_flat	0.0	15	5
+cDC1	D_auroc_hierarchical	0.0	15	5
+cDC2	B_overlap_flat	0.4259469696969697	178	6
+cDC2	C_auroc_flat	0.0	178	6
+cDC2	D_auroc_hierarchical	0.5643117495711836	178	6
+pDC	B_overlap_flat	0.16666666666666666	59	6
+pDC	C_auroc_flat	0.0	59	6
+pDC	D_auroc_hierarchical	0.006289308176100617	59	6

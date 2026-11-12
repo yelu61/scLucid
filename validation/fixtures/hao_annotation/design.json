@@ -1,0 +1,30 @@
+{
+  "dataset": "Hao2021_UniVI_22883697",
+  "selection": "time == 0 only; sort SHA256(seed|donor|original_cell_id), first 2000 per donor",
+  "seed": 42,
+  "n_per_donor": 2000,
+  "development_donors": [
+    "P1",
+    "P2"
+  ],
+  "test_donors": [
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "marker_source": "src/scLucid/resources/marker_registry_human.toml",
+  "marker_source_sha256": "8c11197ae0895948ce5079fa772281f28711947b0f85022b8a9d0895f26682de",
+  "marker_policy": "exact existing markers/negative markers; selected PBMC identity nodes; CD4/CD8 TCM and TEM pooled as memory; no phenotype-derived markers",
+  "scenarios": [
+    "full_panel",
+    "without_nk",
+    "without_cd8"
+  ],
+  "protein_gate": "development-only two-component GMM on log1p ADT per-cell normalization to 1e4; posterior >=.9/<=.1; both CD3 clones positive, both CD4 clones and both CD8 clones reciprocal; min mixtureweight .05, pooled-SD separation >=1.5, 10-bootstrap mean assignment agreement >=.90",
+  "protein_subtype": "NOT_ASSESSED: CCR7 absent; CD45RA alone cannot distinguish naive from TEMRA",
+  "statistics": "per-donor accuracy/F1/coverage; donor-equal paired effects descriptive only; no cell-level significance",
+  "historical_A": "NOT_RECONSTRUCTED; B is current overlap control"
+}

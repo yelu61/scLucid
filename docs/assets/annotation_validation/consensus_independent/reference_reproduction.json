@@ -1,0 +1,22 @@
+{
+  "status": "EXACT_MATCH",
+  "n_cells": 20000,
+  "n_donors": 20,
+  "all_columns_exactly_equal": true,
+  "serialized_bytes_exactly_equal": true,
+  "truth_sha256": "7ae7fd705cc13a085753ccb1900cb3fa36f02f3c5878e715081c751dd39be6a2",
+  "protocol_sha256": "7722bb82904456610261a1f5e62bb9ba71efa577bd44c0fc413fd9e40a868114",
+  "original_construction_source_sha256": "8d53755e07e381600ef63c450a6ab2d02316e8baf26e4c40527b9600375b7afb",
+  "reproduction_script_sha256": "cdf2ff5bcff2bab4f416848a5b7ddd31730d9b3de43e7ea10206a3ba0d00415b",
+  "label_counts": {
+    "": 7541,
+    "CD4+ T": 4727,
+    "CD8+ T": 2929,
+    "CD4+ Tm": 2687,
+    "T cells": 1068,
+    "CD8+ Tm": 1048
+  },
+  "posterior_refit": false,
+  "RNA_or_annotation_predictions_read": false,
+  "primary_prepared_and_protocol_modified": false
+}

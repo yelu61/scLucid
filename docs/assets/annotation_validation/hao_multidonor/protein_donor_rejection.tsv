@@ -1,0 +1,55 @@
+n_total	n_ood	n_in_panel	n_unmapped_reference	n_in_panel_strict_unknown	in_panel_strict_unknown_rate	n_in_panel_evaluable_lineage	n_in_panel_rejected_lineage	in_panel_lineage_rejection_rate	n_in_panel_evaluable_family	n_in_panel_rejected_family	in_panel_family_rejection_rate	n_in_panel_evaluable_subtype	n_in_panel_rejected_subtype	in_panel_subtype_rejection_rate	n_strict_unknown	strict_unknown_rate	n_correct_ancestor_fallback	correct_ancestor_fallback_rate	n_incorrect_fine_assignment	incorrect_fine_assignment_rate	n_incorrect_coarse_assignment	incorrect_coarse_assignment_rate	donor	method	scenario	reference_source	level
+2000	0	830	1170	375	0.45180722891566266	830	375	0.45180722891566266	553	453	0.8191681735985533	0	0		0		0		0		0		P3	B_overlap_flat	full_panel	protein_posthoc	ontology_rejection
+2000	235	595	1170	13	0.021848739495798318	830	52	0.06265060240963856	318	179	0.5628930817610063	0	0		39	0.16595744680851063	111	0.4723404255319149	84	0.3574468085106383	1	0.00425531914893617	P3	B_overlap_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	830	1170	378	0.45542168674698796	830	378	0.45542168674698796	553	455	0.8227848101265823	0	0		0		0		0		0		P3	B_overlap_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	830	1170	776	0.9349397590361446	830	776	0.9349397590361446	553	512	0.9258589511754068	0	0		0		0		0		0		P3	C_auroc_flat	full_panel	protein_posthoc	ontology_rejection
+2000	235	595	1170	581	0.9764705882352941	830	776	0.9349397590361446	318	317	0.9968553459119497	0	0		195	0.8297872340425532	0	0.0	40	0.1702127659574468	0	0.0	P3	C_auroc_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	830	1170	776	0.9349397590361446	830	776	0.9349397590361446	553	512	0.9258589511754068	0	0		0		0		0		0		P3	C_auroc_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	830	1170	0	0.0	830	0	0.0	553	0	0.0	0	0		0		0		0		0		P3	D_auroc_hierarchical	full_panel	protein_posthoc	ontology_rejection
+2000	235	595	1170	0	0.0	830	0	0.0	318	0	0.0	0	0		0	0.0	0	0.0	233	0.9914893617021276	2	0.00851063829787234	P3	D_auroc_hierarchical	without_cd8	protein_posthoc	ontology_rejection
+2000	0	830	1170	0	0.0	830	0	0.0	553	0	0.0	0	0		0		0		0		0		P3	D_auroc_hierarchical	without_nk	protein_posthoc	ontology_rejection
+2000	0	930	1070	146	0.15698924731182795	930	146	0.15698924731182795	529	480	0.9073724007561437	0	0		0		0		0		0		P4	B_overlap_flat	full_panel	protein_posthoc	ontology_rejection
+2000	300	630	1070	142	0.2253968253968254	930	146	0.15698924731182795	229	225	0.982532751091703	0	0		4	0.013333333333333334	251	0.8366666666666667	0	0.0	45	0.15	P4	B_overlap_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	930	1070	146	0.15698924731182795	930	146	0.15698924731182795	529	480	0.9073724007561437	0	0		0		0		0		0		P4	B_overlap_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	930	1070	929	0.9989247311827957	930	929	0.9989247311827957	529	529	1.0	0	0		0		0		0		0		P4	C_auroc_flat	full_panel	protein_posthoc	ontology_rejection
+2000	300	630	1070	614	0.9746031746031746	930	869	0.9344086021505377	229	225	0.982532751091703	0	0		255	0.85	0	0.0	45	0.15	0	0.0	P4	C_auroc_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	930	1070	929	0.9989247311827957	930	929	0.9989247311827957	529	529	1.0	0	0		0		0		0		0		P4	C_auroc_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	930	1070	1	0.001075268817204301	930	1	0.001075268817204301	529	49	0.09262759924385633	0	0		0		0		0		0		P4	D_auroc_hierarchical	full_panel	protein_posthoc	ontology_rejection
+2000	300	630	1070	1	0.0015873015873015873	930	1	0.001075268817204301	229	0	0.0	0	0		0	0.0	0	0.0	300	1.0	0	0.0	P4	D_auroc_hierarchical	without_cd8	protein_posthoc	ontology_rejection
+2000	0	930	1070	1	0.001075268817204301	930	1	0.001075268817204301	529	49	0.09262759924385633	0	0		0		0		0		0		P4	D_auroc_hierarchical	without_nk	protein_posthoc	ontology_rejection
+2000	0	581	1419	256	0.4406196213425129	581	256	0.4406196213425129	417	249	0.5971223021582733	0	0		0		0		0		0		P5	B_overlap_flat	full_panel	protein_posthoc	ontology_rejection
+2000	306	275	1419	0	0.0	581	0	0.0	111	36	0.32432432432432434	0	0		0	0.0	171	0.5588235294117647	135	0.4411764705882353	0	0.0	P5	B_overlap_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	581	1419	257	0.4423407917383821	581	257	0.4423407917383821	417	249	0.5971223021582733	0	0		0		0		0		0		P5	B_overlap_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	581	1419	580	0.9982788296041308	581	580	0.9982788296041308	417	417	1.0	0	0		0		0		0		0		P5	C_auroc_flat	full_panel	protein_posthoc	ontology_rejection
+2000	306	275	1419	274	0.9963636363636363	581	580	0.9982788296041308	111	111	1.0	0	0		306	1.0	0	0.0	0	0.0	0	0.0	P5	C_auroc_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	581	1419	580	0.9982788296041308	581	580	0.9982788296041308	417	417	1.0	0	0		0		0		0		0		P5	C_auroc_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	581	1419	74	0.12736660929432014	581	74	0.12736660929432014	417	167	0.40047961630695444	0	0		0		0		0		0		P5	D_auroc_hierarchical	full_panel	protein_posthoc	ontology_rejection
+2000	306	275	1419	61	0.22181818181818183	581	74	0.12736660929432014	111	0	0.0	0	0		13	0.042483660130718956	0	0.0	292	0.954248366013072	1	0.0032679738562091504	P5	D_auroc_hierarchical	without_cd8	protein_posthoc	ontology_rejection
+2000	0	581	1419	75	0.12908777969018934	581	75	0.12908777969018934	417	167	0.40047961630695444	0	0		0		0		0		0		P5	D_auroc_hierarchical	without_nk	protein_posthoc	ontology_rejection
+2000	0	449	1551	213	0.47438752783964366	449	213	0.47438752783964366	289	289	1.0	0	0		0		0		0		0		P6	B_overlap_flat	full_panel	protein_posthoc	ontology_rejection
+2000	112	337	1551	0	0.0	449	0	0.0	177	77	0.4350282485875706	0	0		0	0.0	62	0.5535714285714286	50	0.44642857142857145	0	0.0	P6	B_overlap_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	449	1551	213	0.47438752783964366	449	213	0.47438752783964366	289	289	1.0	0	0		0		0		0		0		P6	B_overlap_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	449	1551	448	0.9977728285077951	449	448	0.9977728285077951	289	289	1.0	0	0		0		0		0		0		P6	C_auroc_flat	full_panel	protein_posthoc	ontology_rejection
+2000	112	337	1551	336	0.9970326409495549	449	448	0.9977728285077951	177	177	1.0	0	0		112	1.0	0	0.0	0	0.0	0	0.0	P6	C_auroc_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	449	1551	448	0.9977728285077951	449	448	0.9977728285077951	289	289	1.0	0	0		0		0		0		0		P6	C_auroc_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	449	1551	1	0.0022271714922048997	449	1	0.0022271714922048997	289	26	0.08996539792387544	0	0		0		0		0		0		P6	D_auroc_hierarchical	full_panel	protein_posthoc	ontology_rejection
+2000	112	337	1551	1	0.002967359050445104	449	1	0.0022271714922048997	177	0	0.0	0	0		0	0.0	0	0.0	112	1.0	0	0.0	P6	D_auroc_hierarchical	without_cd8	protein_posthoc	ontology_rejection
+2000	0	449	1551	1	0.0022271714922048997	449	1	0.0022271714922048997	289	26	0.08996539792387544	0	0		0		0		0		0		P6	D_auroc_hierarchical	without_nk	protein_posthoc	ontology_rejection
+2000	0	505	1495	357	0.7069306930693069	505	357	0.7069306930693069	319	319	1.0	0	0		0		0		0		0		P7	B_overlap_flat	full_panel	protein_posthoc	ontology_rejection
+2000	201	304	1495	0	0.0	505	0	0.0	118	38	0.3220338983050847	0	0		0	0.0	58	0.2885572139303483	143	0.7114427860696517	0	0.0	P7	B_overlap_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	505	1495	358	0.7089108910891089	505	358	0.7089108910891089	319	319	1.0	0	0		0		0		0		0		P7	B_overlap_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	505	1495	505	1.0	505	505	1.0	319	319	1.0	0	0		0		0		0		0		P7	C_auroc_flat	full_panel	protein_posthoc	ontology_rejection
+2000	201	304	1495	304	1.0	505	505	1.0	118	118	1.0	0	0		201	1.0	0	0.0	0	0.0	0	0.0	P7	C_auroc_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	505	1495	505	1.0	505	505	1.0	319	319	1.0	0	0		0		0		0		0		P7	C_auroc_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	505	1495	0	0.0	505	0	0.0	319	95	0.29780564263322884	0	0		0		0		0		0		P7	D_auroc_hierarchical	full_panel	protein_posthoc	ontology_rejection
+2000	201	304	1495	0	0.0	505	0	0.0	118	0	0.0	0	0		0	0.0	0	0.0	201	1.0	0	0.0	P7	D_auroc_hierarchical	without_cd8	protein_posthoc	ontology_rejection
+2000	0	505	1495	0	0.0	505	0	0.0	319	95	0.29780564263322884	0	0		0		0		0		0		P7	D_auroc_hierarchical	without_nk	protein_posthoc	ontology_rejection
+2000	0	831	1169	399	0.48014440433212996	831	399	0.48014440433212996	542	393	0.7250922509225092	0	0		0		0		0		0		P8	B_overlap_flat	full_panel	protein_posthoc	ontology_rejection
+2000	326	505	1169	0	0.0	831	0	0.0	216	62	0.28703703703703703	0	0		0	0.0	211	0.647239263803681	109	0.3343558282208589	6	0.018404907975460124	P8	B_overlap_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	831	1169	421	0.50661853188929	831	421	0.50661853188929	542	399	0.7361623616236163	0	0		0		0		0		0		P8	B_overlap_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	831	1169	831	1.0	831	831	1.0	542	542	1.0	0	0		0		0		0		0		P8	C_auroc_flat	full_panel	protein_posthoc	ontology_rejection
+2000	326	505	1169	505	1.0	831	831	1.0	216	216	1.0	0	0		326	1.0	0	0.0	0	0.0	0	0.0	P8	C_auroc_flat	without_cd8	protein_posthoc	ontology_rejection
+2000	0	831	1169	831	1.0	831	831	1.0	542	542	1.0	0	0		0		0		0		0		P8	C_auroc_flat	without_nk	protein_posthoc	ontology_rejection
+2000	0	831	1169	0	0.0	831	0	0.0	542	149	0.27490774907749077	0	0		0		0		0		0		P8	D_auroc_hierarchical	full_panel	protein_posthoc	ontology_rejection
+2000	326	505	1169	0	0.0	831	0	0.0	216	0	0.0	0	0		0	0.0	0	0.0	326	1.0	0	0.0	P8	D_auroc_hierarchical	without_cd8	protein_posthoc	ontology_rejection
+2000	0	831	1169	0	0.0	831	0	0.0	542	149	0.27490774907749077	0	0		0		0		0		0		P8	D_auroc_hierarchical	without_nk	protein_posthoc	ontology_rejection

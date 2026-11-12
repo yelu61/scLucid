@@ -1,0 +1,93 @@
+# Frozen existing registry marker definitions; no evaluation-driven tuning.
+
+[[identity]]
+name = "T cells"
+markers = ["CD3D", "CD3E", "CD3G", "TRAC", "CD2", "CD4", "CD8A", "IL7R", "TCF7", "LEF1", "SELL", "CD27"]
+negative_markers = ["MS4A1", "CD79A", "CD79B", "LYZ", "EPCAM", "PECAM1", "COL1A1"]
+
+[[identity.minor]]
+name = "CD4+ T"
+markers = ["CD4", "CD40LG", "FOXP3", "IL7R", "CCR7"]
+
+[[identity.minor.minor]]
+name = "CD4+ Tn"
+markers = ["TCF7", "SELL", "CCR7", "LEF1", "MAL"]
+
+[[identity.minor.minor]]
+name = "CD4+ Tm"
+markers = ["IL7R", "S100A4", "GZMK", "CCL4", "CAPG"]
+
+[[identity.minor.minor]]
+name = "Treg"
+markers = ["FOXP3", "IL2RA", "CTLA4", "TNFRSF9", "RTKN2"]
+
+[[identity.minor]]
+name = "CD8+ T"
+markers = ["CD8A", "CD8B", "GZMA", "GZMB"]
+
+[[identity.minor.minor]]
+name = "CD8+ Tn"
+markers = ["TCF7", "SELL", "CCR7", "LEF1", "MAL"]
+
+[[identity.minor.minor]]
+name = "CD8+ Tm"
+markers = ["IL7R", "EOMES", "GZMK", "CCL4", "CAPG"]
+
+[[identity.minor]]
+name = "MAIT"
+markers = ["TRAV1-2", "SLC4A10", "KLRB1", "ZBTB16"]
+
+[[identity.minor]]
+name = "Gamma delta T"
+markers = ["TRDC", "TRGC1", "TRGC2", "NKG7"]
+
+[[identity]]
+name = "B cells"
+markers = ["MS4A1", "CD19", "CD79A", "CD79B", "BANK1", "PAX5", "IGHM", "IGHD", "CD22"]
+negative_markers = ["CD3D", "CD3E", "TRAC", "NKG7", "LYZ", "EPCAM", "PECAM1"]
+
+[[identity.minor]]
+name = "Naive B"
+markers = ["TCL1A", "FCER2", "IGHD", "YBX3"]
+
+[[identity.minor]]
+name = "Memory B"
+markers = ["CD27", "IGHG1", "AIM2", "ITGB1"]
+
+[[identity.minor]]
+name = "Plasmablast"
+markers = ["TXNDC5", "MYDGF", "MZB1", "PRDM1"]
+
+[[identity]]
+name = "NK cells"
+markers = ["NCAM1", "NKG7", "KLRF1", "KLRD1", "GNLY", "FCGR3A", "GZMB", "PRF1", "CD244"]
+negative_markers = ["CD3D", "CD3E", "TRAC", "MS4A1", "CD79A", "LYZ", "EPCAM", "PECAM1"]
+
+[[identity]]
+name = "Monocytes"
+markers = ["FCN1", "S100A8", "S100A9", "CD14", "VCAN", "LYZ", "S100A12", "CD36"]
+negative_markers = ["CD3D", "CD3E", "MS4A1", "NKG7", "EPCAM", "PECAM1", "COL1A1"]
+
+[[identity.minor]]
+name = "CD14+ Mono"
+markers = ["FCN1", "HLA-DQB1", "S100A9", "CSF3R", "S100A8"]
+
+[[identity.minor]]
+name = "CD16+ Mono"
+markers = ["FCGR3A", "LST1", "LILRB2", "HK3"]
+
+[[identity]]
+name = "Dendritic cells"
+markers = ["CD74", "FLT3", "ITGAX", "CD1C"]
+
+[[identity.minor]]
+name = "pDC"
+markers = ["LILRA4", "GZMB", "IL3RA", "TCF4"]
+
+[[identity.minor]]
+name = "cDC1"
+markers = ["CLEC9A", "XCR1", "CADM1"]
+
+[[identity.minor]]
+name = "cDC2"
+markers = ["CD1C", "FCER1A", "CLEC10A"]

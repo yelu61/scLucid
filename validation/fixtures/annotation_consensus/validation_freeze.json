@@ -1,0 +1,50 @@
+{
+  "frozen_at_utc": "2026-10-14T16:17:08.332030+00:00",
+  "selected_using_only": [
+    "P1",
+    "P2"
+  ],
+  "independent_annotation_predictions_seen": false,
+  "marker_options": {
+    "min_overlap": 2,
+    "min_marker_coverage": 0.25,
+    "min_detection": 0.1,
+    "min_auc": 0.55,
+    "min_score_margin": 0.05,
+    "negative_penalty": 0.25,
+    "marker_summary": "mean",
+    "top_n_markers": 50,
+    "min_confidence": 0.25,
+    "min_support_fraction": 0.4,
+    "refinement_min_confidence": 0.25,
+    "refinement_min_score_margin": 0.05
+  },
+  "development_final_profile_sha256": "4bffc285b56e2dcf317e06d99c2e8bc799f6bfcd80424c13f719585d9acc6c55",
+  "external_gate_protocol_sha256": "ec935407a086324cb56d7c667a6817eaf6bea2c04703385c5167211fac62f494",
+  "source_sha256": {
+    "src/scLucid/analysis/annotation/marker_metrics.py": "bb3ea2f21ecafd400e8e5be8e8091b2db9247d06974371a3198dfd439225bad3",
+    "src/scLucid/analysis/annotation/scoring.py": "8d931b06c7e1537fe7b0a98c0a792e6481dd38b902fb655f9b772056c3eb6884",
+    "src/scLucid/analysis/annotation/__init__.py": "26a6f243a1ec6201e5c5acc9f6c85cdecefaa40d0673621800df4088e14f4b81",
+    "src/scLucid/analysis/annotation/core.py": "8ccf9d98986850c564fef5843d10ba3b1138bb880b4a8eca1a2bd3fde9759bdf",
+    "src/scLucid/analysis/annotation/review.py": "6f405830ce7ea24c260646d6e59eb61a22b949fbc00dd088171f7b7bc12ca1d8",
+    "src/scLucid/analysis/annotation/hierarchy.py": "c152ab07c36f10a4d496bbb7448731328c3c756321ae1afa1bc11b63362cf16c",
+    "src/scLucid/analysis/annotation/utils.py": "f629498ccfe7e41ddbf984ad6395c55506acf4ea4d64b75df21606ede9268bc6",
+    "src/scLucid/analysis/annotation/cluster.py": "082bbb4ced4a69a46ab397729111683d36b742138c4431364235810e1e2a3135",
+    "src/scLucid/analysis/annotation/reference.py": "767906dd7e10fc1b3220ea26222552cf6244bfdf5ab3cab8fccc7e2ecaa58db0",
+    "src/scLucid/analysis/annotation/workflow.py": "88f770cdf8b6e2d48255b4ebba7d398c6383a2ccfa7de0846740ddf3a73f3fd2",
+    "src/scLucid/analysis/annotation/mapping.py": "65021137c2abf0e7e61a7777515231a1f21f0cb5413eea2e096cb11bb153efc2",
+    "src/scLucid/analysis/annotation/expression.py": "5cedc21b789ceb41e5a9f170ccfee8428033316a84e26c1c21430b467be476fa",
+    "src/scLucid/analysis/annotation/evidence.py": "ff431f93f8a3f7d4767648fedc1bf8f4c859aa58364c2974c6da7cacd1a41548",
+    "src/scLucid/analysis/annotation/report.py": "677accb29abbcc0801c609166ba71785036b4d647171bcf1379fc5e07d5341f1",
+    "src/scLucid/utils/manager.py": "3aec6aecb7cd86174008ee2a1c2d7b2afb92c06c5c1a1301b5258ed46862aad6",
+    "src/scLucid/analysis/config.py": "50876a842176352521497d2dc788f35dd9a7680185636020d19bd6e35a1adc20",
+    "validation/analysis/run_multidonor_annotation_benchmark.py": "63863f38e0d500f3ac4849be9047a2693d5284aebd3cd7ad8f13fce5d4ca8037",
+    "validation/analysis/run_public_annotation_benchmark.py": "c8034dda64fc484949529b6012589d28cb9aa6d7b0dc0331c4a577bc44920097",
+    "validation/analysis/validate_annotation_consensus.py": "17d04cba15b0407b153a22f6e1fe00a7e514a28c4fd7e283f045d99c9ded170f",
+    "validation/analysis/prepare_kotliarov_annotation_benchmark.py": "9c0a48649a67f0e704e74a1db2aa2324db057b4e814af430ec46d95c7c124e7d",
+    "validation/fixtures/hao_annotation/panel.toml": "03982efa5ef4c39fab92a6aee1c89e0c47b18726c2d3a9b331c7e589eb26ea05",
+    "validation/fixtures/hao_annotation/ontology.json": "741dba27e406b5e24c646379a5bd019bd335ebc8a5d2b78e7cdc73ceab8fd212",
+    "examples/03_notebooks/Step2-Celltype_annotation.ipynb": "c4e5108358ae01dcc2cf58c84106c6aa7fea73e659fa729d7223477b6fff5a8e"
+  },
+  "scope": "No source, panel, clustering or annotation parameter tuning after independent evaluation; no default promotion inferred. Reference-only ADT diagnostics may identify unsupported endpoints, never tune RNA annotation."
+}

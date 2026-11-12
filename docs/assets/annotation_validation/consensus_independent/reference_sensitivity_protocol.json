@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "frozen_at_utc": "2026-10-14T16:18:39.341606+00:00",
+  "status": "ADDED_AFTER_ADT_QC; sensitivity analysis only, not a replacement primary endpoint",
+  "timing": "Original before-annotation computation may already be running; no annotation predictions/results read by this preparation",
+  "motivation": "Frozen CD14 two-component fit has no posterior>=0.9 positives and only about one-quarter posterior<=0.1 negatives; requiring CD14 negativity discards many otherwise decisive CD3/CD4 protein phenotypes",
+  "modification": "T=CD3_PROT posterior>=0.9 and CD19_PROT posterior<=0.1; remove CD14 negative requirement only",
+  "unchanged": {
+    "GMM_fits": "Reused original frozen posterior table; no refit",
+    "positive_threshold": 0.9,
+    "negative_threshold": 0.1,
+    "CD4_family": "T and CD4_PROT>=0.9 and CD8_PROT<=0.1",
+    "CD8_family": "T and CD8_PROT>=0.9 and CD4_PROT<=0.1",
+    "naive": "Exclusive CD4/CD8 T family and CD45RA_PROT>=0.9 and CD197_PROT>=0.9 and CD45RO_PROT<=0.1",
+    "memory": "Exclusive CD4/CD8 T family and CD45RO_PROT>=0.9 and CD45RA_PROT<=0.1"
+  },
+  "scope": "T-only phenotype sensitivity; non-T reference labels empty; all original sampled cells retained",
+  "claim_boundary": "Orthogonal protein phenotype proxy, not complete or calibrated cell-identity gold standard; compare alongside unchanged primary reference, never choose RNA parameters or prefer a reference based on annotation performance",
+  "source_sha256": {
+    "protocol.json": "ec935407a086324cb56d7c667a6817eaf6bea2c04703385c5167211fac62f494",
+    "prepared/protein_posteriors.tsv": "13778cd450d548bcb79df9adb8f974f6fd30dc867f6106c12a635a03543dc362",
+    "prepared/source_metadata.tsv": "e079d8ad7c5eb7b4d04084b2c231055734e3b058409ae495e8fd4883bfab99ec",
+    "prepared/truth.tsv": "f342280129e212efdbd76b17f21ad2895dfc73b95ed6e29a9585a0613952bec0",
+    "prepared/protein_gate_diagnostics.json": "8fd1c465fbf89aaf2ffbfd62602952b6605e9862b461dbeced45c0f9ff66c6c1"
+  },
+  "construction_code_sha256": "8d53755e07e381600ef63c450a6ab2d02316e8baf26e4c40527b9600375b7afb"
+}

@@ -1,0 +1,37 @@
+donor	reference_source	level	n_evaluable	n_unmapped_reference	cluster_purity_ceiling
+P3	author_multimodal_reference	lineage	1970	30	0.9685279187817258
+P3	author_multimodal_reference	family	1965	35	0.9038167938931297
+P3	author_multimodal_reference	subtype	1539	461	0.8369070825211176
+P3	protein_posthoc	lineage	830	1170	1.0
+P3	protein_posthoc	family	553	1447	0.8137432188065099
+P3	protein_posthoc	subtype	0	2000	
+P4	author_multimodal_reference	lineage	1980	20	0.9535353535353536
+P4	author_multimodal_reference	family	1976	24	0.8046558704453441
+P4	author_multimodal_reference	subtype	1898	102	0.7228661749209695
+P4	protein_posthoc	lineage	930	1070	1.0
+P4	protein_posthoc	family	529	1471	0.7013232514177694
+P4	protein_posthoc	subtype	0	2000	
+P5	author_multimodal_reference	lineage	1942	58	0.9933058702368692
+P5	author_multimodal_reference	family	1940	60	0.8814432989690721
+P5	author_multimodal_reference	subtype	1640	360	0.8323170731707317
+P5	protein_posthoc	lineage	581	1419	1.0
+P5	protein_posthoc	family	417	1583	0.7649880095923262
+P5	protein_posthoc	subtype	0	2000	
+P6	author_multimodal_reference	lineage	1939	61	0.9793708096957194
+P6	author_multimodal_reference	family	1938	62	0.9081527347781218
+P6	author_multimodal_reference	subtype	1641	359	0.8531383302864107
+P6	protein_posthoc	lineage	449	1551	1.0
+P6	protein_posthoc	family	289	1711	0.7024221453287197
+P6	protein_posthoc	subtype	0	2000	
+P7	author_multimodal_reference	lineage	1980	20	0.9934343434343434
+P7	author_multimodal_reference	family	1979	21	0.8514401212733704
+P7	author_multimodal_reference	subtype	1634	366	0.7925336597307222
+P7	protein_posthoc	lineage	505	1495	1.0
+P7	protein_posthoc	family	319	1681	0.6489028213166145
+P7	protein_posthoc	subtype	0	2000	
+P8	author_multimodal_reference	lineage	1978	22	0.9812942366026289
+P8	author_multimodal_reference	family	1973	27	0.8474404460212874
+P8	author_multimodal_reference	subtype	1678	322	0.8027413587604291
+P8	protein_posthoc	lineage	831	1169	1.0
+P8	protein_posthoc	family	542	1458	0.6845018450184502
+P8	protein_posthoc	subtype	0	2000	

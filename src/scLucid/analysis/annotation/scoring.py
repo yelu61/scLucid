@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from copy import deepcopy
 from typing import Literal, Optional, Union
 
 import numpy as np
@@ -11,7 +12,8 @@ import scanpy as sc
 from anndata import AnnData
 from scipy.stats import rankdata
 
-from ...utils import Manager, sanitize_for_hdf5, use_layer_as_X
+from ...utils import Manager, sanitize_for_hdf5
+from .expression import resolve_annotation_expression
 
 log = logging.getLogger(__name__)
 
@@ -87,7 +89,7 @@ def _extract_expression_matrix(adata: AnnData) -> np.ndarray:
 def score_cell_types(
     adata: AnnData,
     marker_config: Union[str, Manager],
-    layer: Optional[str] = "normalized",
+    layer: Optional[str] = None,
     use_raw: bool = False,
     min_genes: int = 3,
     ctrl_size: int = 50,
@@ -109,6 +111,11 @@ def score_cell_types(
 
     Parameters
     ----------
+    layer, use_raw
+        Explicit expression source. Use ``layer=None, use_raw=True`` for raw;
+        ``layer=None, use_raw=False`` selects X. No source fallback occurs.
+        Select nonnegative, unintegrated log1p-normalized expression; this
+        semantic requirement cannot be established from matrix values alone.
     scoring_backend
         One of ``"scanpy"``, ``"aucell"``, ``"ucell"``.
     """
@@ -122,69 +129,32 @@ def score_cell_types(
         mgr = marker_config
     else:
         raise TypeError("marker_config must be a file path or Manager instance.")
-    mgr.intersect_with(adata.raw if use_raw and adata.raw is not None else adata)
+    expression_adata = resolve_annotation_expression(adata, layer=layer, use_raw=use_raw)
+    mgr = deepcopy(mgr)
+    mgr.intersect_with(expression_adata)
     n_scored, n_skipped = 0, 0
-
-    expression_adata = (
-        adata.raw.to_adata() if use_raw and adata.raw is not None else adata
-    )
-
-    if scoring_backend == "scanpy":
-        if use_raw:
-            for cell_type, cell in mgr.CELLS.items():
-                if len(cell.markers) >= min_genes:
-                    sc.tl.score_genes(
-                        adata,
-                        cell.markers,
-                        score_name=f"{cell_type}{score_name_suffix}",
-                        use_raw=True,
-                        ctrl_size=ctrl_size,
-                    )
-                    n_scored += 1
-                else:
-                    n_skipped += 1
+    for cell_type, cell in mgr.CELLS.items():
+        score_col = f"{cell_type}{score_name_suffix}"
+        # A rerun owns its outputs, including marker sets now below min_genes.
+        if score_col in adata.obs:
+            del adata.obs[score_col]
+        if len(cell.markers) < min_genes:
+            n_skipped += 1
+            continue
+        if scoring_backend == "scanpy":
+            sc.tl.score_genes(
+                expression_adata,
+                cell.markers,
+                score_name=score_col,
+                use_raw=False,
+                ctrl_size=ctrl_size,
+            )
+            scores = expression_adata.obs[score_col]
         else:
-            with use_layer_as_X(adata, layer):
-                for cell_type, cell in mgr.CELLS.items():
-                    if len(cell.markers) >= min_genes:
-                        sc.tl.score_genes(
-                            adata,
-                            cell.markers,
-                            score_name=f"{cell_type}{score_name_suffix}",
-                            ctrl_size=ctrl_size,
-                        )
-                        n_scored += 1
-                    else:
-                        n_skipped += 1
-    else:
-        scorer = _score_genes_aucell if scoring_backend == "aucell" else _score_genes_ucell
-        if use_raw:
-            for cell_type, cell in mgr.CELLS.items():
-                present_markers = [
-                    g for g in cell.markers if g in expression_adata.var_names
-                ]
-                if len(present_markers) >= min_genes:
-                    scores = scorer(expression_adata, present_markers)
-                    adata.obs[f"{cell_type}{score_name_suffix}"] = scores.reindex(
-                        adata.obs_names
-                    ).values
-                    n_scored += 1
-                else:
-                    n_skipped += 1
-        else:
-            with use_layer_as_X(expression_adata, layer):
-                for cell_type, cell in mgr.CELLS.items():
-                    present_markers = [
-                        g for g in cell.markers if g in expression_adata.var_names
-                    ]
-                    if len(present_markers) >= min_genes:
-                        scores = scorer(expression_adata, present_markers)
-                        adata.obs[f"{cell_type}{score_name_suffix}"] = scores.reindex(
-                            adata.obs_names
-                        ).values
-                        n_scored += 1
-                    else:
-                        n_skipped += 1
+            scorer = _score_genes_aucell if scoring_backend == "aucell" else _score_genes_ucell
+            scores = scorer(expression_adata, cell.markers)
+        adata.obs[score_col] = scores.reindex(adata.obs_names).values
+        n_scored += 1
 
     log.info(f"Scored {n_scored} cell types ({n_skipped} skipped).")
     adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("annotation", {})

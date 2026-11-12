@@ -1,0 +1,75 @@
+{
+  "initial_selection": {
+    "design_sha256": "af132ee11e889fb5457366fd4363409cf110abbfc3ef7be8f798039e6fb3c4d2",
+    "selected_profile": "c0.25_s0.40",
+    "selection_constraint_met": true,
+    "selected_using_only": [
+      "P1",
+      "P2"
+    ],
+    "independent_predictions_seen": false,
+    "marker_options": {
+      "min_overlap": 2,
+      "min_marker_coverage": 0.25,
+      "min_detection": 0.1,
+      "min_auc": 0.55,
+      "min_score_margin": 0.05,
+      "negative_penalty": 0.25,
+      "marker_summary": "mean",
+      "top_n_markers": 50,
+      "min_confidence": 0.25,
+      "min_support_fraction": 0.4
+    },
+    "selection_metrics": {
+      "profile": "c0.25_s0.40",
+      "min_confidence": 0.25,
+      "min_support_fraction": 0.4,
+      "lineage_macro_f1": 0.9134440384517981,
+      "family_macro_f1": 0.5046175920514355,
+      "subtype_macro_f1": 0.0,
+      "ood_wrong_assignment": 0.10894641472748973,
+      "in_panel_strict_unknown": 0.12725196445997258,
+      "objective": 0.38640101168900653,
+      "eligible": true,
+      "baseline_lineage_macro_f1": 0.901053562415268
+    },
+    "development_grid_sha256": "feb4784a9150feb97f0490450a9e507b8bcb7e8f60622168da3162f5900104bf"
+  },
+  "refinement_design_sha256": "006738502a34c082d778d3d7d162a10c327553144964abddc26adb53e26a16d6",
+  "selected_using_only": [
+    "P1",
+    "P2"
+  ],
+  "independent_predictions_seen": false,
+  "selected_profile": "c0.25_s0.40",
+  "marker_options": {
+    "min_overlap": 2,
+    "min_marker_coverage": 0.25,
+    "min_detection": 0.1,
+    "min_auc": 0.55,
+    "min_score_margin": 0.05,
+    "negative_penalty": 0.25,
+    "marker_summary": "mean",
+    "top_n_markers": 50,
+    "min_confidence": 0.25,
+    "min_support_fraction": 0.4,
+    "refinement_min_confidence": 0.25,
+    "refinement_min_score_margin": 0.05
+  },
+  "selection_metrics": {
+    "profile": "c0.25_s0.40",
+    "min_confidence": 0.25,
+    "min_support_fraction": 0.4,
+    "lineage_macro_f1": 0.9134440384517981,
+    "family_macro_f1": 0.5046175920514355,
+    "subtype_macro_f1": 0.0,
+    "ood_wrong_assignment": 0.10894641472748973,
+    "in_panel_strict_unknown": 0.12725196445997258,
+    "objective": 0.38640101168900653,
+    "eligible": true,
+    "baseline_lineage_macro_f1": 0.901053562415268,
+    "refinement_min_confidence": 0.25,
+    "refinement_min_score_margin": 0.05
+  },
+  "refinement_grid_sha256": "c2353de71384848e9254c7a517bff4f3a034f92cc1f2f6a5f53af8276ad52c7a"
+}

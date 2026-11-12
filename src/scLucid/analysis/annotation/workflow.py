@@ -17,6 +17,7 @@ from ...utils import Manager, get_marker_manager, sanitize_for_hdf5
 from ..config import AnnotationConfig
 from ..scoring import score_by_gene_sets
 from .cluster import annotate_clusters
+from .expression import resolve_annotation_expression
 from .reference import (
     _build_celltypist_cluster_mapping,
     _combine_marker_and_celltypist_mappings,
@@ -37,19 +38,14 @@ from .utils import (
 log = logging.getLogger(__name__)
 
 
-def _sigmoid_score(value: float) -> float:
-    """Map an unbounded evidence score onto [0, 1]."""
-    clipped = float(np.clip(value, -20.0, 20.0))
-    return float(1.0 / (1.0 + np.exp(-clipped)))
-
-
 def _collect_marker_score_evidence(
     adata: AnnData,
     cluster_key: str,
     annotation_key: str,
+    score_columns: Optional[list[str]] = None,
 ) -> Dict[str, Dict[str, Any]]:
     """Summarize marker-score evidence per cluster when score columns exist."""
-    score_cols = [col for col in adata.obs.columns if col.endswith("_score")]
+    score_cols = [col for col in (score_columns or []) if col in adata.obs]
     if (
         not score_cols
         or cluster_key not in adata.obs.columns
@@ -81,7 +77,7 @@ def _collect_marker_score_evidence(
             best_other = row.drop(labels=[assigned_score_col], errors="ignore").max()
             best_other = float(best_other) if pd.notna(best_other) else 0.0
             margin = assigned_score - best_other
-            confidence = 0.7 * _sigmoid_score(assigned_score) + 0.3 * _sigmoid_score(margin)
+            confidence = np.nan  # Uncalibrated marker scores are not probabilities.
         else:
             margin = np.nan
             confidence = np.nan
@@ -112,7 +108,14 @@ def _build_annotation_evidence_summary(
 
     cluster_series = adata.obs[cluster_key].astype(str)
     annotation_series = adata.obs[annotation_key].astype(str)
-    marker_evidence = _collect_marker_score_evidence(adata, cluster_key, annotation_key)
+    marker_columns = sorted({
+        column
+        for item in (params or {}).get("annotation_evidence", {}).values()
+        for column in item.get("score_columns", [])
+    })
+    marker_evidence = _collect_marker_score_evidence(
+        adata, cluster_key, annotation_key, marker_columns
+    )
 
     celltypist_mapping: Dict[str, str] = {}
     celltypist_stats: Dict[str, Dict[str, float]] = {}
@@ -154,24 +157,13 @@ def _build_annotation_evidence_summary(
             float(celltypist_label == assigned_label) if celltypist_label != "Unknown" else np.nan
         )
 
-        confidence_parts = [label_purity]
-        marker_conf = cluster_marker.get("marker_confidence", np.nan)
-        if pd.notna(marker_conf):
-            confidence_parts.append(float(marker_conf))
-
-        if pd.notna(ct_mean_conf) or pd.notna(ct_majority_fraction):
-            ct_component_parts = [
-                value for value in [ct_mean_conf, ct_majority_fraction] if pd.notna(value)
-            ]
-            ct_component = float(np.mean(ct_component_parts)) if ct_component_parts else np.nan
-            if pd.notna(ct_component):
-                if pd.notna(ct_agreement):
-                    ct_component = 0.7 * ct_component + 0.3 * float(ct_agreement)
-                confidence_parts.append(float(ct_component))
-
-        annotation_confidence = float(np.mean(confidence_parts)) if confidence_parts else 0.0
-        evidence_sources = ["cluster_purity"]
-        if pd.notna(marker_conf):
+        # Purity is deterministic after cluster-wide label assignment and is
+        # not annotation accuracy. Preserve source metrics without averaging
+        # them into a synthetic probability.
+        marker_conf = np.nan
+        annotation_confidence = np.nan
+        evidence_sources = []
+        if pd.notna(cluster_marker.get("assigned_marker_score", np.nan)):
             evidence_sources.append("marker_scores")
         if pd.notna(ct_mean_conf) or pd.notna(ct_majority_fraction):
             evidence_sources.append("celltypist")
@@ -193,6 +185,7 @@ def _build_annotation_evidence_summary(
                 "celltypist_agreement": ct_agreement,
                 "hybrid_decision": hybrid_info.get("decision"),
                 "annotation_confidence": annotation_confidence,
+                "annotation_confidence_reason": "uncalibrated_sources_reported_separately",
                 "evidence_sources": ",".join(evidence_sources),
             }
         )
@@ -207,7 +200,7 @@ def _store_annotation_evidence_summary(
     *,
     params: Optional[Dict[str, Any]] = None,
 ) -> pd.DataFrame:
-    """Persist a standardized annotation evidence summary and cluster confidence."""
+    """Persist source metrics; legacy aggregate confidence is uncalibrated/NaN."""
     summary_df = _build_annotation_evidence_summary(
         adata,
         cluster_key,
@@ -224,6 +217,7 @@ def _store_annotation_evidence_summary(
             "annotation_key": annotation_key,
             "n_clusters": int(summary_df.shape[0]),
             "columns": summary_df.columns.tolist(),
+            "confidence_semantics": "source_specific_scores_not_annotation_probability",
         }
     )
 
@@ -231,11 +225,46 @@ def _store_annotation_evidence_summary(
     adata.obs[f"{annotation_key}_cluster_confidence"] = (
         adata.obs[cluster_key].astype(str).map(cluster_conf_map).astype(float)
     )
-    if f"{annotation_key}_confidence" not in adata.obs.columns:
+    if (params or {}).get("method") != "celltypist":
         adata.obs[f"{annotation_key}_confidence"] = adata.obs[
             f"{annotation_key}_cluster_confidence"
         ]
     return summary_df
+
+
+def _resolve_subtype_parents(
+    manager: Manager,
+    parent_names: set[str],
+    *,
+    explicit_map: Optional[Dict[str, str]],
+    target_lineage: Optional[str],
+) -> Dict[str, str]:
+    """Resolve original marker ancestry before restricting a Manager.
+
+    An explicit map is authoritative. Otherwise use parent_lineage metadata
+    or the nearest ancestor matching an exact parent label. Only an otherwise
+    unscoped custom file may inherit an explicit target_lineage; known metadata
+    or ancestry must never be overridden by that convenience.
+    """
+    resolved = {}
+    for name, cell in manager.CELLS.items():
+        if explicit_map is not None:
+            parent = explicit_map.get(name)
+        elif "parent_lineage" in cell.metadata:
+            parent = cell.metadata["parent_lineage"]
+        else:
+            ancestor = cell.parent
+            parent = None
+            while ancestor is not None:
+                if ancestor.name in parent_names:
+                    parent = ancestor.name
+                    break
+                ancestor = ancestor.parent
+            if parent is None and cell.parent is None and name not in parent_names:
+                parent = target_lineage
+        if isinstance(parent, str) and parent in parent_names and name != parent:
+            resolved[name] = parent
+    return resolved
 
 
 def run_lineage_state_annotation(
@@ -245,8 +274,15 @@ def run_lineage_state_annotation(
     """
     Hierarchical annotation workflow:
     lineage -> optional subtype -> optional state/program -> modular display label.
+
+    Subtypes require an explicit subtype_parent_map, parent_lineage metadata,
+    or matching marker ancestry. A custom file without parent metadata may be
+    scoped by an exact target_lineage; other unresolved candidates are excluded.
     """
-    use_raw = adata.raw is not None
+    use_raw = config.use_raw
+    expression = resolve_annotation_expression(
+        adata, layer=config.expression_layer, use_raw=use_raw
+    )
     annotation_ns = (
         adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("annotation", {})
     )
@@ -257,14 +293,14 @@ def run_lineage_state_annotation(
         marker_config=config.lineage_marker_config,
         view="lineage_annotation",
     )
-    lineage_mgr.intersect_with(adata.raw if use_raw else adata)
+    lineage_mgr.intersect_with(expression)
 
     if config.run_scoring:
         adata = score_cell_types(
             adata,
             marker_config=lineage_mgr,
             use_raw=use_raw,
-            layer=None,
+            layer=config.expression_layer,
             score_name_suffix="_score",
         )
 
@@ -275,15 +311,19 @@ def run_lineage_state_annotation(
         method=config.marker_method,
         key_added=config.lineage_key,
         min_score=config.min_confidence,
+        min_score_margin=config.min_score_margin,
+        layer=config.expression_layer,
         use_raw=use_raw,
         plot=False,
     )
     _rename_score_columns_for_manager(adata, lineage_mgr, "_lineage_module")
 
     subtype_values = pd.Series("Not_applicable", index=adata.obs_names, dtype="object")
+    lineage_labels = adata.obs[config.lineage_key].astype(str)
     target_mask = _label_matches_target_lineage(
         adata.obs[config.lineage_key], config.target_lineage
-    )
+    ) & ~lineage_labels.isin(["Unknown", "Not_applicable", "nan", ""])
+
 
     if config.subtype_marker_config:
         subtype_mgr = _resolve_annotation_manager(
@@ -292,31 +332,72 @@ def run_lineage_state_annotation(
             marker_config=config.subtype_marker_config,
             view="subtype_annotation",
         )
-        subtype_mgr.intersect_with(adata.raw if use_raw else adata)
-        if config.run_scoring:
-            adata = score_cell_types(
-                adata,
-                marker_config=subtype_mgr,
-                use_raw=use_raw,
-                layer=None,
-                score_name_suffix="_score",
-            )
-        adata = annotate_clusters(
-            adata,
-            cluster_key=config.cluster_key,
-            marker_config=subtype_mgr,
-            method=config.marker_method,
-            key_added=config.subtype_key,
-            min_score=config.min_confidence,
-            use_raw=use_raw,
-            plot=False,
+        subtype_parents = _resolve_subtype_parents(
+            subtype_mgr, set(lineage_mgr.CELLS),
+            explicit_map=config.subtype_parent_map,
+            target_lineage=config.target_lineage,
         )
-        subtype_values = adata.obs[config.subtype_key].astype(str)
-        subtype_values = subtype_values.where(target_mask, "Not_applicable")
-        adata.obs[config.subtype_key] = pd.Categorical(subtype_values)
-        _rename_score_columns_for_manager(adata, subtype_mgr, "_subtype_module")
-    else:
-        adata.obs[config.subtype_key] = pd.Categorical(subtype_values)
+        subtype_mgr.intersect_with(expression)
+        subtype_values.loc[target_mask] = "Unknown"
+        parent_audit = {}
+        for name in subtype_mgr.CELLS:
+            column = f"{name}_subtype_module"
+            if column in adata.obs:
+                adata.obs[column] = np.nan
+        # Each accepted parent supplies its own comparison background, even
+        # when no single target_lineage was requested.
+        for parent in lineage_labels.loc[target_mask].unique():
+            parent_mask = target_mask & lineage_labels.eq(parent)
+            candidate_names = [
+                name for name, mapped_parent in subtype_parents.items()
+                if mapped_parent == parent and subtype_mgr.CELLS[name].markers
+            ]
+            candidate_mgr = subtype_mgr.select_cells(candidate_names, include_children=False)
+            if not candidate_names:
+                parent_audit[str(parent)] = {
+                    "reason": "no_eligible_subtypes",
+                    "n_cells": int(parent_mask.sum()),
+                    "candidate_names": [],
+                }
+                continue
+            subset = AnnData(
+                X=expression[parent_mask.to_numpy()].X,
+                obs=adata.obs.loc[parent_mask].copy(),
+                var=expression.var.copy(),
+            )
+            n_clusters = subset.obs[config.cluster_key].nunique()
+            if n_clusters < 2:
+                parent_audit[str(parent)] = {
+                    "reason": "no_within_parent_comparison",
+                    "n_cells": subset.n_obs,
+                    "n_clusters": n_clusters,
+                }
+                continue
+            if config.run_scoring:
+                subset = score_cell_types(
+                    subset, marker_config=candidate_mgr, use_raw=False, layer=None,
+                    score_name_suffix="_score",
+                )
+            subset = annotate_clusters(
+                subset, cluster_key=config.cluster_key, marker_config=candidate_mgr,
+                method=config.marker_method, key_added=config.subtype_key,
+                min_score=config.min_confidence, min_score_margin=config.min_score_margin,
+                use_raw=False, layer=None, plot=False,
+            )
+            subtype_values.loc[parent_mask] = subset.obs[config.subtype_key].astype(str)
+            _rename_score_columns_for_manager(subset, candidate_mgr, "_subtype_module")
+            for name in candidate_mgr.CELLS:
+                column = f"{name}_subtype_module"
+                if column in subset.obs:
+                    if column not in adata.obs:
+                        adata.obs[column] = np.nan
+                    adata.obs.loc[parent_mask, column] = subset.obs[column]
+            parent_audit[str(parent)] = subset.uns["sclucid"]["analysis"]["annotation"].get(
+                f"{config.subtype_key}_params", {}
+            )
+        annotation_ns[f"{config.subtype_key}_resolved_parent_map"] = sanitize_for_hdf5(subtype_parents)
+        annotation_ns[f"{config.subtype_key}_parent_evidence"] = sanitize_for_hdf5(parent_audit)
+    adata.obs[config.subtype_key] = pd.Categorical(subtype_values)
 
     state_values = pd.Series("Not_applicable", index=adata.obs_names, dtype="object")
     state_confidence = pd.Series(np.nan, index=adata.obs_names, dtype=float)
@@ -327,7 +408,7 @@ def run_lineage_state_annotation(
             adata,
             signatures,
             use_raw=use_raw,
-            layer=None,
+            layer=config.expression_layer,
             score_name_suffix=config.state_score_suffix,
             preserve_missing=True,
             min_genes_required=1,
@@ -408,12 +489,16 @@ def run_lineage_state_annotation(
     annotation_ns[f"{config.key_added}_hierarchical_params"] = sanitize_for_hdf5(
         {
             "cluster_key": config.cluster_key,
+            "expression_layer": config.expression_layer,
+            "use_raw": config.use_raw,
+            "subtype_comparison": "within_accepted_parent",
             "lineage_key": config.lineage_key,
             "subtype_key": config.subtype_key,
             "state_key": config.state_key,
             "target_lineage": config.target_lineage,
             "lineage_marker_config": config.lineage_marker_config,
             "subtype_marker_config": config.subtype_marker_config,
+            "subtype_parent_map": config.subtype_parent_map,
             "marker_states": config.marker_states,
             "state_marker_config": config.state_marker_config,
             "state_signature_names": config.state_signature_names,
@@ -598,13 +683,16 @@ def run_annotation(
         )
         return adata
 
-    use_raw = adata.raw is not None
+    use_raw = config.use_raw
+    expression = resolve_annotation_expression(
+        adata, layer=config.expression_layer, use_raw=use_raw
+    )
     mgr = get_marker_manager(
         species=config.marker_species,
         tissue=config.marker_tissue,
         states=config.marker_states,
     )
-    mgr.intersect_with(adata.raw if use_raw else adata)
+    mgr.intersect_with(expression)
 
     if config.run_celltypist or config.final_method in {"celltypist", "hybrid"}:
         celltypist_kwargs = {"model": config.celltypist_model}
@@ -613,9 +701,9 @@ def run_annotation(
         adata = run_celltypist(adata, **celltypist_kwargs)
 
     if config.run_scoring and config.final_method != "celltypist":
-        # Use raw for scoring by default
+        # Use only the explicitly configured expression source.
         adata = score_cell_types(
-            adata, marker_config=mgr, use_raw=use_raw, layer=None if use_raw else None
+            adata, marker_config=mgr, use_raw=use_raw, layer=config.expression_layer
         )
 
     params_for_summary: Dict[str, Any] = {}
@@ -627,6 +715,8 @@ def run_annotation(
             method=config.final_method,
             key_added=config.key_added,
             min_score=config.min_confidence,
+            min_score_margin=config.min_score_margin,
+            layer=config.expression_layer,
             use_raw=use_raw,
             plot=config.plot,
         )
@@ -668,6 +758,8 @@ def run_annotation(
             method=config.marker_method,
             key_added=marker_key,
             min_score=config.min_confidence,
+            min_score_margin=config.min_score_margin,
+            layer=config.expression_layer,
             use_raw=use_raw,
             plot=False,
         )

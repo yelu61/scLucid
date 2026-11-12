@@ -1,0 +1,690 @@
+{
+  "status": "COMPLETED",
+  "independent_dataset": "Kotliarov2020",
+  "n_donors": 20,
+  "matched_cluster_sha256": {
+    "donor_00/clusters.tsv": "c90d4ba7fae7522ad7185be9b793ee958e4c4e7c323fdb86cb71882b0fbacb85",
+    "donor_01/clusters.tsv": "9e67d7ad015cb17c80d5199610ec25731d87f7499d4c19201ba915efd53330b3",
+    "donor_02/clusters.tsv": "ca5a9c895ed07782a9115158163c7e63816fc8fa3a39a8df5c3010aa66f5bb72",
+    "donor_03/clusters.tsv": "e4c0fdf6917581a78a53996d4a08743e67c67742243f255bf269c2ac94c8c26a",
+    "donor_04/clusters.tsv": "e161bb6ca605886cb6116a6899e52e1ef1e3592f41cb00dca323a9d94b3cb94e",
+    "donor_05/clusters.tsv": "d69dacabcdc42bc835fd85caeca201e7819976a8c158af63258b5e65c361da66",
+    "donor_06/clusters.tsv": "b344559ad6e476792623254d7b9c8624ec9801ac862cb9ad5751c6547983afeb",
+    "donor_07/clusters.tsv": "98e28ad2733a8e8985c19f413e9ec95b826df1da22439205a3735bfdde887f70",
+    "donor_08/clusters.tsv": "5bc1f030fbeba77bd9eaae02f48f25b1689a1309284dd1b5d8a1c20a184c3bd3",
+    "donor_09/clusters.tsv": "a7720342bc4a350e0f2f29b6d7db832d1db1a139343a483efcf146a8ef52c6ce",
+    "donor_10/clusters.tsv": "1acb0a17356258b935a76d676786849f1816ffa93f988f9208e0060a898c4c4b",
+    "donor_11/clusters.tsv": "956d14a31fffcd7e18fd5c7aeb80a8f5759a7d76116eb026c07543c785423071",
+    "donor_12/clusters.tsv": "5ae9c09894a128b90c047d8f6b09c0849fbd12b9cb24d43b6ae518dae1ab18f7",
+    "donor_13/clusters.tsv": "a35bcf668aec722669588240b46e5815822387fe3b203d485c394ae6066d0169",
+    "donor_14/clusters.tsv": "edd0d899d933a24f59dfc1b747a5cc5639710ecd8bd2b9a28689dc957a4a09d7",
+    "donor_15/clusters.tsv": "cb09a4cc880ac8dd4ce97d88f8797eef05391e83c9dba0270692cbbbf255eb5f",
+    "donor_16/clusters.tsv": "de72503f6d5d32974a8a219fdc59bce230573e09c8029015cfebba5c0163efd3",
+    "donor_17/clusters.tsv": "d97efc4f9612b508333e34111594ea1cbabea495b2daeaf4e18874397ed66feb",
+    "donor_18/clusters.tsv": "4aa5282d4f4dc98f4b62cd94708e019e77968ca123513d3fb10914d1b9a56759",
+    "donor_19/clusters.tsv": "1cfc8dd8d04627411e227b4a704c45970aa6f47f1b33605c70cbbf9bbce3d1bb"
+  },
+  "manual_review_passed": false,
+  "annotation_parameters_selected_using_only": [
+    "P1",
+    "P2"
+  ],
+  "baseline_snapshot_manifest_sha256": "f0e35275bbffd1f3c0e67a8838582606ec77d2cc3eb49b2afee8c72e7073240b",
+  "runs": {
+    "before": {
+      "status": "COMPLETED",
+      "manual_review_passed": false,
+      "statistical_scope": "descriptive, donor-equal; no significance claims",
+      "split_policy": "explicit test only; no reference-based cell filtering",
+      "evaluation_split": "test",
+      "input_hashes": {
+        "input_h5ad": {
+          "path": "/Users/luye/Scripts/scLucid/data/external/kotliarov2020_annotation/prepared/counts.h5ad",
+          "sha256": "c1dc98cd881dc2a899446cfff63e00a6db8913e4ee22b073938bbe6090c13f96"
+        },
+        "truth_tsv": {
+          "path": "/Users/luye/Scripts/scLucid/data/external/kotliarov2020_annotation/prepared/truth.tsv",
+          "sha256": "f342280129e212efdbd76b17f21ad2895dfc73b95ed6e29a9585a0613952bec0"
+        },
+        "marker_toml": {
+          "path": "/Users/luye/Scripts/scLucid/validation/fixtures/hao_annotation/panel.toml",
+          "sha256": "03982efa5ef4c39fab92a6aee1c89e0c47b18726c2d3a9b331c7e589eb26ea05"
+        },
+        "ontology_json": {
+          "path": "/Users/luye/Scripts/scLucid/validation/fixtures/hao_annotation/ontology.json",
+          "sha256": "741dba27e406b5e24c646379a5bd019bd335ebc8a5d2b78e7cdc73ceab8fd212"
+        }
+      },
+      "source_hashes": {
+        "validation/analysis/run_multidonor_annotation_benchmark.py": "63863f38e0d500f3ac4849be9047a2693d5284aebd3cd7ad8f13fce5d4ca8037",
+        "validation/analysis/run_public_annotation_benchmark.py": "c8034dda64fc484949529b6012589d28cb9aa6d7b0dc0331c4a577bc44920097",
+        "src/scLucid/utils/manager.py": "3aec6aecb7cd86174008ee2a1c2d7b2afb92c06c5c1a1301b5258ed46862aad6",
+        "src/scLucid/analysis/annotation/__init__.py": "26a6f243a1ec6201e5c5acc9f6c85cdecefaa40d0673621800df4088e14f4b81",
+        "src/scLucid/analysis/annotation/cluster.py": "082bbb4ced4a69a46ab397729111683d36b742138c4431364235810e1e2a3135",
+        "src/scLucid/analysis/annotation/core.py": "8ccf9d98986850c564fef5843d10ba3b1138bb880b4a8eca1a2bd3fde9759bdf",
+        "src/scLucid/analysis/annotation/evidence.py": "e84ba4263ddd41fb09bbd9aa161b509ee90bd19c1d01ea1d46b0e71f81f0613b",
+        "src/scLucid/analysis/annotation/expression.py": "5cedc21b789ceb41e5a9f170ccfee8428033316a84e26c1c21430b467be476fa",
+        "src/scLucid/analysis/annotation/hierarchy.py": "5ec18e826fabbd5c4105895482e07ae5bc73dff16c64e16250943887df8feaa7",
+        "src/scLucid/analysis/annotation/mapping.py": "65021137c2abf0e7e61a7777515231a1f21f0cb5413eea2e096cb11bb153efc2",
+        "src/scLucid/analysis/annotation/marker_metrics.py": "8dc090a6bf130f6ff1d2b830b50c5f90d63d070875595573641074e020eca8d2",
+        "src/scLucid/analysis/annotation/reference.py": "767906dd7e10fc1b3220ea26222552cf6244bfdf5ab3cab8fccc7e2ecaa58db0",
+        "src/scLucid/analysis/annotation/report.py": "677accb29abbcc0801c609166ba71785036b4d647171bcf1379fc5e07d5341f1",
+        "src/scLucid/analysis/annotation/review.py": "6f405830ce7ea24c260646d6e59eb61a22b949fbc00dd088171f7b7bc12ca1d8",
+        "src/scLucid/analysis/annotation/scoring.py": "8d931b06c7e1537fe7b0a98c0a792e6481dd38b902fb655f9b772056c3eb6884",
+        "src/scLucid/analysis/annotation/utils.py": "f629498ccfe7e41ddbf984ad6395c55506acf4ea4d64b75df21606ede9268bc6",
+        "src/scLucid/analysis/annotation/workflow.py": "88f770cdf8b6e2d48255b4ebba7d398c6383a2ccfa7de0846740ddf3a73f3fd2"
+      },
+      "preprocessing": {
+        "normalize_target_sum": 10000,
+        "hvg_n_top_genes": 2000,
+        "hvg_flavor": "seurat",
+        "pca_n_comps": 30,
+        "pca_zero_center": true,
+        "pca_solver": "arpack",
+        "scale_genes": false,
+        "n_neighbors": 15,
+        "leiden_resolution": 0.6,
+        "leiden_flavor": "leidenalg",
+        "random_state": 42
+      },
+      "methods": {
+        "B_overlap_flat": {
+          "method": "overlap",
+          "hierarchical": false,
+          "marker_options": {
+            "min_overlap": 1,
+            "min_confidence": 0.05,
+            "min_score_margin": 0.0,
+            "min_marker_coverage": 0.0,
+            "top_n_markers": 50
+          }
+        },
+        "C_auroc_flat": {
+          "method": "auroc_detection",
+          "hierarchical": false,
+          "marker_options": {
+            "min_overlap": 1,
+            "min_marker_coverage": 0.25,
+            "min_detection": 0.1,
+            "min_auc": 0.5,
+            "min_confidence": 0.5,
+            "min_score_margin": 0.05,
+            "marker_summary": "max",
+            "top_n_markers": 50
+          }
+        },
+        "D_auroc_hierarchical": {
+          "method": "auroc_detection",
+          "hierarchical": true,
+          "marker_options": {
+            "min_overlap": 1,
+            "min_marker_coverage": 0.25,
+            "min_detection": 0.1,
+            "min_auc": 0.5,
+            "min_confidence": 0.5,
+            "min_score_margin": 0.05,
+            "marker_summary": "max",
+            "top_n_markers": 50
+          }
+        }
+      },
+      "scenarios": {
+        "full_panel": [],
+        "without_nk": [
+          "NK cells"
+        ],
+        "without_cd8": [
+          "CD8+ T",
+          "CD8+ Tm",
+          "CD8+ Tn"
+        ]
+      },
+      "ontology": {
+        "T cells": {
+          "parent": null,
+          "lineage": "T cells",
+          "family": "",
+          "subtype": ""
+        },
+        "CD4+ T": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": ""
+        },
+        "CD4+ Tn": {
+          "parent": "CD4+ T",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": "CD4+ Tn"
+        },
+        "CD4+ Tm": {
+          "parent": "CD4+ T",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": "CD4+ Tm"
+        },
+        "Treg": {
+          "parent": "CD4+ T",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": "Treg"
+        },
+        "CD8+ T": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "CD8+ T",
+          "subtype": ""
+        },
+        "CD8+ Tn": {
+          "parent": "CD8+ T",
+          "lineage": "T cells",
+          "family": "CD8+ T",
+          "subtype": "CD8+ Tn"
+        },
+        "CD8+ Tm": {
+          "parent": "CD8+ T",
+          "lineage": "T cells",
+          "family": "CD8+ T",
+          "subtype": "CD8+ Tm"
+        },
+        "MAIT": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "MAIT",
+          "subtype": "MAIT"
+        },
+        "Gamma delta T": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "Gamma delta T",
+          "subtype": "Gamma delta T"
+        },
+        "B cells": {
+          "parent": null,
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": ""
+        },
+        "Naive B": {
+          "parent": "B cells",
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": "Naive B"
+        },
+        "Memory B": {
+          "parent": "B cells",
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": "Memory B"
+        },
+        "Plasmablast": {
+          "parent": "B cells",
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": "Plasmablast"
+        },
+        "NK cells": {
+          "parent": null,
+          "lineage": "NK cells",
+          "family": "NK cells",
+          "subtype": ""
+        },
+        "Monocytes": {
+          "parent": null,
+          "lineage": "Monocytes",
+          "family": "Monocytes",
+          "subtype": ""
+        },
+        "CD14+ Mono": {
+          "parent": "Monocytes",
+          "lineage": "Monocytes",
+          "family": "Monocytes",
+          "subtype": "CD14+ Mono"
+        },
+        "CD16+ Mono": {
+          "parent": "Monocytes",
+          "lineage": "Monocytes",
+          "family": "Monocytes",
+          "subtype": "CD16+ Mono"
+        },
+        "Dendritic cells": {
+          "parent": null,
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": ""
+        },
+        "pDC": {
+          "parent": "Dendritic cells",
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": "pDC"
+        },
+        "cDC1": {
+          "parent": "Dendritic cells",
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": "cDC1"
+        },
+        "cDC2": {
+          "parent": "Dendritic cells",
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": "cDC2"
+        }
+      },
+      "union_classes_for_tables": {
+        "protein_phenotype_reference": {
+          "lineage": [
+            "B cells",
+            "NK cells",
+            "T cells"
+          ],
+          "family": [
+            "B cells",
+            "CD4+ T",
+            "CD8+ T",
+            "NK cells"
+          ],
+          "subtype": [
+            "CD4+ Tm",
+            "CD8+ Tm"
+          ]
+        }
+      },
+      "test_donors": [
+        "200",
+        "201",
+        "205",
+        "207",
+        "209",
+        "212",
+        "215",
+        "229",
+        "233",
+        "234",
+        "236",
+        "237",
+        "245",
+        "250",
+        "256",
+        "261",
+        "268",
+        "273",
+        "277",
+        "279"
+      ],
+      "macro_f1_policy": "Mean F1 over positive-support truth classes in each donor, reference source, level and evaluation scope; same support across methods. Zero-support union classes are retained in tables only.",
+      "evaluation_scopes": {
+        "all_reference": "All known reference labels at this level, including OOD identities.",
+        "in_panel": "Only known reference values supported at the same level by remaining active marker nodes; finer unsupported identities are excluded, not promoted by lineage/family fallback."
+      },
+      "panel_status_policy": "Ontology-resolved reference identity only, with panel_status_resolution recording the source field. Family/lineage fallback does not establish coverage of an unsupported raw-label leaf.",
+      "reference_claim_boundary": "Protein-only phenotype proxy; gated subset, not complete cell-identity truth.",
+      "ood_reference_source": "protein_phenotype_reference; only ontology-resolved identities",
+      "truth_split_counts": {
+        "test": 20000
+      },
+      "donor_counts": {
+        "200": 1000,
+        "201": 1000,
+        "277": 1000,
+        "273": 1000,
+        "268": 1000,
+        "261": 1000,
+        "256": 1000,
+        "250": 1000,
+        "245": 1000,
+        "237": 1000,
+        "236": 1000,
+        "234": 1000,
+        "233": 1000,
+        "229": 1000,
+        "215": 1000,
+        "212": 1000,
+        "209": 1000,
+        "207": 1000,
+        "205": 1000,
+        "279": 1000
+      },
+      "historical_A": "NOT_RUN",
+      "comparison_boundary": "Frozen old B/C/D versus development-selected E/F on identical external counts, panel, preprocessing and reference gates; E/F isolates hierarchy with same root scoring thresholds.",
+      "annotation_inputs": "fresh AnnData with obs cluster only; no truth, donor, split, protein, or prior predictions",
+      "total_seconds": 83.79968441600067,
+      "implementation": "before",
+      "actual_annotation_module": "/Users/luye/Scripts/scLucid/validation_outputs/annotation_consensus_development/before_snapshot/src/scLucid/analysis/annotation/__init__.py",
+      "actual_marker_metrics_module": "/Users/luye/Scripts/scLucid/validation_outputs/annotation_consensus_development/before_snapshot/src/scLucid/analysis/annotation/marker_metrics.py",
+      "validation_freeze_sha256": "b8af827b43558052e035e6504873245d1769941daeb6b6759c3fb52182162d09",
+      "evaluation_wrapper_sha256": "17d04cba15b0407b153a22f6e1fe00a7e514a28c4fd7e283f045d99c9ded170f",
+      "independent_evaluation": true,
+      "full_manifest_sha256": "b45f64e9c6bc0bcae949ac5d38a4bc74b2c768f47f6f4c1104d630351a11d46a",
+      "predictions_sha256": "44239a83cb18e942ad07b6a26d49381e149052cb6e53cf4aa460d61c9dc4225f"
+    },
+    "after": {
+      "status": "COMPLETED",
+      "manual_review_passed": false,
+      "statistical_scope": "descriptive, donor-equal; no significance claims",
+      "split_policy": "explicit test only; no reference-based cell filtering",
+      "evaluation_split": "test",
+      "input_hashes": {
+        "input_h5ad": {
+          "path": "/Users/luye/Scripts/scLucid/data/external/kotliarov2020_annotation/prepared/counts.h5ad",
+          "sha256": "c1dc98cd881dc2a899446cfff63e00a6db8913e4ee22b073938bbe6090c13f96"
+        },
+        "truth_tsv": {
+          "path": "/Users/luye/Scripts/scLucid/data/external/kotliarov2020_annotation/prepared/truth.tsv",
+          "sha256": "f342280129e212efdbd76b17f21ad2895dfc73b95ed6e29a9585a0613952bec0"
+        },
+        "marker_toml": {
+          "path": "/Users/luye/Scripts/scLucid/validation/fixtures/hao_annotation/panel.toml",
+          "sha256": "03982efa5ef4c39fab92a6aee1c89e0c47b18726c2d3a9b331c7e589eb26ea05"
+        },
+        "ontology_json": {
+          "path": "/Users/luye/Scripts/scLucid/validation/fixtures/hao_annotation/ontology.json",
+          "sha256": "741dba27e406b5e24c646379a5bd019bd335ebc8a5d2b78e7cdc73ceab8fd212"
+        }
+      },
+      "source_hashes": {
+        "validation/analysis/run_multidonor_annotation_benchmark.py": "63863f38e0d500f3ac4849be9047a2693d5284aebd3cd7ad8f13fce5d4ca8037",
+        "validation/analysis/run_public_annotation_benchmark.py": "c8034dda64fc484949529b6012589d28cb9aa6d7b0dc0331c4a577bc44920097",
+        "src/scLucid/utils/manager.py": "3aec6aecb7cd86174008ee2a1c2d7b2afb92c06c5c1a1301b5258ed46862aad6",
+        "src/scLucid/analysis/annotation/__init__.py": "26a6f243a1ec6201e5c5acc9f6c85cdecefaa40d0673621800df4088e14f4b81",
+        "src/scLucid/analysis/annotation/cluster.py": "082bbb4ced4a69a46ab397729111683d36b742138c4431364235810e1e2a3135",
+        "src/scLucid/analysis/annotation/core.py": "8ccf9d98986850c564fef5843d10ba3b1138bb880b4a8eca1a2bd3fde9759bdf",
+        "src/scLucid/analysis/annotation/evidence.py": "ff431f93f8a3f7d4767648fedc1bf8f4c859aa58364c2974c6da7cacd1a41548",
+        "src/scLucid/analysis/annotation/expression.py": "5cedc21b789ceb41e5a9f170ccfee8428033316a84e26c1c21430b467be476fa",
+        "src/scLucid/analysis/annotation/hierarchy.py": "c152ab07c36f10a4d496bbb7448731328c3c756321ae1afa1bc11b63362cf16c",
+        "src/scLucid/analysis/annotation/mapping.py": "65021137c2abf0e7e61a7777515231a1f21f0cb5413eea2e096cb11bb153efc2",
+        "src/scLucid/analysis/annotation/marker_metrics.py": "bb3ea2f21ecafd400e8e5be8e8091b2db9247d06974371a3198dfd439225bad3",
+        "src/scLucid/analysis/annotation/reference.py": "767906dd7e10fc1b3220ea26222552cf6244bfdf5ab3cab8fccc7e2ecaa58db0",
+        "src/scLucid/analysis/annotation/report.py": "677accb29abbcc0801c609166ba71785036b4d647171bcf1379fc5e07d5341f1",
+        "src/scLucid/analysis/annotation/review.py": "6f405830ce7ea24c260646d6e59eb61a22b949fbc00dd088171f7b7bc12ca1d8",
+        "src/scLucid/analysis/annotation/scoring.py": "8d931b06c7e1537fe7b0a98c0a792e6481dd38b902fb655f9b772056c3eb6884",
+        "src/scLucid/analysis/annotation/utils.py": "f629498ccfe7e41ddbf984ad6395c55506acf4ea4d64b75df21606ede9268bc6",
+        "src/scLucid/analysis/annotation/workflow.py": "88f770cdf8b6e2d48255b4ebba7d398c6383a2ccfa7de0846740ddf3a73f3fd2"
+      },
+      "preprocessing": {
+        "normalize_target_sum": 10000,
+        "hvg_n_top_genes": 2000,
+        "hvg_flavor": "seurat",
+        "pca_n_comps": 30,
+        "pca_zero_center": true,
+        "pca_solver": "arpack",
+        "scale_genes": false,
+        "n_neighbors": 15,
+        "leiden_resolution": 0.6,
+        "leiden_flavor": "leidenalg",
+        "random_state": 42
+      },
+      "methods": {
+        "E_consensus_flat": {
+          "method": "auroc_consensus",
+          "hierarchical": false,
+          "marker_options": {
+            "min_overlap": 2,
+            "min_marker_coverage": 0.25,
+            "min_detection": 0.1,
+            "min_auc": 0.55,
+            "min_score_margin": 0.05,
+            "negative_penalty": 0.25,
+            "marker_summary": "mean",
+            "top_n_markers": 50,
+            "min_confidence": 0.25,
+            "min_support_fraction": 0.4
+          }
+        },
+        "F_consensus_hierarchical": {
+          "method": "auroc_consensus",
+          "hierarchical": true,
+          "marker_options": {
+            "min_overlap": 2,
+            "min_marker_coverage": 0.25,
+            "min_detection": 0.1,
+            "min_auc": 0.55,
+            "min_score_margin": 0.05,
+            "negative_penalty": 0.25,
+            "marker_summary": "mean",
+            "top_n_markers": 50,
+            "min_confidence": 0.25,
+            "min_support_fraction": 0.4,
+            "refinement_min_confidence": 0.25,
+            "refinement_min_score_margin": 0.05
+          }
+        }
+      },
+      "scenarios": {
+        "full_panel": [],
+        "without_nk": [
+          "NK cells"
+        ],
+        "without_cd8": [
+          "CD8+ T",
+          "CD8+ Tm",
+          "CD8+ Tn"
+        ]
+      },
+      "ontology": {
+        "T cells": {
+          "parent": null,
+          "lineage": "T cells",
+          "family": "",
+          "subtype": ""
+        },
+        "CD4+ T": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": ""
+        },
+        "CD4+ Tn": {
+          "parent": "CD4+ T",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": "CD4+ Tn"
+        },
+        "CD4+ Tm": {
+          "parent": "CD4+ T",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": "CD4+ Tm"
+        },
+        "Treg": {
+          "parent": "CD4+ T",
+          "lineage": "T cells",
+          "family": "CD4+ T",
+          "subtype": "Treg"
+        },
+        "CD8+ T": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "CD8+ T",
+          "subtype": ""
+        },
+        "CD8+ Tn": {
+          "parent": "CD8+ T",
+          "lineage": "T cells",
+          "family": "CD8+ T",
+          "subtype": "CD8+ Tn"
+        },
+        "CD8+ Tm": {
+          "parent": "CD8+ T",
+          "lineage": "T cells",
+          "family": "CD8+ T",
+          "subtype": "CD8+ Tm"
+        },
+        "MAIT": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "MAIT",
+          "subtype": "MAIT"
+        },
+        "Gamma delta T": {
+          "parent": "T cells",
+          "lineage": "T cells",
+          "family": "Gamma delta T",
+          "subtype": "Gamma delta T"
+        },
+        "B cells": {
+          "parent": null,
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": ""
+        },
+        "Naive B": {
+          "parent": "B cells",
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": "Naive B"
+        },
+        "Memory B": {
+          "parent": "B cells",
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": "Memory B"
+        },
+        "Plasmablast": {
+          "parent": "B cells",
+          "lineage": "B cells",
+          "family": "B cells",
+          "subtype": "Plasmablast"
+        },
+        "NK cells": {
+          "parent": null,
+          "lineage": "NK cells",
+          "family": "NK cells",
+          "subtype": ""
+        },
+        "Monocytes": {
+          "parent": null,
+          "lineage": "Monocytes",
+          "family": "Monocytes",
+          "subtype": ""
+        },
+        "CD14+ Mono": {
+          "parent": "Monocytes",
+          "lineage": "Monocytes",
+          "family": "Monocytes",
+          "subtype": "CD14+ Mono"
+        },
+        "CD16+ Mono": {
+          "parent": "Monocytes",
+          "lineage": "Monocytes",
+          "family": "Monocytes",
+          "subtype": "CD16+ Mono"
+        },
+        "Dendritic cells": {
+          "parent": null,
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": ""
+        },
+        "pDC": {
+          "parent": "Dendritic cells",
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": "pDC"
+        },
+        "cDC1": {
+          "parent": "Dendritic cells",
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": "cDC1"
+        },
+        "cDC2": {
+          "parent": "Dendritic cells",
+          "lineage": "Dendritic cells",
+          "family": "Dendritic cells",
+          "subtype": "cDC2"
+        }
+      },
+      "union_classes_for_tables": {
+        "protein_phenotype_reference": {
+          "lineage": [
+            "B cells",
+            "NK cells",
+            "T cells"
+          ],
+          "family": [
+            "B cells",
+            "CD4+ T",
+            "CD8+ T",
+            "NK cells"
+          ],
+          "subtype": [
+            "CD4+ Tm",
+            "CD8+ Tm"
+          ]
+        }
+      },
+      "test_donors": [
+        "200",
+        "201",
+        "205",
+        "207",
+        "209",
+        "212",
+        "215",
+        "229",
+        "233",
+        "234",
+        "236",
+        "237",
+        "245",
+        "250",
+        "256",
+        "261",
+        "268",
+        "273",
+        "277",
+        "279"
+      ],
+      "macro_f1_policy": "Mean F1 over positive-support truth classes in each donor, reference source, level and evaluation scope; same support across methods. Zero-support union classes are retained in tables only.",
+      "evaluation_scopes": {
+        "all_reference": "All known reference labels at this level, including OOD identities.",
+        "in_panel": "Only known reference values supported at the same level by remaining active marker nodes; finer unsupported identities are excluded, not promoted by lineage/family fallback."
+      },
+      "panel_status_policy": "Ontology-resolved reference identity only, with panel_status_resolution recording the source field. Family/lineage fallback does not establish coverage of an unsupported raw-label leaf.",
+      "reference_claim_boundary": "Protein-only phenotype proxy; gated subset, not complete cell-identity truth.",
+      "ood_reference_source": "protein_phenotype_reference; only ontology-resolved identities",
+      "truth_split_counts": {
+        "test": 20000
+      },
+      "donor_counts": {
+        "200": 1000,
+        "201": 1000,
+        "277": 1000,
+        "273": 1000,
+        "268": 1000,
+        "261": 1000,
+        "256": 1000,
+        "250": 1000,
+        "245": 1000,
+        "237": 1000,
+        "236": 1000,
+        "234": 1000,
+        "233": 1000,
+        "229": 1000,
+        "215": 1000,
+        "212": 1000,
+        "209": 1000,
+        "207": 1000,
+        "205": 1000,
+        "279": 1000
+      },
+      "historical_A": "NOT_RUN",
+      "comparison_boundary": "Frozen old B/C/D versus development-selected E/F on identical external counts, panel, preprocessing and reference gates; E/F isolates hierarchy with same root scoring thresholds.",
+      "annotation_inputs": "fresh AnnData with obs cluster only; no truth, donor, split, protein, or prior predictions",
+      "total_seconds": 38.490304291997745,
+      "implementation": "after",
+      "actual_annotation_module": "/Users/luye/Scripts/scLucid/src/scLucid/analysis/annotation/__init__.py",
+      "actual_marker_metrics_module": "/Users/luye/Scripts/scLucid/src/scLucid/analysis/annotation/marker_metrics.py",
+      "validation_freeze_sha256": "b8af827b43558052e035e6504873245d1769941daeb6b6759c3fb52182162d09",
+      "evaluation_wrapper_sha256": "17d04cba15b0407b153a22f6e1fe00a7e514a28c4fd7e283f045d99c9ded170f",
+      "independent_evaluation": true,
+      "full_manifest_sha256": "5f0437924d573454fa2661fd72379570c6f423b0dce8229a0f18c9669e30e26d",
+      "predictions_sha256": "4e6827232aa549d5d42ef27f9d0af591fb5d8986d5e0db876ab36fc6a0b01212"
+    }
+  },
+  "comparison_analysis_sha256": "5577a696a6f794cadf0ea43159da839bb50b93e786e791c7a68385b8005b5ab3",
+  "reference_sensitivity": "Added following ADT-only QC before any annotation performance readout; same frozen predictions, no RNA parameter retuning. Primary protocol unchanged."
+}

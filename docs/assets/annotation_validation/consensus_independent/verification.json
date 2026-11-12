@@ -1,0 +1,28 @@
+{
+  "checks": [
+    {
+      "command": "pytest tests/analysis/test_annotation_consensus.py tests/analysis/test_annotation_marker_metrics.py tests/analysis/test_multidonor_annotation_benchmark.py tests/analysis/test_public_annotation_benchmark.py tests/analysis/test_annotation_expression.py tests/analysis/test_annotation_cluster_gates.py --no-cov -q",
+      "passed": 78,
+      "warnings": 2
+    },
+    {
+      "command": "pytest tests/analysis/test_annotation.py tests/analysis/test_annotation_api_wiring.py tests/examples/test_notebook_stage_lifecycle.py --no-cov -q",
+      "passed": 97,
+      "skipped": 1,
+      "warnings": 16,
+      "skip_reason": "Marker database not available in test environment"
+    },
+    {
+      "command": "pytest tests/validation/test_dataset_evidence_registry.py --no-cov -q",
+      "passed": 11
+    }
+  ],
+  "total_passed": 186,
+  "total_skipped": 1,
+  "coverage_gate": "NOT_RUN; targeted verification explicitly --no-cov",
+  "diff_check": "PASSED",
+  "frozen_source_hashes": "ALL_MATCH_AFTER_EXTERNAL_RUN",
+  "before_annotation_runs": 180,
+  "after_annotation_runs": 120,
+  "cluster_comparison": "Byte-identical clusters for all 20 matched donors"
+}

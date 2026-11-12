@@ -1,0 +1,5 @@
+reference_class	B cells	Monocytes	NK cells	T cells	Unknown
+B cells	499	0	0	0	0
+Monocytes	5	588	1	6	0
+NK cells	1	0	591	8	0
+T cells	3	1	2	2289	0

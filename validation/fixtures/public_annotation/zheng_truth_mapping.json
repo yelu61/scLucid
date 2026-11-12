@@ -1,0 +1,10 @@
+{
+  "b.cells": "B cells",
+  "cd14.monocytes": "Monocytes",
+  "cd56.nk": "NK cells",
+  "memory.t": "T cells",
+  "naive.t": "T cells",
+  "regulatory.t": "T cells",
+  "cd4.t.helper": "T cells",
+  "naive.cytotoxic": "T cells"
+}

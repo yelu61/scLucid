@@ -1,0 +1,134 @@
+{
+  "T cells": {
+    "parent": null,
+    "lineage": "T cells",
+    "family": "",
+    "subtype": ""
+  },
+  "CD4+ T": {
+    "parent": "T cells",
+    "lineage": "T cells",
+    "family": "CD4+ T",
+    "subtype": ""
+  },
+  "CD4+ Tn": {
+    "parent": "CD4+ T",
+    "lineage": "T cells",
+    "family": "CD4+ T",
+    "subtype": "CD4+ Tn"
+  },
+  "CD4+ Tm": {
+    "parent": "CD4+ T",
+    "lineage": "T cells",
+    "family": "CD4+ T",
+    "subtype": "CD4+ Tm"
+  },
+  "Treg": {
+    "parent": "CD4+ T",
+    "lineage": "T cells",
+    "family": "CD4+ T",
+    "subtype": "Treg"
+  },
+  "CD8+ T": {
+    "parent": "T cells",
+    "lineage": "T cells",
+    "family": "CD8+ T",
+    "subtype": ""
+  },
+  "CD8+ Tn": {
+    "parent": "CD8+ T",
+    "lineage": "T cells",
+    "family": "CD8+ T",
+    "subtype": "CD8+ Tn"
+  },
+  "CD8+ Tm": {
+    "parent": "CD8+ T",
+    "lineage": "T cells",
+    "family": "CD8+ T",
+    "subtype": "CD8+ Tm"
+  },
+  "MAIT": {
+    "parent": "T cells",
+    "lineage": "T cells",
+    "family": "MAIT",
+    "subtype": "MAIT"
+  },
+  "Gamma delta T": {
+    "parent": "T cells",
+    "lineage": "T cells",
+    "family": "Gamma delta T",
+    "subtype": "Gamma delta T"
+  },
+  "B cells": {
+    "parent": null,
+    "lineage": "B cells",
+    "family": "B cells",
+    "subtype": ""
+  },
+  "Naive B": {
+    "parent": "B cells",
+    "lineage": "B cells",
+    "family": "B cells",
+    "subtype": "Naive B"
+  },
+  "Memory B": {
+    "parent": "B cells",
+    "lineage": "B cells",
+    "family": "B cells",
+    "subtype": "Memory B"
+  },
+  "Plasmablast": {
+    "parent": "B cells",
+    "lineage": "B cells",
+    "family": "B cells",
+    "subtype": "Plasmablast"
+  },
+  "NK cells": {
+    "parent": null,
+    "lineage": "NK cells",
+    "family": "NK cells",
+    "subtype": ""
+  },
+  "Monocytes": {
+    "parent": null,
+    "lineage": "Monocytes",
+    "family": "Monocytes",
+    "subtype": ""
+  },
+  "CD14+ Mono": {
+    "parent": "Monocytes",
+    "lineage": "Monocytes",
+    "family": "Monocytes",
+    "subtype": "CD14+ Mono"
+  },
+  "CD16+ Mono": {
+    "parent": "Monocytes",
+    "lineage": "Monocytes",
+    "family": "Monocytes",
+    "subtype": "CD16+ Mono"
+  },
+  "Dendritic cells": {
+    "parent": null,
+    "lineage": "Dendritic cells",
+    "family": "Dendritic cells",
+    "subtype": ""
+  },
+  "pDC": {
+    "parent": "Dendritic cells",
+    "lineage": "Dendritic cells",
+    "family": "Dendritic cells",
+    "subtype": "pDC"
+  },
+  "cDC1": {
+    "parent": "Dendritic cells",
+    "lineage": "Dendritic cells",
+    "family": "Dendritic cells",
+    "subtype": "cDC1"
+  },
+  "cDC2": {
+    "parent": "Dendritic cells",
+    "lineage": "Dendritic cells",
+    "family": "Dendritic cells",
+    "subtype": "cDC2"
+  }
+}

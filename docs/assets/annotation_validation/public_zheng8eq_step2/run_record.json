@@ -1,0 +1,477 @@
+{
+  "dataset_id": "Zhengmix8eq_EH1532",
+  "reference_description": "Single-donor bead-enriched library identity proxy; not per-cell FACS truth",
+  "reference_is_gold_standard": false,
+  "status": "COMPLETED",
+  "manual_review_passed": false,
+  "historical_A": {
+    "status": "NOT_RUN",
+    "reason": "historical implementation not reconstructed"
+  },
+  "B_is_current_overlap_control": true,
+  "native_threshold_source": "existing Step2 notebook preset, frozen before inspecting metrics",
+  "comparison_boundary": "B versus C/D compares both the scoring method and its source-specific acceptance thresholds; only C versus D isolates hierarchy routing. Threshold scales are not interchangeable.",
+  "preprocessing": {
+    "normalize_target_sum": 10000,
+    "hvg_n_top_genes": 2000,
+    "hvg_flavor": "seurat",
+    "pca_n_comps": 30,
+    "pca_zero_center": true,
+    "pca_solver": "arpack",
+    "scale_genes": false,
+    "n_neighbors": 15,
+    "leiden_resolution": 0.6,
+    "leiden_flavor": "leidenalg",
+    "random_state": 42
+  },
+  "methods": {
+    "B_overlap_flat": {
+      "method": "overlap",
+      "hierarchical": false,
+      "marker_options": {
+        "min_overlap": 1,
+        "min_confidence": 0.05,
+        "min_score_margin": 0.0,
+        "min_marker_coverage": 0.0,
+        "top_n_markers": 50
+      }
+    },
+    "C_auroc_flat": {
+      "method": "auroc_detection",
+      "hierarchical": false,
+      "marker_options": {
+        "min_overlap": 1,
+        "min_marker_coverage": 0.25,
+        "min_detection": 0.1,
+        "min_auc": 0.5,
+        "min_confidence": 0.5,
+        "min_score_margin": 0.05,
+        "marker_summary": "max",
+        "top_n_markers": 50
+      }
+    },
+    "D_auroc_hierarchical": {
+      "method": "auroc_detection",
+      "hierarchical": true,
+      "marker_options": {
+        "min_overlap": 1,
+        "min_marker_coverage": 0.25,
+        "min_detection": 0.1,
+        "min_auc": 0.5,
+        "min_confidence": 0.5,
+        "min_score_margin": 0.05,
+        "marker_summary": "max",
+        "top_n_markers": 50
+      }
+    }
+  },
+  "active_marker_nodes": [
+    "B cells",
+    "T cells",
+    "CD4+ T",
+    "CD8+ T",
+    "NK cells",
+    "Monocytes"
+  ],
+  "truth_classes": [
+    "B cells",
+    "Monocytes",
+    "NK cells",
+    "T cells"
+  ],
+  "truth_label_mapping": {
+    "b.cells": "B cells",
+    "cd14.monocytes": "Monocytes",
+    "cd56.nk": "NK cells",
+    "memory.t": "T cells",
+    "naive.t": "T cells",
+    "regulatory.t": "T cells",
+    "cd4.t.helper": "T cells",
+    "naive.cytotoxic": "T cells"
+  },
+  "prediction_label_mapping": {
+    "T cells": "T cells",
+    "CD4+ T": "T cells",
+    "CD8+ T": "T cells",
+    "B cells": "B cells",
+    "NK cells": "NK cells",
+    "Monocytes": "Monocytes"
+  },
+  "active_marker_definitions": {
+    "B cells": {
+      "positive": [
+        "MS4A1",
+        "CD19",
+        "CD79A",
+        "CD79B",
+        "BANK1",
+        "PAX5",
+        "IGHM",
+        "IGHD",
+        "CD22"
+      ],
+      "negative": [
+        "CD3D",
+        "CD3E",
+        "TRAC",
+        "NKG7",
+        "LYZ",
+        "EPCAM",
+        "PECAM1"
+      ],
+      "parent": null
+    },
+    "T cells": {
+      "positive": [
+        "CD3D",
+        "CD3E",
+        "CD3G",
+        "TRAC",
+        "CD2",
+        "CD4",
+        "CD8A",
+        "IL7R",
+        "TCF7",
+        "LEF1",
+        "SELL",
+        "CD27"
+      ],
+      "negative": [
+        "MS4A1",
+        "CD79A",
+        "CD79B",
+        "LYZ",
+        "EPCAM",
+        "PECAM1",
+        "COL1A1"
+      ],
+      "parent": null
+    },
+    "CD4+ T": {
+      "positive": [
+        "CD4",
+        "CD40LG",
+        "FOXP3",
+        "IL7R",
+        "CCR7"
+      ],
+      "negative": [],
+      "parent": "T cells"
+    },
+    "CD8+ T": {
+      "positive": [
+        "CD8A",
+        "CD8B",
+        "GZMA",
+        "GZMB"
+      ],
+      "negative": [],
+      "parent": "T cells"
+    },
+    "NK cells": {
+      "positive": [
+        "NCAM1",
+        "NKG7",
+        "KLRF1",
+        "KLRD1",
+        "GNLY",
+        "FCGR3A",
+        "GZMB",
+        "PRF1",
+        "CD244"
+      ],
+      "negative": [
+        "CD3D",
+        "CD3E",
+        "TRAC",
+        "MS4A1",
+        "CD79A",
+        "LYZ",
+        "EPCAM",
+        "PECAM1"
+      ],
+      "parent": null
+    },
+    "Monocytes": {
+      "positive": [
+        "FCN1",
+        "S100A8",
+        "S100A9",
+        "CD14",
+        "VCAN",
+        "LYZ",
+        "S100A12",
+        "CD36"
+      ],
+      "negative": [
+        "CD3D",
+        "CD3E",
+        "MS4A1",
+        "NKG7",
+        "EPCAM",
+        "PECAM1",
+        "COL1A1"
+      ],
+      "parent": null
+    }
+  },
+  "label_access": "separate truth TSV evaluated only after each method returns; annotation obs contains cluster only",
+  "evaluation_level": "mapped broad label agreement; no fine subtype accuracy claim",
+  "inputs": {
+    "input_h5ad": {
+      "path": "data/external/zheng_enriched/prepared/counts.h5ad",
+      "sha256": "c6832c12ed8668ccd439367b667b96f70344b27359896ad924c384bd98e01bcd"
+    },
+    "truth_tsv": {
+      "path": "data/external/zheng_enriched/prepared/truth.tsv",
+      "sha256": "52bacfe978b696729c12080b83429de5d3fcdf93da1de38c264aa6e179cd69e9"
+    },
+    "marker_toml": {
+      "path": "validation/fixtures/public_annotation/pbmc_panel.toml",
+      "sha256": "0f3866b6e8d3127d13c0e59ff551eebbdccaea2a19174e6bcb5aacf961dcaf2d"
+    },
+    "label_mapping": {
+      "path": "validation/fixtures/public_annotation/zheng_truth_mapping.json",
+      "sha256": "aec94cfd00380ec2295827cce88c3c958bcd0e36804eb9bae4ab5ee99512318d"
+    },
+    "prediction_mapping": {
+      "path": "validation/fixtures/public_annotation/prediction_mapping.json",
+      "sha256": "ec86d8dbdf146c7d55a5067019862d496678f4f532b9c83287e25bf842060a7a"
+    }
+  },
+  "source_sha256": {
+    "validation/analysis/run_public_annotation_benchmark.py": "c8034dda64fc484949529b6012589d28cb9aa6d7b0dc0331c4a577bc44920097",
+    "src/scLucid/utils/manager.py": "3aec6aecb7cd86174008ee2a1c2d7b2afb92c06c5c1a1301b5258ed46862aad6",
+    "src/scLucid/analysis/annotation/__init__.py": "26a6f243a1ec6201e5c5acc9f6c85cdecefaa40d0673621800df4088e14f4b81",
+    "src/scLucid/analysis/annotation/cluster.py": "082bbb4ced4a69a46ab397729111683d36b742138c4431364235810e1e2a3135",
+    "src/scLucid/analysis/annotation/core.py": "8ccf9d98986850c564fef5843d10ba3b1138bb880b4a8eca1a2bd3fde9759bdf",
+    "src/scLucid/analysis/annotation/evidence.py": "e84ba4263ddd41fb09bbd9aa161b509ee90bd19c1d01ea1d46b0e71f81f0613b",
+    "src/scLucid/analysis/annotation/expression.py": "5cedc21b789ceb41e5a9f170ccfee8428033316a84e26c1c21430b467be476fa",
+    "src/scLucid/analysis/annotation/hierarchy.py": "5ec18e826fabbd5c4105895482e07ae5bc73dff16c64e16250943887df8feaa7",
+    "src/scLucid/analysis/annotation/mapping.py": "65021137c2abf0e7e61a7777515231a1f21f0cb5413eea2e096cb11bb153efc2",
+    "src/scLucid/analysis/annotation/marker_metrics.py": "8dc090a6bf130f6ff1d2b830b50c5f90d63d070875595573641074e020eca8d2",
+    "src/scLucid/analysis/annotation/reference.py": "767906dd7e10fc1b3220ea26222552cf6244bfdf5ab3cab8fccc7e2ecaa58db0",
+    "src/scLucid/analysis/annotation/report.py": "677accb29abbcc0801c609166ba71785036b4d647171bcf1379fc5e07d5341f1",
+    "src/scLucid/analysis/annotation/review.py": "6f405830ce7ea24c260646d6e59eb61a22b949fbc00dd088171f7b7bc12ca1d8",
+    "src/scLucid/analysis/annotation/scoring.py": "8d931b06c7e1537fe7b0a98c0a792e6481dd38b902fb655f9b772056c3eb6884",
+    "src/scLucid/analysis/annotation/utils.py": "f629498ccfe7e41ddbf984ad6395c55506acf4ea4d64b75df21606ede9268bc6",
+    "src/scLucid/analysis/annotation/workflow.py": "88f770cdf8b6e2d48255b4ebba7d398c6383a2ccfa7de0846740ddf3a73f3fd2"
+  },
+  "package_versions": {
+    "scanpy": "1.11.5",
+    "anndata": "0.12.6",
+    "numpy": "2.3.4",
+    "pandas": "2.3.3",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.7.2",
+    "leidenalg": "0.11.0",
+    "igraph": "1.0.0"
+  },
+  "preprocessing_seconds": 2.488367375000962,
+  "n_cells": 3994,
+  "n_genes": 15704,
+  "n_hvg_actual": 2000,
+  "n_clusters": 7,
+  "cluster_purity_ceiling": 0.9932398597896845,
+  "method_parameters": {
+    "B_overlap_flat": {
+      "marker_annotation_evidence_params": {
+        "cluster_key": "cluster",
+        "method": "overlap",
+        "layer": "lognorm",
+        "use_raw": false,
+        "min_score_margin": 0.0,
+        "min_marker_coverage": 0.0,
+        "score_is_probability": false,
+        "top_n_markers": 50,
+        "min_overlap": 1,
+        "min_confidence": 0.05,
+        "n_marker_labels": 6
+      }
+    },
+    "C_auroc_flat": {
+      "marker_annotation_evidence_params": {
+        "method": "auroc_detection",
+        "implementation_version": 1,
+        "case_sensitive": true,
+        "layer": "lognorm",
+        "use_raw": false,
+        "expression_semantics": "caller_supplied_nonnegative_log1p",
+        "cluster_key": "cluster",
+        "parent_key": "",
+        "candidate_parents": {},
+        "sample_col": "",
+        "marker_summary": "max",
+        "min_overlap": 1,
+        "min_confidence": 0.5,
+        "min_score_margin": 0.05,
+        "min_marker_coverage": 0.25,
+        "min_detection": 0.1,
+        "min_auc": 0.5,
+        "score_formula": "(aggregated_auroc + aggregated_detection) / 2",
+        "marker_sha256": "338152b88d5d56b55ca4364faaca82a69315e690adc1e591997370efd8057f68",
+        "evidence_family": "marker",
+        "score_is_probability": false
+      }
+    },
+    "D_auroc_hierarchical": {
+      "hierarchical_marker_params": {
+        "method": "auroc_detection",
+        "layer": "lognorm",
+        "use_raw": false,
+        "comparison": "cluster_vs_other_clusters_in_same_parent",
+        "tree": {
+          "B cells": [],
+          "T cells": [
+            "CD4+ T",
+            "CD8+ T"
+          ],
+          "CD4+ T": [],
+          "CD8+ T": [],
+          "NK cells": [],
+          "Monocytes": []
+        },
+        "roots": [
+          "B cells",
+          "T cells",
+          "NK cells",
+          "Monocytes"
+        ],
+        "options": {
+          "min_overlap": 1,
+          "min_marker_coverage": 0.25,
+          "min_detection": 0.1,
+          "min_auc": 0.5,
+          "min_confidence": 0.5,
+          "min_score_margin": 0.05,
+          "marker_summary": "max",
+          "top_n_markers": 50,
+          "sample_col": ""
+        },
+        "stages": {
+          "0": {
+            "comparison_parent": "all",
+            "depth": 0,
+            "scorer": {
+              "method": "auroc_detection",
+              "implementation_version": 1,
+              "case_sensitive": true,
+              "layer": "",
+              "use_raw": false,
+              "expression_semantics": "caller_supplied_nonnegative_log1p",
+              "cluster_key": "cluster",
+              "parent_key": "",
+              "candidate_parents": {},
+              "sample_col": "",
+              "marker_summary": "max",
+              "min_overlap": 1,
+              "min_confidence": 0.5,
+              "min_score_margin": 0.05,
+              "min_marker_coverage": 0.25,
+              "min_detection": 0.1,
+              "min_auc": 0.5,
+              "score_formula": "(aggregated_auroc + aggregated_detection) / 2",
+              "marker_sha256": "925cde51e041880323dfba80f7a4ffb943b7bee66a802a999a4d22e75efa73b7",
+              "evidence_family": "marker",
+              "score_is_probability": false
+            }
+          },
+          "1": {
+            "comparison_parent": "T cells",
+            "depth": 1,
+            "scorer": {
+              "method": "auroc_detection",
+              "implementation_version": 1,
+              "case_sensitive": true,
+              "layer": "",
+              "use_raw": false,
+              "expression_semantics": "caller_supplied_nonnegative_log1p",
+              "cluster_key": "cluster",
+              "parent_key": "",
+              "candidate_parents": {},
+              "sample_col": "",
+              "marker_summary": "max",
+              "min_overlap": 1,
+              "min_confidence": 0.5,
+              "min_score_margin": 0.05,
+              "min_marker_coverage": 0.25,
+              "min_detection": 0.1,
+              "min_auc": 0.5,
+              "score_formula": "(aggregated_auroc + aggregated_detection) / 2",
+              "marker_sha256": "9d9120f81f182f77e86ea08bb3680c60fd76c6021dfc4398a2566e0ce78ad661",
+              "evidence_family": "marker",
+              "score_is_probability": false
+            }
+          }
+        },
+        "score_is_probability": false
+      },
+      "annotation_review_table_params": {
+        "cluster_key": "cluster",
+        "reference_key": "",
+        "reference_confidence_key": "",
+        "min_final_confidence": 0.2,
+        "min_reference_confidence": 0.5,
+        "min_reference_majority": 0.6,
+        "prefer_llm_when_confident": false,
+        "selection_policy": "source_filtered_labels_conflicts_require_review",
+        "legacy_score_selection_parameters_applied": false,
+        "confidence_is_probability": false,
+        "has_program_evidence": false
+      }
+    }
+  },
+  "total_seconds": 3.3773227500059875,
+  "result_directory": "validation_outputs/public_annotation_zheng8eq_step2",
+  "raw_data_provenance": {
+    "dataset": "Zhengmix8eq",
+    "experimenthub_id": "EH1532",
+    "source_url": "https://mghp.osn.xsede.org/bir190004-bucket01/ExperimentHub/DuoClustering2018/data/sce_full/sce_full_Zhengmix8eq.rds",
+    "source_sha256": "7de3bc536ca8f630746df8c3d21db1f1d2b87323eebaf2ceece874e471272ace",
+    "reference_kind": "enriched_library_identity_proxy",
+    "single_cell_gold_standard": false,
+    "donors": 1,
+    "donor_id": "Donor A",
+    "reference_column": "phenoid",
+    "n_cells": 3994,
+    "source_n_genes": 15716,
+    "n_symbols": 15704,
+    "duplicate_symbol_policy": "sum raw counts",
+    "counts_sum": 5620073.0,
+    "label_counts": {
+      "cd14.monocytes": 600,
+      "cd56.nk": 600,
+      "memory.t": 500,
+      "b.cells": 499,
+      "naive.t": 499,
+      "regulatory.t": 498,
+      "cd4.t.helper": 400,
+      "naive.cytotoxic": 398
+    },
+    "manual_review": "NOT_RUN",
+    "donor_generalization": "NOT_TESTABLE",
+    "limitations": [
+      "Enrichment impurities",
+      "Class and library confounded",
+      "Artificial mixture from one donor",
+      "No per-cell independent phenotype",
+      "Fine T enrichment categories overlap biologically"
+    ]
+  },
+  "not_measured": [
+    "donor_generalization",
+    "manual_review_efficiency",
+    "fine_subtype_accuracy",
+    "out_of_panel_rejection",
+    "peak_memory",
+    "historical_A"
+  ],
+  "preparation_source_sha256": {
+    "validation/analysis/prepare_zheng_annotation_benchmark.py": "2b60a9ccca01dbb777971e1e63201031ccb655e7db9fea4edc8636899515051c"
+  },
+  "structural_audit_path": "data/external/zheng_enriched/prepared/structural_audit.json",
+  "thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  }
+}

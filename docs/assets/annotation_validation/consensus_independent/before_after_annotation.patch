@@ -1,0 +1,229 @@
+--- before/src/scLucid/analysis/annotation/marker_metrics.py
++++ after/src/scLucid/analysis/annotation/marker_metrics.py
+@@ -38,6 +38,9 @@
+     parent_key,
+     candidate_parents,
+     key_added,
++    consensus=False,
++    min_support_fraction=0.5,
++    negative_penalty=0.25,
+ ):
+     """Return cluster candidates and retain gene/candidate/sample evidence in uns."""
+     if marker_summary not in {"max", "mean"}:
+@@ -48,6 +51,8 @@
+         "min_marker_coverage": min_marker_coverage,
+         "min_detection": min_detection,
+         "min_auc": min_auc,
++        "min_support_fraction": min_support_fraction,
++        "negative_penalty": negative_penalty,
+     }.items():
+         if not np.isfinite(value) or not 0 <= value <= 1:
+             raise ValueError(f"{name} must be finite and between 0 and 1")
+@@ -207,6 +212,21 @@
+             score = (
+                 float((auc + detection) / 2) if pd.notna(auc) and pd.notna(detection) else np.nan
+             )
++            support_fraction = len(supporting) / max(1, len(definition["positive"]))
++            positive_score, negative_score = np.nan, np.nan
++            if consensus:
++                # Missing/uninformative genes contribute zero, rather than
++                # letting one shared marker stand in for a complete signature.
++                # Neither score nor eligibility depends on competing labels.
++                positive_score = float(
++                    ((2 * positive.auroc - 1).clip(0, 1) * positive.pct_in).fillna(0).sum()
++                    / max(1, len(definition["positive"]))
++                )
++                negative_score = float(
++                    ((2 * neg.auroc - 1).clip(0, 1) * neg.pct_in).fillna(0).sum()
++                    / max(1, len(definition["negative"]))
++                )
++                score = max(0.0, positive_score - negative_penalty * negative_score)
+             reason = "eligible"
+             if not allowed:
+                 reason = "parent_not_supported"
+@@ -216,7 +236,9 @@
+                 reason = "low_marker_coverage"
+             elif len(supporting) < min_overlap:
+                 reason = "insufficient_supporting_markers"
+-            elif conflicts:
++            elif consensus and support_fraction < min_support_fraction:
++                reason = "insufficient_support_fraction"
++            elif conflicts and not consensus:
+                 reason = "negative_marker_conflict"
+             elif score < min_confidence:
+                 reason = "below_score_threshold"
+@@ -231,6 +253,9 @@
+                 "n_present_markers": len(present),
+                 "n_expected_markers": len(definition["positive"]),
+                 "n_supporting_markers": len(supporting),
++                "support_fraction": support_fraction,
++                "positive_evidence_score": positive_score,
++                "negative_evidence_score": negative_score,
+                 "matched_markers": ", ".join(supporting),
+                 "missing_markers": ", ".join(g for g in definition["positive"] if g not in present),
+                 "negative_markers_hit": ", ".join(conflicts),
+@@ -279,7 +304,8 @@
+             if accepted
+             else ("ambiguous_margin" if winner else "insufficient_evidence"),
+             "evidence_family": "marker",
+-            "confidence_basis": "uncalibrated_auroc_detection_score",
++            "confidence_basis": "uncalibrated_auroc_consensus_score"
++            if consensus else "uncalibrated_auroc_detection_score",
+             "parent": parent,
+             "needs_review": True,
+         }
+@@ -298,7 +324,7 @@
+     ns[f"{key_added}_sample_markers"] = sanitize_for_hdf5(sample_table)
+     ns[f"{key_added}_params"] = sanitize_for_hdf5(
+         {
+-            "method": "auroc_detection",
++            "method": "auroc_consensus" if consensus else "auroc_detection",
+             "implementation_version": 1,
+             "case_sensitive": manager.case_sensitive,
+             "layer": layer,
+@@ -315,7 +341,12 @@
+             "min_marker_coverage": min_marker_coverage,
+             "min_detection": min_detection,
+             "min_auc": min_auc,
+-            "score_formula": "(aggregated_auroc + aggregated_detection) / 2",
++            "min_support_fraction": min_support_fraction if consensus else 0.0,
++            "negative_penalty": negative_penalty if consensus else 0.0,
++            "support_fraction_denominator": "expected_positive_markers",
++            "score_formula": "max(0, mean_expected_positive(clip(2*auroc-1,0,1)*pct_in) - negative_penalty*mean_expected_negative(clip(2*auroc-1,0,1)*pct_in)); missing=0"
++            if consensus else "(aggregated_auroc + aggregated_detection) / 2",
++            "negative_marker_policy": "bounded_soft_penalty" if consensus else "any_hit_veto",
+             "marker_sha256": hashlib.sha256(
+                 json.dumps(original_definitions, sort_keys=True).encode()
+             ).hexdigest(),
+--- before/src/scLucid/analysis/annotation/hierarchy.py
++++ after/src/scLucid/analysis/annotation/hierarchy.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import math
+ import pandas as pd
+ 
+ from ...utils import sanitize_for_hdf5
+@@ -18,6 +19,16 @@
+     labels are applied by this function.
+     """
+     validate_annotation_cluster_ids(adata, cluster_key)
++    # Within-parent contrasts are weaker than broad lineage contrasts. Keep
++    # their optional thresholds explicit and recorded at every scoring stage.
++    stage_options = dict(options)
++    refinement_options = {}
++    for key in ("min_confidence", "min_score_margin"):
++        value = stage_options.pop(f"refinement_{key}", None)
++        if value is not None:
++            if not math.isfinite(value) or not 0 <= value <= 1:
++                raise ValueError(f"refinement_{key} must be finite and between 0 and 1")
++            refinement_options[key] = value
+     expression = resolve_annotation_expression(adata, layer=layer, use_raw=use_raw)
+     cells = {
+         name: cell
+@@ -93,7 +104,7 @@
+             use_raw=False,
+             layer=None,
+             key_added="hierarchy_stage",
+-            **options,
++            **(stage_options | (refinement_options if parent is not None else {})),
+         )
+         result = result.copy()
+         result["comparison_parent"] = parent or "all"
+--- before/src/scLucid/analysis/annotation/evidence.py
++++ after/src/scLucid/analysis/annotation/evidence.py
+@@ -778,6 +778,10 @@
+     min_detection: float = 0.1,
+     min_auc: float = 0.5,
+     marker_summary: str = "max",
++    min_support_fraction: float = 0.5,
++    negative_penalty: float = 0.25,
++    refinement_min_confidence: Optional[float] = None,
++    refinement_min_score_margin: Optional[float] = None,
+     sample_col: Optional[str] = None,
+     parent_key: Optional[str] = None,
+     candidate_parents: Optional[Dict[str, str]] = None,
+@@ -786,14 +790,23 @@
+     """
+     Score candidate labels with overlap or native AUROC/detection evidence.
+ 
+-    ``auroc_detection`` retains per-gene, per-candidate and optional per-sample
++    ``auroc_detection`` and ``auroc_consensus`` retain per-gene, per-candidate and optional per-sample
+     tables in the annotation namespace. Inputs must be explicitly selected
+     nonnegative log1p expression. Scores are uncalibrated, not probabilities.
+     Parent-restricted comparisons require both parent_key and candidate_parents.
++    ``auroc_consensus`` requires multi-marker support and applies negative-marker
++    evidence using ``min_support_fraction`` and ``negative_penalty`` (both [0, 1]).
++    These options do not change the legacy overlap or AUROC/detection score.
++    ``refinement_min_confidence`` and ``refinement_min_score_margin`` are only
++    supported in ``run_annotation_evidence(hierarchical=True, marker_options=...)``;
++    this flat scorer rejects non-None values instead of silently ignoring them.
+ 
+     This function is intentionally cluster-level and auditable: it reports the
+     winning label, confidence, matched genes, and runner-up for each cluster.
+     """
++    if refinement_min_confidence is not None or refinement_min_score_margin is not None:
++        raise ValueError("refinement_min_confidence/refinement_min_score_margin require "
++                         "run_annotation_evidence(hierarchical=True, marker_options=...)")
+     validate_annotation_cluster_ids(adata, cluster_key)
+     if isinstance(marker_config, str):
+         mgr = Manager(marker_config)
+@@ -801,7 +814,11 @@
+         mgr = marker_config
+     else:
+         raise TypeError("marker_config must be a file path or Manager instance.")
+-    if method == "auroc_detection":
++    if method in {"auroc_detection", "auroc_consensus"}:
++        for name, value in {"min_support_fraction": min_support_fraction,
++                            "negative_penalty": negative_penalty}.items():
++            if not np.isfinite(value) or not 0 <= value <= 1:
++                raise ValueError(f"{name} must be finite and between 0 and 1")
+         return marker_auroc_evidence(
+             adata, cluster_key, mgr, layer=layer, use_raw=use_raw,
+             min_overlap=min_overlap, min_confidence=min_confidence,
+@@ -809,11 +826,13 @@
+             min_detection=min_detection, min_auc=min_auc, marker_summary=marker_summary,
+             sample_col=sample_col, parent_key=parent_key,
+             candidate_parents=candidate_parents, key_added=key_added,
++            consensus=method == "auroc_consensus",
++            min_support_fraction=min_support_fraction, negative_penalty=negative_penalty,
+         )
+     if method != "overlap":
+-        raise ValueError("method must be 'overlap' or 'auroc_detection'")
++        raise ValueError("method must be 'overlap', 'auroc_detection' or 'auroc_consensus'")
+     if parent_key is not None or candidate_parents is not None:
+-        raise ValueError("Explicit parent comparisons require method='auroc_detection'")
++        raise ValueError("Explicit parent comparisons require method='auroc_detection' or 'auroc_consensus'")
+     if min_score_margin < 0 or not np.isfinite(min_score_margin):
+         raise ValueError("min_score_margin must be finite and nonnegative")
+     expression = resolve_annotation_expression(adata, layer=layer, use_raw=use_raw)
+@@ -1848,6 +1867,9 @@
+     restricting each comparison to the supported parent population. A failed
+     refinement retains its parent; states/programs remain separate evidence.
+     ``marker_options`` forwards thresholds to run_marker_annotation_evidence.
++    With hierarchy enabled, optional ``refinement_min_confidence`` and
++    ``refinement_min_score_margin`` override only comparisons below the roots.
++    Non-None refinement thresholds are rejected for flat annotation.
+     Matrix selection is explicit; X is used only when layer=None/use_raw=False.
+     """
+     validate_annotation_cluster_ids(adata, cluster_key)
+--- before/src/scLucid/analysis/config.py
++++ after/src/scLucid/analysis/config.py
+@@ -344,14 +344,14 @@
+     )
+     use_raw: bool = Field(default=False, description="Explicitly use full-gene raw expression; requires expression_layer=None.")
+     min_score_margin: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+-    evidence_marker_method: Literal["overlap", "auroc_detection"] = Field(
++    evidence_marker_method: Literal["overlap", "auroc_detection", "auroc_consensus"] = Field(
+         default="overlap", description="Marker backend used by the standard analysis evidence step."
+     )
+     evidence_hierarchical: bool = Field(
+         default=False, description="Refine the marker identity tree within accepted parent populations."
+     )
+     evidence_marker_options: Dict[str, Any] = Field(
+-        default_factory=dict, description="Source-specific marker evidence thresholds; expression and routing arguments use their named config fields."
++        default_factory=dict, description="Source-specific marker evidence thresholds; refinement_min_confidence/refinement_min_score_margin apply below roots only with evidence_hierarchical=True. Expression and routing arguments use their named config fields."
+     )
+     marker_species: str = Field(default="human")
+     marker_tissue: Optional[str] = Field(default=None)

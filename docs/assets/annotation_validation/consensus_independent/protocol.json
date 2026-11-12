@@ -1,0 +1,35 @@
+{
+  "frozen_at_utc": "2026-10-14T16:15:26.138847+00:00",
+  "scope": "External validation reference preparation only; no RNA annotation predictions inspected or run",
+  "source_md5": "98230b5545d7590e4fbd0e7f71a53f10",
+  "source_url": "https://ndownloader.figshare.com/files/20706642",
+  "sampling": "All 20 baseline d0 source donors, at most 1000 each, ascending SHA256(42|donor|source_cell_id); no label-based selection",
+  "reference": "ADT-only phenotype proxy; no author identity labels available in input",
+  "normalization": "log1p(ADT / sum all 87 ADTs * 10000)",
+  "fit_scope": "Independent 2-GMM per marker and source batch, external ADT only",
+  "gmm": {
+    "n_components": 2,
+    "n_init": 5,
+    "random_state": 42,
+    "min_weight": 0.05,
+    "min_separation_pooled_sd": 1.5,
+    "bootstrap_replicates": 10,
+    "bootstrap_n_init": 3,
+    "min_mean_agreement": 0.9,
+    "positive_posterior": 0.9,
+    "negative_posterior": 0.1
+  },
+  "gates": {
+    "T cells": "CD3+CD19-CD14-",
+    "B cells": "CD19+CD3-CD14-",
+    "Monocytes": "CD14+CD3-CD19-",
+    "NK cells": "CD56+CD3-CD19-CD14-",
+    "CD4+ T": "T and CD4+CD8-",
+    "CD8+ T": "T and CD8+CD4-",
+    "naive": "exclusive T family and CD45RA+CCR7+CD45RO-",
+    "memory": "exclusive T family and CD45RO+CD45RA-"
+  },
+  "unassigned": "Any missing or unsupported required marker, ambiguous posterior, double positive or conflicting phenotype remains unassigned; no RNA-based rescue",
+  "score_is_calibrated_probability": false,
+  "source_code_sha256": "9c0a48649a67f0e704e74a1db2aa2324db057b4e814af430ec46d95c7c124e7d"
+}

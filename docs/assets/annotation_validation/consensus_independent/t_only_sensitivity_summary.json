@@ -1,0 +1,164 @@
+{
+  "n_cells": 20000,
+  "n_donors": 20,
+  "sensitivity_label_counts": {
+    "": 7541,
+    "CD4+ T": 4727,
+    "CD8+ T": 2929,
+    "CD4+ Tm": 2687,
+    "T cells": 1068,
+    "CD8+ Tm": 1048
+  },
+  "original_T_lineage_count": 2802,
+  "sensitivity_T_lineage_count": 12459,
+  "original_CD4_family_count": 116,
+  "sensitivity_CD4_family_count": 7414,
+  "original_CD8_family_count": 2291,
+  "sensitivity_CD8_family_count": 3977,
+  "per_donor": {
+    "200": {
+      "n": 1000,
+      "t_gate": 658,
+      "cd4_gate": 315,
+      "cd8_gate": 239,
+      "subtype_gate": 185
+    },
+    "201": {
+      "n": 1000,
+      "t_gate": 678,
+      "cd4_gate": 480,
+      "cd8_gate": 165,
+      "subtype_gate": 216
+    },
+    "205": {
+      "n": 1000,
+      "t_gate": 658,
+      "cd4_gate": 286,
+      "cd8_gate": 271,
+      "subtype_gate": 219
+    },
+    "207": {
+      "n": 1000,
+      "t_gate": 674,
+      "cd4_gate": 450,
+      "cd8_gate": 193,
+      "subtype_gate": 129
+    },
+    "209": {
+      "n": 1000,
+      "t_gate": 614,
+      "cd4_gate": 344,
+      "cd8_gate": 200,
+      "subtype_gate": 134
+    },
+    "212": {
+      "n": 1000,
+      "t_gate": 527,
+      "cd4_gate": 410,
+      "cd8_gate": 100,
+      "subtype_gate": 150
+    },
+    "215": {
+      "n": 1000,
+      "t_gate": 660,
+      "cd4_gate": 354,
+      "cd8_gate": 198,
+      "subtype_gate": 107
+    },
+    "229": {
+      "n": 1000,
+      "t_gate": 566,
+      "cd4_gate": 434,
+      "cd8_gate": 114,
+      "subtype_gate": 130
+    },
+    "233": {
+      "n": 1000,
+      "t_gate": 609,
+      "cd4_gate": 338,
+      "cd8_gate": 240,
+      "subtype_gate": 167
+    },
+    "234": {
+      "n": 1000,
+      "t_gate": 514,
+      "cd4_gate": 254,
+      "cd8_gate": 201,
+      "subtype_gate": 172
+    },
+    "236": {
+      "n": 1000,
+      "t_gate": 708,
+      "cd4_gate": 473,
+      "cd8_gate": 189,
+      "subtype_gate": 183
+    },
+    "237": {
+      "n": 1000,
+      "t_gate": 674,
+      "cd4_gate": 408,
+      "cd8_gate": 203,
+      "subtype_gate": 117
+    },
+    "245": {
+      "n": 1000,
+      "t_gate": 738,
+      "cd4_gate": 456,
+      "cd8_gate": 234,
+      "subtype_gate": 261
+    },
+    "250": {
+      "n": 1000,
+      "t_gate": 590,
+      "cd4_gate": 265,
+      "cd8_gate": 289,
+      "subtype_gate": 344
+    },
+    "256": {
+      "n": 1000,
+      "t_gate": 586,
+      "cd4_gate": 326,
+      "cd8_gate": 163,
+      "subtype_gate": 136
+    },
+    "261": {
+      "n": 1000,
+      "t_gate": 574,
+      "cd4_gate": 324,
+      "cd8_gate": 210,
+      "subtype_gate": 215
+    },
+    "268": {
+      "n": 1000,
+      "t_gate": 505,
+      "cd4_gate": 241,
+      "cd8_gate": 227,
+      "subtype_gate": 280
+    },
+    "273": {
+      "n": 1000,
+      "t_gate": 592,
+      "cd4_gate": 434,
+      "cd8_gate": 137,
+      "subtype_gate": 115
+    },
+    "277": {
+      "n": 1000,
+      "t_gate": 589,
+      "cd4_gate": 386,
+      "cd8_gate": 146,
+      "subtype_gate": 270
+    },
+    "279": {
+      "n": 1000,
+      "t_gate": 745,
+      "cd4_gate": 436,
+      "cd8_gate": 258,
+      "subtype_gate": 205
+    }
+  },
+  "protocol_sha256": "7722bb82904456610261a1f5e62bb9ba71efa577bd44c0fc413fd9e40a868114",
+  "truth_sha256": "7ae7fd705cc13a085753ccb1900cb3fa36f02f3c5878e715081c751dd39be6a2",
+  "primary_reference_unchanged": true,
+  "annotation_predictions_read_or_run": false
+}
