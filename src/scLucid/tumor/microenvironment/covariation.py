@@ -69,7 +69,9 @@ def analyze_ecosystem_covariation(
     """Pearson/partial Pearson edges with unit bootstrap and BH-adjusted p-values.
 
     Exactly one row per independent unit is required. Features must already be
-    on a declared scale (``clr`` or ``program_score``). ``feature_definition``
+    on a declared scale (``clr``, ``program_score`` or
+    ``program_usage_fraction``). Usage fractions are compositional expression
+    activities, not gene-set scores or cell-type abundances. ``feature_definition``
     must version the gene sets, annotation and/or CLR population denominator.
     Numeric covariates are continuous; categories/booleans/strings are factors.
     P-values assume the linear correlation model; bootstrap percentile bounds
@@ -78,12 +80,12 @@ def analyze_ecosystem_covariation(
     """
     covariates = list(covariates or [])
     if (
-        feature_scale not in {"clr", "program_score"}
+        feature_scale not in {"clr", "program_score", "program_usage_fraction"}
         or not isinstance(feature_definition, str)
         or not feature_definition.strip()
     ):
         raise ValueError(
-            "Declare feature_scale (clr/program_score) and a versioned feature_definition"
+            "Declare feature_scale (clr/program_score/program_usage_fraction) and a versioned feature_definition"
         )
     if len(feature_cols) < 2 or len(set(feature_cols)) != len(feature_cols):
         raise ValueError("At least two unique features are required")
@@ -111,6 +113,10 @@ def analyze_ecosystem_covariation(
         frame[name] = pd.to_numeric(frame[name], errors="raise").astype(float)
         if np.isinf(frame[name]).any():
             raise ValueError("Feature values may be missing but cannot be infinite")
+        if feature_scale == "program_usage_fraction" and (
+            (frame[name] < 0).any() or (frame[name] > 1).any()
+        ):
+            raise ValueError("Program usage fractions must lie in [0, 1] or be missing")
     for name in covariates:
         if (
             pd.api.types.is_numeric_dtype(frame[name].dtype)
@@ -182,10 +188,12 @@ def analyze_ecosystem_covariation(
         feature_scale=feature_scale,
         min_units=min_units,
         covariate_types={
-            name: "continuous"
-            if pd.api.types.is_numeric_dtype(frame[name].dtype)
-            and not pd.api.types.is_bool_dtype(frame[name].dtype)
-            else "categorical"
+            name: (
+                "continuous"
+                if pd.api.types.is_numeric_dtype(frame[name].dtype)
+                and not pd.api.types.is_bool_dtype(frame[name].dtype)
+                else "categorical"
+            )
             for name in covariates
         },
         n_bootstrap=n_bootstrap,

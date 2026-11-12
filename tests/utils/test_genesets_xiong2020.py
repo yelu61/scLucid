@@ -6,11 +6,16 @@ SRC0221): the 108-gene ImmuneCells.Sig from Supplementary Data 9 and the
 reporting inconsistent cross-dataset prediction is registered as SRC0222.
 """
 
+import hashlib
+from pathlib import Path
+
+import pytest
+
 from scLucid.utils import (
     audit_geneset_resources,
     load_reference_index,
 )
-from scLucid.utils.manager import load_gene_set_manager
+from scLucid.utils.manager import load_gene_set_manager, load_gene_sets
 from scLucid.utils.resource_loader import load_json
 
 RESOURCE = "genesets_cancer_signatures.json"
@@ -48,9 +53,9 @@ def test_new_entries_have_exact_published_gene_lists():
     genes_108 = payload[SIG_108]["genes"]
     assert len(genes_108) == 108
     assert len(set(genes_108)) == 108
-    # Characteristic genes named in the main text must be present.
-    for gene in ("TREM2", "SPP1", "BIRC5", "RRM2", "SPC24", "UBE2C", "CDCA5"):
-        assert gene in genes_108
+    # Independently extracted from the source workbook, not from the resource.
+    fixture = Path(__file__).parents[1] / "fixtures/genesets/xiong2020_immunecells_sig_108.txt"
+    assert genes_108 == fixture.read_text().splitlines()
 
 
 def test_new_entries_carry_source_and_usage_boundaries():
@@ -62,12 +67,16 @@ def test_new_entries_carry_source_and_usage_boundaries():
     assert "verification" in meta_40
 
     meta_108 = payload[SIG_108]["metadata"]
-    assert meta_108["source_ids"] == ["SRC0221", "SRC0222"]
+    assert meta_108["source_ids"] == ["SRC0221", "SRC0222", "SRC0223"]
     assert meta_108["category"] == "Therapy_Response"
     assert "known_limitations" in meta_108
 
+    assert "program_scoring" in meta_40["use_for"]
+    assert meta_108["evidence_role"] == "classifier_feature_set"
+    assert "program_scoring" not in meta_108["use_for"]
+    assert "unidirectional_resistance_score" in meta_108["not_for"]
+    assert meta_108["use_for_state_annotation"] is False
     for meta in (meta_40, meta_108):
-        assert "program_scoring" in meta["use_for"]
         assert "standalone_response_prediction" in meta["not_for"]
         assert "clinical_decision" in meta["not_for"]
         assert "cell_identity_annotation" in meta["not_for"]
@@ -80,6 +89,7 @@ def test_new_source_ids_resolve_in_reference_index():
     assert index["SRC0221"]["doi"] == "10.1038/s41467-020-18546-x"
     assert "SRC0222" in index
     assert index["SRC0222"]["doi"] == "10.1038/s41467-021-24303-5"
+    assert index["SRC0223"]["doi"] == "10.1038/s41467-021-24304-4"
 
 
 def test_legacy_trem2_seed_entry_is_unchanged():
@@ -108,10 +118,51 @@ def test_new_entries_load_through_gene_set_manager():
 
     assert len(mgr.CELLS[SIG_40].markers) == 40
     assert len(mgr.CELLS[SIG_108].markers) == 108
-    assert mgr.CELLS[SIG_108].metadata["source_ids"] == ["SRC0221", "SRC0222"]
+    assert mgr.CELLS[SIG_108].metadata["source_ids"] == ["SRC0221", "SRC0222", "SRC0223"]
 
 
 def test_geneset_audit_still_passes_without_issues():
     report = audit_geneset_resources(known_source_ids=set(load_reference_index()))
 
     assert report["issues"] == []
+
+
+def test_source_provenance_and_published_list_hashes():
+    for name in (SIG_40, SIG_108):
+        entry = _payload()[name]
+        meta = entry["metadata"]
+        provenance = meta["provenance"]
+        content = ("\n".join(entry["genes"]) + "\n").encode()
+        assert hashlib.sha256(content).hexdigest() == provenance["published_genes_sha256"]
+        assert len(provenance["source_file_sha256"]) == 64
+        assert provenance["source_url"].endswith(provenance["source_file"])
+        assert meta["license"]["identifier"] == "CC-BY-4.0"
+        assert "10.1038/s41467-020-18546-x" in meta["license"]["attribution"]
+
+
+def test_alias_resolution_is_explicit_and_keeps_published_lists():
+    original = load_gene_set_manager(name="cancer_signatures")
+    resolved = load_gene_set_manager(name="cancer_signatures", resolve_aliases=True)
+    assert original.CELLS[SIG_40].markers == EXPECTED_40
+    assert "symbol_resolution" not in original.CELLS[SIG_40].metadata
+    cell = resolved.CELLS[SIG_40]
+    assert cell.markers == ["SELENOP" if g == "SEPP1" else g for g in EXPECTED_40]
+    assert cell.metadata["symbol_resolution"]["original_genes"] == EXPECTED_40
+    assert cell.metadata["symbol_resolution"]["applied_aliases"] == {"SEPP1": "SELENOP"}
+    assert cell.metadata["symbol_resolution"]["resolved_genes"] == cell.markers
+    assert resolved.CELLS[SIG_108].markers == original.CELLS[SIG_108].markers
+    assert load_gene_sets(name="cancer_signatures")[SIG_40] == EXPECTED_40
+
+
+@pytest.mark.parametrize("case_sensitive", [True, False])
+def test_alias_and_canonical_symbol_are_not_counted_twice(monkeypatch, case_sensitive):
+    import scLucid.utils.manager as manager
+
+    monkeypatch.setattr(manager, "_load_gene_set_payload", lambda **kwargs: (
+        {"toy": ["SEPP1", "SELENOP", "TREM2"]},
+        {"toy": {"symbol_aliases": {"SEPP1": "SELENOP"}}},
+    ))
+    mgr = manager.load_gene_set_manager(resolve_aliases=True, case_sensitive=case_sensitive)
+    cell = mgr.CELLS["toy"]
+    assert cell.markers == ["SELENOP", "TREM2"]
+    assert cell.metadata["symbol_resolution"]["original_genes"] == ["SEPP1", "SELENOP", "TREM2"]

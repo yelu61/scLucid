@@ -1,6 +1,6 @@
 # Phase 5: Tumor Ecosystem Relationships
 
-**Updated**: 2026-09-09.
+**Updated**: 2026-10-14 (malignant-program handoff design linked; no new Q2 run).
 **Role**: Q2 prototype in M2 and independent evaluation in M3; use the
 [Roadmap](index.md) for scheduling and the [claim map](../CLAIM_EVIDENCE_MAP.md)
 for the canonical task specification. All new task behavior remains proposed.
@@ -36,6 +36,17 @@ different meanings. Do not call residual unclassified cells malignant.
 
 Prototype with ordinary source tables and existing module outputs; freeze any
 new storage schema only after real-project reuse and serialization review.
+
+For de novo malignant programs, follow the
+[Phase 4 NMF/cNMF and meta-program design](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#malignant-expression-programs-nmf-cnmf-and-meta-programs).
+Both single-specimen and joint paths must hand off a shared, versioned feature
+definition before cross-patient comparison; independently numbered local factors
+cannot become corresponding Q2 columns. Keep signature scores distinct from
+frozen-basis usages and declare compositional constraints of normalized usage.
+The current co-variation implementation requires one row per independent unit:
+repeated specimens need an explicit scientific aggregation/selection rule or a
+separately designed repeated-measures analysis. Freeze program discovery and
+annotation before validation; Q2 does not supply missing Q4 recurrence evidence.
 
 ### 2. Specify relationships and comparators
 

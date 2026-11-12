@@ -46,10 +46,11 @@
         "name": "Xiong2020_ImmuneCellsSig",
         "source_ids": [
           "SRC0221",
-          "SRC0222"
+          "SRC0222",
+          "SRC0223"
         ],
         "role": "literature_therapy_response_and_trem2hi_signature",
-        "notes": "Xiong 2020 Nat Commun ImmuneCells.Sig (108 genes, Supplementary Data 9) and the 40-gene TREM2hi macrophage set (Supplementary Fig. 7a). SRC0222 (Xiao 2021) documents inconsistent cross-dataset prediction; entries are exploratory program scores, not standalone predictors."
+        "notes": "Original Xiong 2020 gene lists retained: TREM2hi 40-gene expression program and ImmuneCells.Sig 108-gene classifier feature set. Xiao 2021 critique and Xiong 2021 reply are linked; neither resource is a standalone clinical predictor."
       }
     ],
     "sources": [
@@ -725,9 +726,10 @@
       "Xiong2020_ImmuneCellsSig": {
         "source_ids": [
           "SRC0221",
-          "SRC0222"
+          "SRC0222",
+          "SRC0223"
         ],
-        "resource_role": "exploratory TREM2hi macrophage / ImmuneCells.Sig program scoring",
+        "resource_role": "TREM2hi expression-program scoring and exploratory ImmuneCells.Sig classifier features",
         "not_for": [
           "cell_identity_annotation",
           "global_annotation",
@@ -1135,8 +1137,32 @@
         "review_status": "reviewed",
         "category": "Myeloid_Macrophage",
         "verification": "Gene list transcribed from Supplementary Fig. 7a heatmap labels (41467_2020_18546_MOESM1_ESM.pdf) on 2026-10-13; 40 genes match the stated count.",
-        "alias_notes": "Symbols kept as published; SEPP1 is the historical symbol for SELENOP, LY86-AS1 is an antisense lncRNA.",
-        "distinct_from": "TREM2_macrophage_signature (12-gene MNP_VERSE seed, unchanged) and Xiong2020_ImmuneCells_Sig_108 (full ICT outcome signature)."
+        "alias_notes": "Published symbols are preserved. Explicit resolve_aliases=True in load_gene_set_manager maps SEPP1 to SELENOP (NCBI Gene 6414) and deduplicates; default loading does not change symbols. LY86-AS1 is an antisense lncRNA.",
+        "distinct_from": "TREM2_macrophage_signature (12-gene MNP_VERSE seed, unchanged) and Xiong2020_ImmuneCells_Sig_108 (full ICT outcome signature).",
+        "provenance": {
+          "source_file": "41467_2020_18546_MOESM1_ESM.pdf",
+          "source_url": "https://static-content.springer-cdn.com/esm/art%3A10.1038%2Fs41467-020-18546-x/MediaObjects/41467_2020_18546_MOESM1_ESM.pdf",
+          "source_location": "Supplementary Fig. 7a, PDF page 12; heatmap labels in displayed order",
+          "source_file_sha256": "c25e8ec1e45e789a6f6517f47484baaf337624c5a1aa27cee86ffa04dc187bae",
+          "verified_date": "2026-10-13",
+          "verification_scope": "Locally available supplement inspected; file hash identifies the inspected copy. Remote byte equivalence could not be rechecked on 2026-10-13 because publisher downloads failed.",
+          "published_genes_sha256": "1a8336018b27f0523969f6a3320c45a473c0772bfc4bf3c45f7cfebc12e3afc6",
+          "gene_hash_format": "UTF-8 symbols in published order, one per line, with a final newline"
+        },
+        "license": {
+          "identifier": "CC-BY-4.0",
+          "url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Xiong D, Wang Y, You M. Nature Communications 11, 5084 (2020). https://doi.org/10.1038/s41467-020-18546-x",
+          "changes": "Gene symbols extracted without changes to spelling or order; scLucid adds metadata and optional explicit alias resolution."
+        },
+        "use_for_malignancy_interpretation": false,
+        "symbol_aliases": {
+          "SEPP1": "SELENOP"
+        },
+        "symbol_alias_sources": {
+          "SEPP1": "https://www.ncbi.nlm.nih.gov/gene/6414"
+        },
+        "score_interpretation": "TREM2hi-associated expression program, preferably assessed within macrophages; a score is not a cell abundance estimate or a treatment-response probability."
       }
     },
     "Xiong2020_ImmuneCells_Sig_108": {
@@ -1250,29 +1276,51 @@
         "ZNF610",
         "ZNF880"
       ],
-      "description": "ImmuneCells.Sig (Xiong 2020, Supplementary Data 9): 108-gene ICT outcome signature built with cancerclass nearest-centroid from TREM2hi macrophage, Tgd_c21 and B_c22 subpopulations; originally scored as a z-score in pre-treatment bulk melanoma biopsies. A 2021 comment (Xiao et al.) reported inconsistent prediction across RNA-seq datasets; use only as an exploratory program score with that limitation visible.",
+      "description": "ImmuneCells.Sig (Xiong 2020, Supplementary Data 9): 108 published classifier features associated with TREM2hi macrophage, Tgd_c21 and B_c22 populations. The original cancerclass z statistic is a classifier output, not a gene-expression z-score or an unweighted module score. Retained for feature-set exploration and classifier reproduction; no uniform response/resistance direction is assigned to aggregate expression.",
       "metadata": {
         "source_collection": "Xiong2020_ImmuneCellsSig",
         "source_ids": [
           "SRC0221",
-          "SRC0222"
+          "SRC0222",
+          "SRC0223"
         ],
-        "evidence_role": "exploratory_therapy_response_signature",
+        "evidence_role": "classifier_feature_set",
         "use_for": [
-          "program_scoring",
-          "tumor_interpretation"
+          "exploratory_feature_set_scoring",
+          "classifier_reproduction"
         ],
         "not_for": [
           "cell_identity_annotation",
           "global_annotation",
           "standalone_response_prediction",
-          "clinical_decision"
+          "clinical_decision",
+          "unidirectional_resistance_score",
+          "cell_abundance_estimation"
         ],
         "review_status": "reviewed",
         "category": "Therapy_Response",
         "verification": "Gene list extracted from Supplementary Data 9 (41467_2020_18546_MOESM12_ESM.xlsx, 108 symbols) on 2026-10-13.",
         "alias_notes": "Symbols kept as published; some may be outdated or pseudogene symbols (e.g. C6orf223, GBP1P1, NACA3P, RPL36AP41, LINC00243) and may not match current annotations.",
-        "known_limitations": "Xiao 2021 (SRC0222) reports inconsistent prediction capability across RNA-seq datasets; original validation was in melanoma bulk cohorts (GSE78220, GSE91061, PRJEB23709, MGSP)."
+        "known_limitations": "Xiao 2021 (SRC0222) challenged cross-dataset performance. In their reply (SRC0223), Xiong et al. acknowledged using training AUCs for the original signature comparison and reported revised cross-validation and cross-dataset analyses. These do not validate a generic module score as the original predictor. Original cohorts were melanoma bulk datasets GSE78220, GSE91061, PRJEB23709 and MGSP; single-cell scoring and other cancers require separate interpretation and validation.",
+        "provenance": {
+          "source_file": "41467_2020_18546_MOESM12_ESM.xlsx",
+          "source_url": "https://static-content.springer-cdn.com/esm/art%3A10.1038%2Fs41467-020-18546-x/MediaObjects/41467_2020_18546_MOESM12_ESM.xlsx",
+          "source_location": "Supplementary Data 9, Sheet1!B4:B111; Symbol column in published order",
+          "source_file_sha256": "f4a99acb4817b8b4d0e466e37e06802fd360ccf0cfe2bdf0262fba9c4d9972df",
+          "verified_date": "2026-10-13",
+          "verification_scope": "Locally available supplement inspected; file hash identifies the inspected copy. Remote byte equivalence could not be rechecked on 2026-10-13 because publisher downloads failed.",
+          "published_genes_sha256": "47799cf50e044c20d4eaa4a73d9d18b8f57d773c19ae309d1aaa57618f2c68d2",
+          "gene_hash_format": "UTF-8 symbols in published order, one per line, with a final newline"
+        },
+        "license": {
+          "identifier": "CC-BY-4.0",
+          "url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Xiong D, Wang Y, You M. Nature Communications 11, 5084 (2020). https://doi.org/10.1038/s41467-020-18546-x",
+          "changes": "Gene symbols extracted without changes to spelling or order; scLucid adds metadata and optional explicit alias resolution."
+        },
+        "use_for_malignancy_interpretation": false,
+        "use_for_state_annotation": false,
+        "score_interpretation": "Unsigned aggregate expression of a classifier feature set spanning multiple cell populations; higher scores do not imply greater resistance or response. No trained model, class centroids, coefficients or decision threshold are bundled."
       }
     },
     "FOLR2_macrophage_signature": {
