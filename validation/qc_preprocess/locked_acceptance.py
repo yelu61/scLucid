@@ -178,6 +178,7 @@ def evaluate_preprocess_policy_acceptance(
     selected_key: str = "selected",
     utility_key: str = "preregistered_task_utility",
     biology_loss_key: str = "biology_loss",
+    eligibility_key: str = "assumptions_satisfied",
     baseline_name: str = "standard_unintegrated",
     max_regret: float = 0.05,
     max_biology_loss: float = 0.02,
@@ -189,6 +190,7 @@ def evaluate_preprocess_policy_acceptance(
         selected_key,
         utility_key,
         biology_loss_key,
+        eligibility_key,
     }
     missing = sorted(required - set(results.columns))
     if missing:
@@ -207,6 +209,27 @@ def evaluate_preprocess_policy_acceptance(
                 }
             )
             continue
+        selected_row = selected.iloc[0]
+        baseline_row = baseline.iloc[0]
+        eligibility = frame[eligibility_key].tolist()
+        if any(not isinstance(value, (bool, np.bool_)) for value in eligibility):
+            raise ValueError(
+                f"{eligibility_key} must contain explicit boolean values for every candidate."
+            )
+        eligibility_rate = float(sum(bool(value) for value in eligibility) / len(eligibility))
+        if eligibility_rate < 1.0:
+            rows.append(
+                {
+                    "dataset": str(dataset),
+                    "status": "FAIL",
+                    "reason": "Every preregistered candidate must satisfy its declared assumptions before regret is calculated.",
+                    "selected": str(selected_row[candidate_key]),
+                    "selected_assumptions_satisfied": bool(selected_row[eligibility_key]),
+                    "candidate_assumption_eligibility_rate": eligibility_rate,
+                    "regret": None,
+                }
+            )
+            continue
         eligible = frame[frame[biology_loss_key].astype(float) <= max_biology_loss]
         if eligible.empty:
             rows.append(
@@ -217,8 +240,6 @@ def evaluate_preprocess_policy_acceptance(
                 }
             )
             continue
-        selected_row = selected.iloc[0]
-        baseline_row = baseline.iloc[0]
         best_utility = float(eligible[utility_key].max())
         selected_utility = float(selected_row[utility_key])
         regret = max(0.0, best_utility - selected_utility) / max(abs(best_utility), 1e-12)
@@ -238,6 +259,8 @@ def evaluate_preprocess_policy_acceptance(
                 "dataset": str(dataset),
                 "status": "PASS" if passes else "FAIL",
                 "selected": str(selected_row[candidate_key]),
+                "selected_assumptions_satisfied": True,
+                "candidate_assumption_eligibility_rate": 1.0,
                 "regret": float(regret),
                 "biology_loss": float(selected_row[biology_loss_key]),
                 "simple_fallback_or_pareto_gain": simple_fallback_ok,
@@ -250,6 +273,7 @@ def evaluate_preprocess_policy_acceptance(
         "thresholds": {
             "max_regret": max_regret,
             "max_biology_loss": max_biology_loss,
+            "candidate_assumption_eligibility_rate_min": 1.0,
         },
         "claim_boundary": (
             "PASS supports method selection only on the registered held-out tasks."

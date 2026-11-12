@@ -25,7 +25,10 @@ a `DecisionCard`; execution returns `RunEvidence`. `run_qc()`,
 minor release.
 
 Calling `recommend_qc_policy(adata)` without context intentionally preserves the
-legacy dictionary result during migration.
+legacy dictionary result during migration. Use
+`save_run_evidence_h5ad(qc_result, path, card=review)` to retain the complete
+card, policy and run in a verified sidecar bundle; see
+[Planning And Run Review API](decision.md#qcpreprocess-evidence-persistence).
 
 Marking has a single general entrypoint: `mark_low_quality_cell()` accepts fixed
 thresholds, MAD ladders, and (via `MarkingConfig.adaptive_*`) batch-adaptive

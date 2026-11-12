@@ -35,8 +35,8 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
   script with `--write`.
 
 <!-- AUTO-GENERATED INVENTORY START -->
-<!-- Generated: 2026-09-25 00:05:44 by scripts/audit_public_api.py -->
-<!-- Total public symbols: 1153 -->
+<!-- Generated: 2026-11-12 00:42:52 by scripts/audit_public_api.py -->
+<!-- Total public symbols: 1161 -->
 
 ## scLucid
 
@@ -68,12 +68,15 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `compact_sclucid_uns` | Function | `src/scLucid/__init__.py` |  |
 | `DatasetProfile` | Function | `src/scLucid/__init__.py` |  |
 | `DecisionCard` | Function | `src/scLucid/__init__.py` |  |
+| `EvidenceBundleError` | Function | `src/scLucid/__init__.py` |  |
 | `export_adata_subset` | Function | `src/scLucid/__init__.py` |  |
 | `export_audit_report` | Function | `src/scLucid/__init__.py` |  |
+| `export_run_evidence_bundle` | Function | `src/scLucid/__init__.py` |  |
 | `get_config` | Function | `src/scLucid/__init__.py` |  |
 | `infer_analysis_context` | Function | `src/scLucid/__init__.py` |  |
 | `infer_dataset_profile` | Function | `src/scLucid/__init__.py` |  |
 | `is_interactive_mode` | Function | `src/scLucid/__init__.py` |  |
+| `load_run_evidence_bundle` | Function | `src/scLucid/__init__.py` |  |
 | `normalize_dataset_type` | Function | `src/scLucid/__init__.py` |  |
 | `plan_analysis` | Function | `src/scLucid/__init__.py` |  |
 | `PlottingBackend` | Function | `src/scLucid/__init__.py` |  |
@@ -93,8 +96,11 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `run_qc` | Function | `src/scLucid/__init__.py` |  |
 | `RunEvidence` | Function | `src/scLucid/__init__.py` |  |
 | `RunReview` | Function | `src/scLucid/__init__.py` |  |
+| `save_run_evidence_h5ad` | Function | `src/scLucid/__init__.py` |  |
 | `ScoringMethod` | Function | `src/scLucid/__init__.py` |  |
 | `set_config` | Function | `src/scLucid/__init__.py` |  |
+| `verify_h5ad_run_evidence` | Function | `src/scLucid/__init__.py` |  |
+| `verify_run_evidence_bundle` | Function | `src/scLucid/__init__.py` |  |
 | `write_seurat_conversion_script` | Function | `src/scLucid/__init__.py` |  |
 
 #### Alias
@@ -131,7 +137,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 *No flagged symbols.*
 
-**Summary:** 65 symbols (65 stable, 0 flagged). workflow=6, config=0, class=0, function=39, alias=17, constant=3, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 71 symbols (71 stable, 0 flagged). workflow=6, config=0, class=0, function=45, alias=17, constant=3, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.analysis
 
@@ -1483,6 +1489,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `calculate_clonal_diversity` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `calculate_cnv_score` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `calculate_diversity_indices` | Function | `src/scLucid/tumor/__init__.py` |  |
+| `calculate_malignant_ith_scores` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `calculate_proliferation_index` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `calculate_regional_expression_differences` | Function | `src/scLucid/tumor/__init__.py` |  |
 | `calculate_signature_scores` | Function | `src/scLucid/tumor/__init__.py` |  |
@@ -1566,7 +1573,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `predict_therapy_response` | Deprecated | `src/scLucid/tumor/__init__.py` | [D] |
 | `run_malignancy_interpretation` | Deprecated | `src/scLucid/tumor/__init__.py` | [D] |
 
-**Summary:** 80 symbols (78 stable, 2 flagged). workflow=0, config=0, class=0, function=69, alias=1, constant=0, trace=8, deprecated=2, uncertain=0, private_but_exposed=0.
+**Summary:** 81 symbols (79 stable, 2 flagged). workflow=0, config=0, class=0, function=70, alias=1, constant=0, trace=8, deprecated=2, uncertain=0, private_but_exposed=0.
 
 ## scLucid.tumor.cnv
 
@@ -1641,6 +1648,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `analyze_regional_heterogeneity` | Function | `src/scLucid/tumor/heterogeneity/__init__.py` |  |
 | `analyze_treatment_response_trajectory` | Function | `src/scLucid/tumor/heterogeneity/__init__.py` |  |
 | `calculate_diversity_indices` | Function | `src/scLucid/tumor/heterogeneity/__init__.py` |  |
+| `calculate_malignant_ith_scores` | Function | `src/scLucid/tumor/heterogeneity/__init__.py` |  |
 | `DiversityAnalyzer` | Function | `src/scLucid/tumor/heterogeneity/__init__.py` |  |
 | `estimate_intratumoral_heterogeneity` | Function | `src/scLucid/tumor/heterogeneity/__init__.py` |  |
 | `identify_spatial_patterns` | Function | `src/scLucid/tumor/heterogeneity/__init__.py` |  |
@@ -1652,7 +1660,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 *No flagged symbols.*
 
-**Summary:** 9 symbols (9 stable, 0 flagged). workflow=0, config=0, class=0, function=9, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 10 symbols (10 stable, 0 flagged). workflow=0, config=0, class=0, function=10, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.tumor.malignancy
 
@@ -1985,13 +1993,13 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | Workflow Orchestrator | 17 |
 | Config Class | 82 |
 | Class | 0 |
-| Function | 886 |
+| Function | 894 |
 | Alias | 21 |
 | Constant | 40 |
 | Trace / Contract | 97 |
 | Deprecated | 9 |
 | Uncertain | 0 |
 | Private-but-Exposed | 1 |
-| **Total** | **1153** |
+| **Total** | **1161** |
 
 <!-- AUTO-GENERATED INVENTORY END -->

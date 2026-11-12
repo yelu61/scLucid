@@ -24,7 +24,8 @@ def _export(module: str, names: Iterable[str], *, optional: bool = False) -> boo
     for name in names:
         if hasattr(loaded, name):
             globals()[name] = getattr(loaded, name)
-            __all__.append(name)
+            if name not in __all__:
+                __all__.append(name)
             found = True
     return found
 
@@ -120,7 +121,7 @@ except Exception as exc:
         ImportWarning,
     )
 
-# Prefer the reorganized DE package, but keep a legacy fallback.
+# Differential expression has one maintained implementation package.
 _de_names = [
     "find_markers",
     "filter_markers",
@@ -143,8 +144,7 @@ _de_names = [
     "save_results",
     "load_results",
 ]
-if not _export("differential_expression", _de_names, optional=True):
-    _export("de_enrichment", _de_names, optional=True)
+_export("differential_expression", _de_names, optional=True)
 
 _export(
     "scoring",

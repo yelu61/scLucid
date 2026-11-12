@@ -96,7 +96,7 @@ def run_sccoda(
 ) -> anndata.AnnData:
     """
     Run scCODA analysis to identify compositional changes in cell types.
-    Results are stored in adata.uns['sclucid']['sccoda'][key_added].
+    Results are stored in `adata.uns['sclucid']['sccoda'][key_added]`.
 
     Args:
         adata: AnnData object.
@@ -112,7 +112,7 @@ def run_sccoda(
         credible_interval: Credible interval for credible effects.
         cell_types_to_exclude: List of cell types to exclude from the analysis.
         out_dir: Output directory for results (figures, tables).
-        key_added: Key under adata.uns['sclucid']['sccoda'] for storing results.
+        key_added: Key under `adata.uns['sclucid']['sccoda']` for storing results.
         plot: Whether to generate and save plots.
         copy: Whether to operate on a copy of adata.
 
@@ -335,11 +335,11 @@ def plot_sccoda_proportion_with_significance(
     Significant cell types (by scCODA) are marked with a star.
 
     Args:
-        adata: AnnData object with .obs and .uns['sclucid']['sccoda'][sccoda_key] results.
+        adata: AnnData object with .obs and `.uns['sclucid']['sccoda'][sccoda_key]` results.
         celltype_col: Column in .obs for cell type.
         sample_col: Column in .obs for sample.
         condition_col: Column in .obs for condition/group.
-        sccoda_key: Key in .uns['sclucid']['sccoda'] for scCODA run.
+        sccoda_key: Key in `.uns['sclucid']['sccoda']` for scCODA run.
         out_path: If provided, saves the plot to this path.
         figsize: Figure size.
         star_threshold: p-value threshold for significance.

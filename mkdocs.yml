@@ -1,5 +1,5 @@
 site_name: scLucid
-site_description: Diagnostic-first, audit-ready tumor single-cell interpretation.
+site_description: Question-driven tumor single-cell research with explicit study designs and reviewable evidence.
 site_url: https://yelu61.github.io/scLucid/
 repo_url: https://github.com/yelu61/scLucid
 repo_name: yelu61/scLucid
@@ -68,6 +68,10 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Research Questions:
+      - Research Entries And Q Tasks: CLAIM_EVIDENCE_MAP.md
+      - Positioning And Scope: SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md
+      - Execution And Evaluation Plan: roadmap/index.md
   - Start Here:
       - Installation: user/installation.md
       - Quickstart: user/quickstart.md
@@ -84,6 +88,10 @@ nav:
       - Full Preprocess Validation: user/preprocess_full_validation_protocol.md
       - Controlled Preprocess Validation: user/preprocess_validation_protocol.md
       - Validation Dataset Portfolio: user/validation_dataset_portfolio.md
+      - Real-Data Annotation Validation: user/annotation_real_data_validation.md
+      - Public Annotation Benchmark: user/annotation_public_benchmark.md
+      - Multidonor Annotation Benchmark: user/annotation_multidonor_benchmark.md
+      - Consensus Annotation Validation: user/annotation_consensus_validation.md
       - Best Practices: user/best_practices.md
       - Data Contracts: user/data_contracts.md
       - Marker Resources: user/marker_resources.md
@@ -112,9 +120,8 @@ nav:
       - Contributing: CONTRIBUTING.md
       - Current Implementation Policy: CURRENT_IMPLEMENTATION_AND_DOCS_POLICY.md
       - Repository Structure And Cleanup: dev/REPOSITORY_STRUCTURE_AND_CLEANUP.md
-      - Strategic Plan: SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md
+      - M0 Literature And Study Designs: M0_LITERATURE_PARADIGM_MATRIX_20261110.md
       - Roadmap:
-          - Overview: roadmap/index.md
           - Phase 1 — Core API And Contracts: roadmap/PHASE_1_CORE_API_AND_CONTRACTS.md
           - Phase 2 — QC Evidence Benchmark: roadmap/PHASE_2_QC_EVIDENCE_BENCHMARK.md
           - Phase 3 — Preprocess Analysis Validation: roadmap/PHASE_3_PREPROCESS_ANALYSIS_VALIDATION.md
@@ -123,4 +130,3 @@ nav:
           - Phase 6 — Knowledge Evidence Infrastructure: roadmap/PHASE_6_KNOWLEDGE_EVIDENCE_INFRASTRUCTURE.md
           - Phase 7 — Support Evidence And R/Python Parity: roadmap/PHASE_7_SUPPORT_EVIDENCE_AND_R_PYTHON_PARITY.md
           - Phase 8 — Release Manuscript And Submission: roadmap/PHASE_8_RELEASE_MANUSCRIPT_AND_SUBMISSION.md
-      - MkDocs Migration: dev/migration/MKDOCS_MIGRATION.md

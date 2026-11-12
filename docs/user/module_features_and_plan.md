@@ -22,6 +22,11 @@ Use these layers in order when documents disagree:
 
 ## Core Workflow Modules
 
+Research entries R01–R06 and tasks Q1–Q9 organize scientific use and evaluation;
+the modules below own reusable computations. A Q can compose several modules.
+Validation applies to a task/version/design branch and its intended use, not to
+every possible use of a namespace. See the [entry cards](../CLAIM_EVIDENCE_MAP.md#research-entry-cards).
+
 | Module | Distinctive role | Maintained entrypoints | Review surface | Current focus |
 |----|----|----|----|----|
 | Decision layer | Project design and cross-stage action contract | `ProjectContext`, `plan_analysis`, `review_run` | `analysis_plan`, `run_review`, READY/REVIEW/BLOCKED action table | Real-project acceptance and applied-override feedback |
@@ -76,8 +81,10 @@ The research-task design connects existing modules through Q1 (composition
 versus within-population change) and Q2 (malignant-state/TME relationships).
 Q1 has callable `build_population_features` / `compare_population_features`
 APIs, a project example and a non-tumor technical control. Q2 has a limited
-sample-level prototype with synthetic checks. Tumor application results and
-independent scientific validation remain pending. See the
+sample-level prototype with synthetic checks. Q1's scoped CRC application and
+distinct-project reuse have executed; independent scientific validation remains
+pending. Q4 has bounded program discovery/freeze/projection and handoff prototypes.
+Q7–Q9 remain planned. See the
 [claim map](../CLAIM_EVIDENCE_MAP.md) for specifications and evidence requirements.
 The [sample-feature API reference](../api/analysis.md#sample-level-research-features)
 states the input, missingness and comparison limits.

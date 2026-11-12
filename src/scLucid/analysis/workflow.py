@@ -876,20 +876,22 @@ def run_standard_analysis(
                     marker_manager = get_marker_manager(
                         species=annotation_config.marker_species,
                         tissue=annotation_config.marker_tissue,
-                        view="lineage_annotation",
+                        view=None if annotation_config.evidence_hierarchical else "lineage_annotation",
                     )
+                # A marker-derived annotation is not independent reference evidence.
                 reference_key = (
                     annotation_config.key_added
-                    if annotation_config.key_added in adata.obs.columns
+                    if annotation_config.final_method == "celltypist"
+                    and annotation_config.key_added in adata.obs.columns
                     else None
                 )
                 active_annotation_methods = tuple(
                     getattr(config, "annotation_methods", ()) or ()
                 )
-                if reference_key is None and "celltypist" in active_annotation_methods:
+                if reference_key is None and {"reference", "celltypist"} & set(active_annotation_methods):
                     for candidate in (
-                        "celltypist_majority_voting",
                         "celltypist_predicted_labels",
+                        "celltypist_majority_voting",
                     ):
                         if candidate in adata.obs.columns:
                             reference_key = candidate
@@ -917,6 +919,18 @@ def run_standard_analysis(
                     reference_key=reference_key,
                     reference_confidence_key=confidence_key,
                     llm_annotations=llm_annotations,
+                    layer=annotation_config.expression_layer,
+                    use_raw=annotation_config.use_raw,
+                    marker_method=annotation_config.evidence_marker_method,
+                    hierarchical=annotation_config.evidence_hierarchical,
+                    marker_options={
+                        "min_score_margin": annotation_config.min_score_margin,
+                        **annotation_config.evidence_marker_options,
+                    },
+                    species=annotation_config.marker_species,
+                    tissue=annotation_config.marker_tissue,
+                    sample_col=kwargs.get("sample_col") or infer_analysis_context(adata, context=context).sample_key,
+                    min_reference_confidence=annotation_config.celltypist_confidence_threshold,
                 )
                 log.info(
                     "  Built annotation evidence table with "

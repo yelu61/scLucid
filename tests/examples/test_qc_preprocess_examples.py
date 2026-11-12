@@ -50,7 +50,7 @@ def test_canonical_example_runs_public_review_apply_path(tmp_path):
     input_path = tmp_path / "input.h5ad"
     _count_adata(sample_key="sample").write_h5ad(input_path)
 
-    output_path = module.main(data_path=input_path, output_dir=tmp_path / "output")
+    output_path = module.main(data_path=input_path, output_dir=tmp_path / "output", audit=True)
 
     assert output_path.exists()
     result = read_h5ad(output_path)
@@ -59,6 +59,18 @@ def test_canonical_example_runs_public_review_apply_path(tmp_path):
     assert "discovery_feature" in result.var
     assert "X_pca" in result.obsm
     assert "policy_run_evidence" in result.uns["sclucid"]["preprocess"]
+    verification = scl.verify_h5ad_run_evidence(output_path)
+    assert verification["status"] == "COMPLETE"
+    assert verification["upstream"]["qc"]["status"] == "COMPLETE"
+    qc_evidence = scl.load_run_evidence_bundle(output_path.parent / "qc_evidence")
+    pp_evidence = scl.load_run_evidence_bundle(output_path.parent / "preprocess_evidence")
+    assert isinstance(qc_evidence.policy, scl.QCPolicy)
+    assert isinstance(pp_evidence.policy, scl.PreprocessPolicy)
+    assert isinstance(pp_evidence.decision_card, scl.DecisionCard)
+    audit = json.loads((output_path.parent / "pbmc3k_policy_audit.json").read_text())
+    assert audit["status"] == "PASS"
+    assert audit["repeat_checks"]["output_fingerprint_repeat"] is True
+    assert audit["counts_exact_preservation"] == 1.0
 
 
 def test_manual_preprocess_example_keeps_full_expression_spaces(tmp_path):

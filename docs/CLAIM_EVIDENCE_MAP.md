@@ -1,6 +1,6 @@
 # scLucid Claim–Evidence Map
 
-**Updated**: 2026-10-05 (initial-preview execution; see the roadmap for stage status).
+**Updated**: 2026-11-12 (entry/task responsibilities, conditional mapping and synthesis back to the research question; Q1–Q9 identities and implementation/validation status preserved).
 **Status**: current task and candidate-claim design; no new performance result.
 **Purpose**: connect research questions, decision scenarios, implementation,
 validation and figure roles. Strategy lives in
@@ -42,21 +42,811 @@ reference data can characterize it; scLucid needs comparative evidence for its
 own claimed improvement. Own-project incidents are valuable product evidence,
 not a necessary condition for every scientific claim.
 
+## Research-entry cards
+
+**Status: documentation design, version 0.1, 2026-11-11.** These entries connect
+researcher intent to eligible Q tasks. They are not implemented routing APIs or
+new biological findings. R IDs identify overlapping research contexts; Q IDs
+identify composable analytical questions, S IDs risks, and C1–C3 candidate
+software/method contributions. This section owns entry/card definitions; the
+[roadmap](roadmap/index.md#research-entry-plan) owns their execution and evaluation.
+
+The following 2026-11-12 clarification distinguishes the scenario layer from the
+task layer. R01–R06 are entry families, not fully specified study questions. Each
+project instantiates an entry with a population, phenomenon, intended use and
+claim. The informal “C layer” in figure discussions means this research-scenario
+layer, not the existing C1–C3 contribution hypotheses. Keep R IDs in repository
+records and use “Research questions” / “Analysis tasks” as the figure labels.
+
+| Entry | Researcher's question | Candidate tasks, conditional on design | Card maturity |
+| --- | --- | --- | --- |
+| R01 · 患者间状态与生态异质性 / Patient heterogeneity | Which malignant or microenvironment states recur, which are patient-specific, and how are they distributed across patients? | Q4 for needed program discovery; Q1 for eligible fixed-feature comparisons; Q2 for sample-level relationships | Detailed design card below; component evidence does not validate the full entry |
+| R02 · 治疗反应、残留与复发 / Treatment-associated states | What baseline features relate to response, and which states persist or change after treatment? | Q1/Q4; Q5 only with suitable clone/lineage data; later Q7/Q8/Q9 only for separately supported uses | Detailed design card below; only the scoped two-condition Q1 path is currently executable through its example |
+| R03 · 肿瘤生态系统与空间组织 / Ecosystem and spatial organization | Which states co-occur, occupy related neighborhoods or have evidence consistent with signaling? | Q2 sample-level prototype; spatial and communication branches require separate inputs/methods and validation | Overview only; no complete spatial/communication task declared |
+| R04 · 疾病进展、侵袭与转移 / Progression and metastasis | How do primary, metastatic, recurrent or stage-specific tissues differ? | Q1 comparisons, Q3 references, Q4 programs; Q5 with appropriate genetic/lineage evidence | Overview only; pairing, organ and treatment confounding require review |
+| R05 · 靶点与干预选择 / Target and intervention priorities | Which candidates merit experiments in which patients/states, with what normal-tissue evidence gaps? | Q6 model applicability; planned Q7/Q8 | Overview only; no efficacy or safety claim from expression/prediction |
+| R06 · 患者分层与临床测量 / Clinical measurement and stratification | Can a frozen feature be measured independently and retain its intended clinical relevance? | Features from Q1/Q2/Q4; planned Q9 | Overview only; association, prognosis, prediction, treatment benefit and assay feasibility are distinct uses |
+
+### Entry-to-task mapping
+
+| Responsibility | Research entry / instantiated scenario | Q task / supported branch |
+| --- | --- | --- |
+| Scientific scope | Why this question matters, in which population/context, and what decision or understanding is sought | The bounded analytical question and evidence object that can address one part of that concern |
+| Design | Subquestions, alternative explanations, required observations and whether the overall evidence route is feasible | Eligible units, measurements, contrast/target quantity, assumptions and unsupported designs |
+| Output | Synthesis: what answers the original question, what conflicts, what remains unknown and which evidence is needed next | Estimates/descriptive summaries, uncertainty, coverage, sensitivity, provenance and non-estimable outcomes |
+| Evaluation | Appropriate task selection and handoffs, evidence sufficiency, interpretation and user effort | Component correctness plus task/version/design/use-specific performance; no blanket “Q validated” label |
+
+Entries and tasks have a **conditional many-to-many mapping**. A connection means
+“this task can supply the named evidence if the design/input is eligible,” not
+ownership, mandatory execution, or automatic scientific validation. A narrow
+research question may need only one Q. A more complex question may require
+several Qs and evidence outside scLucid; no number of successful Q runs fills a
+missing comparison, intervention or independent evaluation.
+
+For each instantiated subquestion, record:
+**subquestion → required evidence → eligible Q branch or external/manual step →
+output/source rows → supported interpretation → unresolved alternatives**.
+Use this mapping in the existing case specification/report; no new generic
+engine or duplicate task registry is required. An eligible but unimplemented
+branch is different from a scientifically unidentifiable comparison.
+
+The following examples explain the links, rather than prescribing pipelines:
+
+| Research purpose | Testable subquestion / requested evidence | Conditional task mapping | Return to the research question |
+| --- | --- | --- | --- |
+| R01: relate patient clinical/pathological differences to tumor and microenvironment features | Which measured features differ across eligible patient groups? | Q1 with fixed features and a supported contrast; no group test if the objective is only a patient distribution | A scoped group association or descriptive heterogeneity, not an automatically discovered clinical subtype |
+| R01 or R02: determine whether a candidate state definition is reusable | Which programs recur and which are patient-specific? | Q4 only when discovery/recurrence analysis is needed; compatible frozen features can be reused directly | Recurrence/coverage evidence contributes to generality; it does not explain clinical differences by itself |
+| R02: characterize states associated with residual disease or response differences | Do fixed composition/state measurements change within genuinely paired patients? | Q1 paired-two-condition branch with actual site/time/identity review | Treatment-associated change; response association remains unanswered without response labels/design, and causation remains unestablished |
+| R02 or R03: assess a candidate microenvironment explanation | Do defined tumor and microenvironment features co-vary? | Optional Q2 sample-level prototype; spatial/communication evidence has separate requirements | Association supports a candidate explanation, not proof of a spatial niche or causal signaling |
+| R02 or R04: investigate a clone-related explanation | Are measured states related to genetic clones or lineage evidence? | Q5 only with suitable evidence and a scoped implementation; expression alone is insufficient | Clone–state association may constrain an explanation; selection versus induction is not automatically resolved |
+
+Baseline response association, paired change, residual-only description and
+comparative-treatment benefit retain the distinct branches in the R02 card.
+For R05/R06, target/intervention/clinical-use purposes similarly require multiple
+evidence roles, even where the entry title resembles Q7/Q8/Q9. Q7's prioritization
+output does not establish drug safety/efficacy, and a Q9 association or transport
+result does not establish a deployable clinical assay.
+
+Task handoffs must preserve feature versions, patient/specimen mapping,
+population definitions, denominators, coverage and discovery/evaluation roles.
+Q4 discovery followed by Q1 exploration in the same cohort is not automatically
+invalid; label it exploratory and account for any outcome-informed selection.
+Do not call that reuse independent confirmation.
+
+The scenario-level result should mark each original subquestion as **supported
+within scope, challenged, inconclusive, not assessed, or not identifiable**,
+with evidence pointers and a reason. These are proposed report categories,
+not new runtime statuses or a replacement for the existing gate vocabulary.
+Missing evidence is not a negative result. Evidence synthesis closes the loop
+back to the research purpose; a task-completion checklist does not.
+
+### Shared card and evidence checks
+
+Every instantiated card records the following fields. Missing requirements
+change the supported question or result, rather than merely adding a disclaimer.
+These are review requirements; automated enforcement must be labeled separately.
+
+| Field | Required decision or record |
+| --- | --- |
+| Question and use | Clinical/biological observation, primary question, target quantity or descriptive objective, intended decision and claim type |
+| Design and minimum inputs | Assay/provenance, population, patient/animal, specimen/site, condition, actual time/pairing, biological replication, labels and missingness; enough coverage for the named estimator, not a universal patient-count cutoff |
+| Task selection and maturity | Q/version/design branch, compatible inputs, required human choices, external methods and unsupported steps; method availability is not task validation |
+| Outputs | Unit-level estimates and uncertainty when estimable, denominators, sample/feature coverage, excluded/non-estimable rows, source-linked figures and execution provenance |
+| Alternatives and falsifiers | Plausible measurement, composition, identity, patient/site/batch and causal alternatives; results or experiments that distinguish them |
+| Evidence profile | Measurement/identity, design identifiability, robustness/replication, mechanism support and transport/intended use assessed separately; no universal maturity ladder or scalar score |
+| Cross-source alignment | Evidence source, assay, patient/specimen/site/time mapping, feature definition, contrast/outcome match, measured versus inferred status, reference overlap and uncertainty; alignment may be impossible and must remain visible |
+| Data use and independence | Which patients/outcomes/references informed discovery, fitting, selection, thresholds and evaluation; orthogonal measurement on the same specimen is different from independent-patient replication |
+| Stop, narrow or reframe | Identify the affected estimate/claim, reason, permitted descriptive fallback and evidence needed to resume; do not silently switch question or treat missing evidence as a negative result |
+| Interpretation and next evidence | Supported, exploratory and unsupported statements; conflicting evidence retained; the smallest next measurement, cohort or intervention that addresses the remaining question |
+
+Task-specific consequences of these shared checks:
+
+- **Q1:** keep captured-cell composition separate from fixed within-population
+  state measurements. Pseudobulk cannot manufacture independent replicates;
+  multiple specimens/captures from one patient retain their hierarchy.
+- **Q4:** patient differences are not automatically technical batches. Report
+  recurrent and credible patient-specific programs, coverage and technical/CNV
+  sensitivity. Do not force integration or rediscover programs when a suitable
+  frozen definition already exists. Marker/program labels do not prove function
+  or malignancy, and held-out evaluation must not influence feature selection.
+- **Q2:** sample co-occurrence, spatial organization and candidate communication
+  are distinct evidence types. Spatial work needs coordinates, patient/section/FOV
+  hierarchy, relevant boundaries and a justified null model. Neither positive
+  abundance correlation nor a fixed 20–50 micrometer radius is a universal
+  eligibility rule. Several scores from the same RNA matrix are not independent
+  experimental confirmations. Inconsistent evidence remains reportable.
+- **Q5:** malignant genetic clones, T/B receptor clonotypes and lineage labels
+  have different meanings. Shared clonotypes, pseudotime or two snapshots alone
+  do not establish migration direction, state conversion or selection versus
+  induction. Evidence requirements follow the actual claim.
+- **Q7/Q8:** distinguish RNA coverage, protein/localization, functional
+  dependency, normal-reference coverage and measured perturbation from model
+  predictions. Undetected expression is not proven absence or safety; an inferred
+  regulator is not automatically a functional driver.
+- **Q9:** distinguish association, prognosis, prediction, incremental value,
+  treatment-benefit prediction and measurement feasibility. Outcome-informed
+  discovery makes that cohort part of development, even if it is an external
+  bulk cohort. Freeze features before independent evaluation; evaluate leakage,
+  calibration and clinical-baseline comparisons where prediction is claimed.
+
+### R01 card: patient state and ecosystem heterogeneity
+
+**Question/use:** Which measured states/programs recur across patients, which
+remain patient-specific, and how are their distributions related to a declared
+clinical/pathological grouping? Start with description; add a group contrast or
+ecosystem association only when it is identifiable. Automatic clinical subtype
+discovery and mechanism claims are outside the initial branch.
+
+**Minimum design:** verified patient/specimen mapping, appropriate expression
+input, reviewed population identity (including unresolved malignancy), site and
+technical-batch information, feature coverage and actual clinical-label provenance.
+Repeated specimens remain nested within patients. Discovery and evaluation roles
+must be recorded before claiming recurrence in an independent cohort.
+
+**Bounded path:** use frozen program/state definitions when suitable. If discovery
+is necessary, use the scoped Q4 prototype with its current limits, freeze the
+features and preserve patient-specific findings. Summarize patient/specimen
+coverage and distributions. For a prespecified eligible two-condition comparison,
+use Q1's existing independent or genuinely paired branch. Add Q2 only for a
+declared sample-level association; it does not infer spatial contact. Without a
+valid grouping, retain descriptive summaries rather than inventing a Q1 contrast.
+
+**Outputs:** feature definitions/provenance; identity and coverage tables;
+patient/specimen distributions; separate composition and within-population
+effects where estimable; relevant patient-influence and measurement sensitivity;
+source-linked plots; unresolved alternatives and next-evidence record.
+
+**Alternatives/falsifiers:** unequal cell sampling, uncertain identity, CNV,
+site and technical structure may explain apparent programs or group differences.
+A program restricted to one patient or lost under justified sensitivity checks
+weakens a recurrence claim but does not automatically invalidate a patient-specific
+observation. An adequately measured independent failure to replicate challenges
+generalization; inadequate assay coverage makes replication inconclusive.
+
+**Stop/reframe:** no defensible malignancy identity means no malignant-specific
+claim; insufficient biological replication limits inference to eligible
+descriptive results; complete site/group confounding blocks attribution to the
+group. Next evidence is selected from independent patients, orthogonal identity
+measurement or a better matched design, according to the unresolved alternative.
+
+**Current delivery status:** design card only. Existing Q1/Q4 execution/reuse
+records are component evidence; no new R01 case, independent validation or
+unassisted-user evaluation was performed for this update.
+
+### R02 card: treatment response, residual disease and recurrence
+
+**Question/use:** separate baseline response association, within-patient change,
+residual-state description, treatment-benefit prediction and functional resistance.
+The initial executable branch estimates treatment-associated two-condition
+composition and fixed-score differences. It does not estimate a causal treatment
+effect merely because the conditions are called pre/post treatment.
+
+| Available design | Answerable direction to assess | Current route / limitation |
+| --- | --- | --- |
+| Baseline samples with later response labels | Baseline feature–response association | An independent two-condition Q1 contrast may support an unadjusted association if eligible; it is not a validated response predictor |
+| Genuine pre/post pairs with matched context | Within-patient composition/fixed-score change | Existing `paired_two_condition / 1` Q1 example; no general multi-visit or covariate-adjusted model in this entrypoint |
+| Residual samples only | Residual-state description; a comparison only with a defensible reference | Descriptive/manual review; neither treatment enrichment nor state transition can be inferred without the necessary comparison |
+| Appropriate comparative-treatment design and outcome | Differential treatment benefit | Requires a suitable interaction/causal or predictive design and evaluation; not implemented by the Q1 example; Q9 remains planned |
+| Genetic/lineage or controlled functional evidence | Clone–state relationships or context-specific mechanism tests | Conditional Q5 or separately evaluated perturbation evidence; no automatic causal upgrade or implemented Q8 promise |
+
+**Minimum design:** patient/specimen IDs; actual therapy/exposure and sampling
+times; tissue/site; response definition and measurement timing; genuine pairing;
+reviewed populations and fixed score definitions; biological-unit coverage and
+missingness. Assess both site/time confounding and missing post-treatment samples.
+No treatment-response labels or pairing may be inferred from expression.
+
+**Task composition/output:** optional Q4 discovery precedes feature freezing;
+Q1 yields separate abundance/state effects, intervals, denominators, coverage,
+patient-level observations and leave-one-unit influence for its supported design.
+Q2 may add a separately scoped association. Q5, Q7/Q8 and Q9 require additional
+data/designs; they are not compulsory subsequent steps. Link each interpreted
+finding to result rows, sensitivity, remaining alternatives and the next evidence.
+
+**Alternatives/falsifiers:** changes may reflect specimen/site, sampling,
+composition, exposure or patient selection. A change driven by one patient
+weakens a general claim; discordant patient trajectories are valid findings,
+not a failure to find a universal resistance program. Repeated snapshots and
+expression geometry alone do not distinguish selection from induction.
+
+**Stop/reframe:** invalid pairing, non-identifiable contrast or unsupported
+adjustment blocks that estimate. Lack of lineage/function data blocks state-
+conversion or resistance-mechanism claims while permitting eligible association
+results. If no valid comparator exists, report residual-state description.
+Choose independent clinical replication, additional temporal/lineage sampling
+or functional perturbation only for the particular remaining question.
+
+**Current delivery status:** design card only; existing Q1 applications are
+development/reuse evidence, not a newly executed R02 case or independent
+treatment validation. DSRCT is a candidate context subject to actual data audit;
+its mention does not select a dataset, authorize project analysis or fix the
+paper theme.
+
+### Basis and limits of this refinement
+
+The 2026-11-11 user discussions motivate the entry/task separation and evidence
+checks. The supplied five-theme oncology overview is a source of candidate
+scenarios, not a systematic field survey or a validated protocol. Journal/impact-
+factor tiers, algorithm-count prescriptions, universal spatial radii and claims
+of automatic causal inference are not adopted. No new literature corpus or
+method benchmark is claimed by this documentation update. Targeted primary-source
+checks from the discussion support the following bounded distinctions:
+
+- [Squair et al.](https://pubmed.ncbi.nlm.nih.gov/34584091/): biological-replicate
+  handling in differential expression; no universal superiority claim for scLucid.
+- [NicheNet](https://pubmed.ncbi.nlm.nih.gov/31819264/): expression and prior-network
+  ligand–target prediction; it does not replace causal validation in the study.
+- [Milo](https://pubmed.ncbi.nlm.nih.gov/34594043/) and
+  [EcoTyper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8526411/): graph-neighborhood
+  differential abundance and cell-state/ecosystem discovery are distinct tasks.
+- [Scissor](https://www.nature.com/articles/s41587-021-01091-3): phenotype-informed
+  discovery. The no-reuse-as-independent-validation rule above is a design
+  requirement derived from that data use, not a new reported result of the paper.
+
 ## 2. Research-task catalog
 
 Implementation update (2026-09-18): sample-level abundance/state tables, two-visit change comparisons, leave-one-unit sensitivity, and frozen-pair ecosystem validation now have callable APIs and synthetic regression checks. See [implementation scope and evidence](sample_research_tasks_20260918.md). This does not establish real-cohort performance or complete Q1/Q2 scientific validation.
 
-One task identifies a biological question and a comparison. S scenarios identify
-analytical risks within that task. No one-to-one function-to-task mapping is required.
+This catalog is the canonical map of scLucid's composable analytical questions.
+The [research entries](#research-entry-cards) provide the upper-level context;
+design eligibility determines which Q branches can actually be used.
+A Q entry specifies a reusable biological question and its comparison or
+descriptive objective. A project instantiates it with a particular study design,
+population, program and contrast. The
+[module definition](SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md#what-constitutes-a-research-question-module)
+connects question, design, shared analysis, research outputs, interpretation,
+evaluation and reuse. Existing entries retain their IDs and maturity; newly
+added entries are explicitly planned. Catalog membership alone does not imply
+an executable or scientifically validated module.
+
+S scenarios identify analytical risks within a research task, while C claims
+specify candidate benefits to evaluate. Shared functions can serve several Q
+modules. Treatment or drug-specific applications instantiate suitable questions;
+new designs and scientific claims require explicit additional support.
+
+All nine task cards below now specify **target quantity → eligible design →
+function chain → outputs → validation → stop rule** (2026-11-10 follow-up).
+They are design contracts, not nine implemented workflows. Existing functions
+are named only where reusable within their current contracts; steps labeled
+planned and their stop rules still need implementation and verification.
+Project-specific inputs, numerical thresholds, comparators and data roles must
+be frozen before the corresponding evaluation; this card completion does not
+assign them or close M0. Q1 remains the next development task; Q7–Q9 stay planned.
 
 | ID | Research question | Required comparison and output | Supporting scenarios | Priority/status |
 | --- | --- | --- | --- | --- |
 | Q1 | Does treatment/progression alter composition, within-population programs, or both? | Biological-unit contrasts, explicit denominators, paired effects where real pairing exists, sensitivity and evidence-linked figures | S1–S5, S8, S10–S13 | Executed CRC application, distinct-project reuse and scoped estimator checks; independent scientific validation pending |
 | Q2 | Which malignant and TME states co-vary, and which relationships replicate? | Sample-level features, adjusted/stratified associations, stable modules or continuous axes, external replication | S1–S9, S11–S14 | Second prototype; not validated |
 | Q3 | Which states are tumor-associated relative to adjacent and healthy tissue? | Distinct reference groups, same-lineage comparison, tissue/assay checks | S1, S6, S8, S10, S11 | Later/reference design |
-| Q4 | Which malignant programs recur across patients? | Patient coverage, within-patient variation, independent study validation, technical/CNV sensitivity | S1, S6–S9, S11 | Q1/Q2 support; standalone later |
+| Q4 | Which malignant programs recur across patients? | Patient coverage, within-patient variation, independent study validation, technical/CNV sensitivity | S1, S6–S9, S11 | N1–N4 two-patient PDAC development execution plus N5 bounded Lee CRC single/joint reuse and frozen projection; candidate labels and within-study held-out patients do not establish independent biological validity |
 | Q5 | How do clones or lineage labels relate to expression states? | Clone×state overlap, real time/lineage evidence and uncertainty | S3, S8, S11, S13 | External-evidence task, deferred |
-| Q6 | Which mouse-model findings transfer to human disease? | Within-species validation, ortholog coverage, program-level transport and discordance | S8, S11, S15 | Separate later evaluation |
+| Q6 | Which patient features are represented in models, and which model findings transfer to human disease? | Within-system validation, feature coverage, ortholog mapping where needed, program-level transport and discordance | S8, S11, S15 | Separate later evaluation |
+| Q7 | Which targets merit intervention testing, given target-population coverage and normal-tissue expression risk? | Patient-resolved target coverage, specificity, modality/localization evidence and normal-reference gaps | Q1/Q3/Q4 features; target-specific evidence | Planned translational task; formerly E1; no executable task declared |
+| Q8 | How might a specified perturbation change a defined cell population, and which candidate interventions merit experiments? | Context/control-specific predicted responses, applicability, baseline comparison and experimental priorities | Q1/Q4 states, Q6 model suitability and perturbation evidence | Planned task; no validated perturbation-prediction backend integrated |
+| Q9 | Do frozen single-cell features transfer to independent clinical cohorts and retain the intended outcome association or predictive value? | Measurement-transfer diagnostics, patient-level outcome evaluation, clinical comparators and explicit failure/discordance | Q1/Q2/Q4 features; independent clinical evidence | Planned translational task; formerly E2; no executable task declared |
+
+Q7–Q9 are first-class **planned questions**, not new implementation or maturity
+claims. They make the translational exits visible in the main catalog. Earlier
+records using E1/E2 remain valid historical aliases: **E1 → Q7; E2 → Q9**.
+Q8 adds a distinct perturbation-response question. Existing Q1–Q6 IDs and run
+bindings are unchanged. The three exits are optional and need not form a
+sequence; a Q9 cohort association can start directly from Q1/Q2/Q4 features.
+
+### Study-design and figure map (2026-11-10)
+
+This refinement implements the current positioning/design discussion. The
+[source-linked M0 matrix](M0_LITERATURE_PARADIGM_MATRIX_20261110.md) records
+representative studies, access depth, observed study outputs and proposed reuse.
+The earlier calibration below remains a dated seed record. Neither publication
+prestige nor a repeated figure style establishes a universal research standard.
+These specifications do not upgrade the implementation/evidence status above.
+
+| Task | Eligible study-design archetypes and branches | Research outputs / figure roles | Evidence needed for stronger interpretation |
+| --- | --- | --- | --- |
+| Q1 | Independent-condition cohorts; real paired visits; baseline response association; between-response-group differences in two-visit changes | Eligibility and pairing coverage; separately labeled abundance/state effects with intervals; paired observations; influence and sensitivity displays | Causal intervention effects require an identifying design; treatment-benefit prediction requires a treatment comparison. Baseline association is not a validated predictor. |
+| Q2 | Cross-patient tumor/TME features; repeated regions nested within patients; spatial neighborhoods when measured | Feature/denominator table; adjusted or stratified associations; continuous axes or supported ecotypes; frozen external replication; spatial views only for spatial inputs | Co-variation, proximity, ligand/receptor transcripts and functional signaling are separate evidence types. Co-abundance is neither required nor sufficient for signaling. |
+| Q3 | Healthy versus adjacent tissue; matched tumor/adjacent tissue; primary/metastatic lesions with organ/site-aware references | Same-lineage/reference contrasts; reference coverage and mismatch table; site-stratified effects; missing comparison cells | Adjacent is not necessarily healthy. Organ/platform confounding is not removed merely by atlas mapping; cross-sectional stages do not establish progression trajectories. |
+| Q4 | Multi-patient program discovery; fixed program projection; independent-study recurrence | Program definitions/versions; patient-by-program coverage and usage; private/unassigned programs; discovery/projection separation; sampling/CNV sensitivity | Within-patient factorization does not prove CNV independence. Shared genes or mixed usages do not establish a new discrete clone, state transition or mechanism. |
+| Q5 | Genetic clones, receptor clonotypes or experimentally traced lineages linked to expression; temporal selection/transition hypotheses | Clone/lineage-by-state tables; ancestry source/confidence; time/withdrawal/tracing evidence when present; competing explanations | RNA-inferred CNV is not orthogonal genotype truth. A clone can contain multiple states; selection and induction can coexist. |
+| Q6 | Human-to-model feature coverage; model-to-human transfer; distinct same-species organoid and cross-species branches | Target-state coverage and missing components; program preservation and discordance; assay/ortholog coverage; task-specific model suitability | Expression similarity does not establish functional or pharmacologic fidelity. Species, culture and absent immune/stromal compartments require explicit assessment. |
+| Q7 | Target nomination in a reviewed population across patients, with suitable normal references and a specified therapeutic modality | Target coverage/specificity table; patient heterogeneity; localization/protein evidence; normal-tissue risk and missing evidence | RNA nomination does not establish accessible protein, internalization, efficacy or a therapeutic window. A predictive model is not independent target validation. |
+| Q8 | Genetic, compound or signaling perturbations with declared context, comparator, strength/dose and time; separate observed and predicted evidence | Intervention-by-population gene/program effects; supported distribution summaries; applicability/coverage; baseline comparison; prioritized validation experiments | KO, CRISPRi, activation and drug exposure are distinct interventions. Transcriptomic response does not establish killing, resistance reversal, combination synergy or clinical benefit. |
+| Q9 | Frozen signatures/ecotypes transported to independent bulk, spatial or single-cell clinical cohorts with suitable endpoint data | Assay/feature transfer checks; eligible patient coverage; outcome effects or predictive performance; clinical-baseline comparison; calibration where applicable | Prognosis, response prediction, treatment-benefit prediction and clinical utility need separate designs. Final-test outcomes cannot select features, thresholds or models. |
+
+Task separation follows questions, eligible comparisons and interpretation, not
+unique mathematical algorithms. Methods may be shared across Q entries. Q1's
+generic condition comparison remains available; a treatment narrative does not
+replace other supported uses. Q6's bidirectional design refines its intended
+scope without declaring new implementation. Preserve original IDs in all
+existing runs, tests and evidence links.
+
+#### Candidate transitions and translational task definitions
+
+The initial M0 pass treated E1/E2 as extensions. The translational follow-up
+on the same date promotes their question definitions into Q7/Q9 and adds Q8;
+all three remain planned. The
+[targeted literature addendum](M0_LITERATURE_PARADIGM_MATRIX_20261110.md#translational-and-perturbation-follow-up-2026-11-10)
+records the supporting sources and access limits separately from the original
+20-study corpus. A virtual-cell model is an optional method for Q8, not a
+question, readiness grade or guarantee of biological realism.
+
+| Candidate | Inputs and bounded output | Added evidence / stop rule | Current status |
+| --- | --- | --- | --- |
+| State-transition/plasticity task composition (Q1/Q4/Q5) | Reviewed identity, expression and actual time/lineage information where available; candidate gradients, state relationships and alternative explanations | Pseudotime is not real time. DTP/transition/reversibility claims need appropriate exposure, survival, temporal/lineage or withdrawal/rechallenge evidence; regulator function needs perturbation. | Design candidate, no new Q ID or validated task. Existing trajectory helpers are not evidence of a complete branch/transition workflow. |
+| Q7 — Target prioritization and normal-tissue expression risk (formerly E1) | Defined target population/program, patient coverage, surface/localization priors and suitable normal references; candidate table with heterogeneity and evidence gaps | RNA does not establish accessible surface protein, internalization, efficacy or therapeutic window. On-target off-tumor risk differs from off-target binding; safety depends on therapeutic modality and exposure. | Planned; no executable Q7 task declared. |
+| Q8 — Perturbation response and intervention prioritization | Reviewed baseline population, an explicit intervention/control, model-specific inputs and training/evaluation provenance; conditional predicted effects and experiment priorities | Observational atlases define states but do not alone establish intervention-response relationships. Unsupported contexts stay unsupported. Generated cells do not increase biological replication. | Planned; no validated Q8 adapter or response-prediction task declared. |
+| Q9 — Feature transport and clinical-outcome evaluation (formerly E2) | Frozen feature definition, assay mapping and patient-level outcome/censoring/treatment metadata; measurement-transfer diagnostics and eligible outcome evaluation | No feature/cutpoint selection on final test data. Bulk association does not confirm a rare cell identity/function. Prognosis, response prediction, treatment-benefit prediction and clinical utility need different evaluations. | Planned; no executable Q9 task declared. |
+
+Do not automatically delete proliferation, stress or broadly expressed genes
+to create a supposedly purified signature. State the intended measurement,
+compare plausible alternatives, and report when a modified signature measures
+a different quantity. Similarly, atlas projection cannot guarantee background
+subtraction and cNMF cannot guarantee technical-artifact removal.
+
+#### Task evidence and maturity reporting
+
+For each design branch, report four separate facts: implementation coverage,
+actual execution/resource, technical checks and independent scientific
+evaluation. T1/T2/T3 in section 1 retain their evidence-obligation meanings.
+They must not be reused as a green/yellow/white maturity scale.
+
+Keep patient influence, sampling stability, feature-definition sensitivity,
+model assumptions and external replication as separate results. Prespecify a
+small question-relevant set of plausible analyses, retain negative and
+non-estimable outputs, and state when changes alter the estimand. Do not turn
+agreement across arbitrary parameter choices into a confidence interval or
+universal stability score. Leave-one-unit sensitivity is not predictive LOOCV.
+
+### Task-card navigation
+
+| Task | Card | Implementation scope |
+| --- | --- | --- |
+| Q1 | [Composition/state change](#q1-task-card) | Two supported execution branches; independent scientific validation pending |
+| Q2 | [Ecosystem covariation](#q2-task-card-ecosystem-covariation) | Bounded prototype |
+| Q3 | [Tissue-reference comparisons](#q3-task-card-tissue-reference-comparisons) | Later/reference design |
+| Q4 | [Recurrent programs](#q4-task-card-recurrent-expression-programs) | Bounded development/reuse/projection |
+| Q5 | [Clone–state relationships](#q5-task-card-clonestate-relationships) | Deferred external-evidence task |
+| Q6 | [Patient–model fidelity](#q6-task-card-patientmodel-fidelity-and-transport) | Separate later evaluation |
+| Q7 | [Target prioritization](#q7-task-card-target-prioritization-and-normal-tissue-risk) | Planned |
+| Q8 | [Perturbation response](#q8-design-card-perturbation-response-01-draft-2026-11-10) | Planned |
+| Q9 | [Clinical feature transport](#q9-task-card-clinical-feature-transport-and-outcome-evaluation) | Planned |
+
+<a id="q1-task-card"></a>
+
+### Q1 task card: paired treatment-associated change (0.2-draft, 2026-11-10)
+
+This is the selected next **development-design scope**, not a frozen final
+paper claim or a newly executed analysis. The current runnable two-condition
+example is credited below. Source observations support the task's relevance;
+they do not establish a scLucid benefit.
+
+**Executable design branches (entrypoint contract v1, 2026-11-10):** Q1's
+biological scope is broader than the supported execution branches below.
+Branch versioning is separate from this task card's draft version and from
+scientific validation status. Each declared contrast compares two conditions.
+
+| Branch ID / version | Required method and design | Entry support |
+| --- | --- | --- |
+| `independent_two_condition` / `1` | `welch`; genuinely independent biological units, no pairing | Runnable; no adjusted model or validated response predictor |
+| `paired_two_condition` / `1` | `paired_t`; actual complete pairs per endpoint, declared pairing column | Runnable; selected next development branch |
+| Between-group two-visit change | Eligible longitudinal groups and `compare_paired_changes` | Helper only; not a supported Q1 entrypoint branch |
+| Adjusted, multi-visit or treatment-benefit design | Design-specific model and evaluation required | Unsupported by the current entrypoint |
+
+New project specifications should include the top-level field
+`"design_branch": {"id": "paired_two_condition", "version": 1}` (or the
+independent branch), matching `design.method`. Existing specifications without
+this field remain compatible: the entrypoint records `legacy_method_mapping`
+from their explicit method. Explicit invalid/mismatched branches or versions
+are rejected before input loading/output creation. The resolved branch and
+declaration source appear in `run.json` and figure legends; the original
+specification is preserved. This checks the declared execution contract, not
+the truth of patient identity or clinical eligibility.
+
+- **Target quantity:** patient-averaged target-minus-reference changes in
+  captured-cell abundance CLR and fixed within-population scores, estimated
+  separately for eligible complete pairs per endpoint. Population means can
+  change through substate mixing; they are not composition-free cell-intrinsic
+  effects. Non-random missingness limits extrapolation to enrolled patients.
+- **Eligible design:** reviewed patient/specimen/visit mapping, genuine pairs,
+  assay and annotation provenance, fixed score genes/method/layer, population
+  universe, denominator, minimum-cell rules and site/batch metadata. Independent
+  contrasts use the separate Welch branch above. Missing populations/visits,
+  measured zero abundance and unmeasurable scores remain distinct. Do not infer
+  response or pairing from names or a publication's cohort-wide description.
+- **Function chain:** existing `q1_composition_state.py` validates the spec and
+  branch → `utils.validate_sample_metadata` →
+  `analysis.sample_features.build_population_features` →
+  `compare_population_features` (shared `analysis.scoring.compare_sample_scores`)
+  → `leave_one_unit_out_scores` → source/figure/run export. Scores must already
+  be computed upstream. `compare_paired_changes` is a separate two-visit,
+  between-group helper, not connected here; adjusted/multi-visit models and
+  pseudobulk gene DE are separate endpoints, not implied by this chain.
+- **Outputs:** existing sample-design and population-feature tables, separate
+  abundance/state effects with intervals and joint multiplicity accounting,
+  whole-patient omissions, source-linked figures, specification and `run.json`
+  with branch/version. Display eligible-pair coverage, patient trajectories,
+  influence and all failures. External replication panels require an assigned
+  independent cohort; execution completion is not scientific validation.
+- **Validation:** compare with a competent patient-level workflow using the
+  same estimands; test composition-only, score-only and null controls, malformed
+  pairings, interval coverage and numerical agreement. Assess patient omission,
+  eligibility, feature/annotation and denominator sensitivities separately.
+  QC sensitivity needs suitable upstream inputs; filtered data cannot measure
+  recovery of discarded cells. Freeze C2 diagnostic rules, comparators,
+  meaningful margins and independent data roles before final evaluation.
+- **Stop rule:** reject unsupported or internally inconsistent designs; retain
+  non-estimable endpoints with reasons. Source auditing is still required for
+  plausible but wrong identities and unreported confounders. Do not start final
+  evaluation with unresolved required data roles/protocol fields. Reject a C2
+  benefit claim if flags are uninformative, essentially all results are deferred,
+  or competent comparisons show no meaningful advantage. Paired association
+  does not establish absolute expansion, proliferation, causal adaptation, DTP
+  identity or treatment benefit; Ki67 alone cannot resolve recruitment.
+
+### Q2 task card: ecosystem covariation
+
+**Card:** 0.1-draft, 2026-11-10. **Implementation:** bounded prototype with
+synthetic checks; independent scientific validation pending. The existing
+[Q2 specification](#q2-specification-malignant-state-and-microenvironment-relationships)
+provides complementary design detail.
+
+- **Target quantity:** a prespecified association between patient-level
+  abundance/program features, optionally conditional on declared covariates.
+  Continuous axes and candidate ecotypes are distinct outputs; neither is a
+  required clustering result or proof of functional signaling.
+- **Eligible design:** independent biological units with reviewed population,
+  malignancy, feature/denominator, site and batch definitions. The current path
+  requires one row per unit; repeated regions/visits need a justified upstream
+  selection/summary or a separately evaluated model. Spatial proximity requires
+  measured coordinates and a separate within-patient design.
+- **Function chain:** existing `build_population_features` or compatible frozen
+  Q4 summaries → explicit one-row-per-unit feature table →
+  `tumor.microenvironment.covariation.analyze_ecosystem_covariation` → frozen
+  feature/edge definitions → `validate_ecosystem_covariation` in independent
+  data. Ecotype discovery and restricted ligand/receptor testing remain
+  conditional extensions; the association chain does not implement them.
+- **Outputs:** feature/denominator and missingness tables; all declared edge
+  estimates, uncertainty and multiplicity results; patient-resampling stability,
+  confounder diagnostics and frozen replication results. Keep spatial,
+  ligand/receptor and functional evidence separately sourced when available.
+- **Validation:** known-null/shared-driver controls; composition-only versus
+  composition-plus-program comparisons; denominator, covariate and feature
+  sensitivity; patient/study holdouts and actual source-overlap audit. Freeze
+  edges before external testing. Co-abundance is neither necessary nor sufficient
+  for signaling, and discovery on the same data can bias subsequent selection.
+- **Stop rule:** no interpretable cross-unit contrast means no population-level
+  network inference. Preserve insufficient/rank-deficient associations as
+  non-estimable. No stable module or failed replication is a valid outcome;
+  do not force ecotypes or replace absent functional evidence with a network.
+
+### Q3 task card: tissue-reference comparisons
+
+**Card:** 0.1-draft, 2026-11-10. **Implementation:** later/reference design;
+shared comparison primitives exist, no complete Q3 task is declared.
+
+- **Target quantity:** same-lineage abundance/state differences for separately
+  named tumor-versus-adjacent, adjacent-versus-healthy or lesion-versus-organ
+  reference contrasts. Site-specific contrasts may inform a subsequent
+  cross-organ comparison; an atlas does not automatically subtract organ effects.
+- **Eligible design:** reviewed tissue, organ, pathology, collection site,
+  patient/pairing, assay and reference provenance, with comparable lineages and
+  measurement coverage. Adjacent and healthy are separate reference groups.
+  Matched and independent comparisons are separate branches; a disease effect
+  fully confounded with organ/study/platform is not identifiable from these data.
+- **Function chain:** planned reference-role/coverage audit → same-lineage
+  selection and fixed measurements → reuse `build_population_features` and
+  `compare_population_features` only for eligible Welch/paired contrasts →
+  site/reference sensitivity → evidence export. Reference matching, multi-factor
+  models and cross-organ contrast synthesis require further implementation;
+  do not relabel a generic comparison as a complete Q3 workflow.
+- **Outputs:** reference eligibility/mismatch matrix; patient/site coverage;
+  separate contrast effects and intervals; reference-choice sensitivity;
+  measured-zero/unmeasured distinctions and unsupported comparison rows.
+  Candidate field effects remain associations, not proof of premalignancy.
+- **Validation:** matched-lineage/assay controls, alternative normal references,
+  leave-study/site-out analyses and compatible independent tissue replication.
+  Check negative-control contrasts and measurement shifts; use orthogonal
+  pathology/protein evidence for claims about lesions or tissue identity.
+- **Stop rule:** if a required reference or overlap is absent, withhold that
+  contrast rather than impute normality. If technical/site effects cannot be
+  separated from disease, retain descriptive context only. Cross-sectional
+  stages cannot establish temporal progression, and mapping alone cannot
+  establish removal of organ background.
+
+### Q4 task card: recurrent expression programs
+
+**Card:** 0.1-draft, 2026-11-10. **Implementation:** bounded N1–N5 development,
+reuse and projection evidence; independent biological recurrence pending.
+See the [Q4 specification](#q4-specification-recurrent-malignant-expression-programs).
+
+- **Target quantity:** frozen program activity, within-patient variation and
+  deduplicated patient support for recurring versus private expression programs.
+  Gene-weight similarity and restart consensus are not recurrence probabilities,
+  genetic clones or evidence of a state transition.
+- **Eligible design:** reviewed malignant selection, count/assay provenance,
+  gene coverage and specimen-to-patient mapping; multiple independent patients
+  for recurrence. Regions, ranks and restarts do not increase patient N.
+  Discovery genes/ranks and holdout roles are selected without test outcomes.
+- **Function chain:** existing `tumor.programs.run_malignant_programs` per
+  specimen → `tumor.meta_programs.derive_meta_programs`; alternatively
+  `tumor.programs_joint.run_joint_malignant_programs` for joint discovery with
+  separate patient-resolved support. Then
+  `tumor.program_annotation.freeze_program_reference` →
+  `tumor.programs_joint.project_malignant_programs` →
+  `tumor.program_features.build_program_sample_features`. The latter requires
+  an exact N4 frozen-reference projection; joint fits are not local independent
+  inputs to `derive_meta_programs`. Annotation remains supporting evidence.
+- **Outputs:** eligibility/convergence diagnostics, spectra and usages with
+  explicit scales, local-to-meta membership, patient support, private/unassigned
+  programs, frozen reference/version, projection coverage/residuals and
+  specimen-level features. Preserve missing/out-of-scope usage as unavailable.
+- **Validation:** backend parity and known shared/private/null controls;
+  rank/seed/depth/gene-coverage and malignant-selection sensitivity; single versus
+  joint and balanced versus unbalanced discovery; CNV, lineage, cycle and stress
+  alternatives; patient holdouts followed by frozen independent-study projection.
+  Within-study holdouts and current reuse checks do not prove external recurrence.
+- **Stop rule:** invalid matrices/selection block fitting; low coverage,
+  non-convergence or insufficient patient support limit the affected outputs.
+  Accept the absence of recurrent programs as a valid result. NMF/cNMF or within-patient fitting
+  does not guarantee removal of CNV/technical effects; withhold disease-specific,
+  causal or clinical claims without their separate evidence.
+
+### Q5 task card: clone–state relationships
+
+**Card:** 0.1-draft, 2026-11-10. **Implementation:** external-evidence task,
+deferred; existing clone/trajectory utilities are not a validated Q5 chain.
+
+- **Target quantity:** within-patient clone/lineage-by-state occupancy and
+  association, including uncertainty in both assignments. A temporal branch
+  estimates changes in clone/state representation; selection, induction and
+  reversibility are separate hypotheses requiring discriminating evidence.
+- **Eligible design:** matched genetic or experimental lineage labels and
+  expression states, with patient, sample, time, exposure and coverage metadata.
+  RNA-inferred CNV, DNA clones, receptor clonotypes and tracing barcodes carry
+  different meanings and must not be interchanged. Time/withdrawal/tracing is
+  required when the claim concerns transitions or reversibility.
+- **Function chain:** planned lineage-source/identity audit → align qualified
+  clone assignments with frozen Q4/Q1 states → within-patient contingency and
+  uncertainty summaries → design-preserving null/sensitivity analysis →
+  cross-patient synthesis and temporal evidence review. Existing CNV, clone or
+  trajectory outputs are candidate inputs after audit, not ancestry ground truth;
+  no new callable Q5 API is declared by this card.
+- **Outputs:** clone×state counts and conditional frequencies, unassigned cells,
+  assay/detection coverage, association estimates, patient-level evidence and
+  competing-model table. Phylogenetic signal is conditional on a supported tree;
+  do not manufacture a lineage tree from expression similarity.
+- **Validation:** known independent/coupled controls; sparse-category, clone
+  resolution and assignment-error sensitivity; nulls preserving patient/design;
+  orthogonal genotype or tracing checks, independent patients and, when relevant,
+  pretreatment detection, time course, withdrawal/rechallenge or perturbation.
+- **Stop rule:** missing credible ancestry prevents a genetic-selection claim;
+  missing temporal/lineage evidence prevents transition-direction inference.
+  Keep cross-sectional coupling descriptive where valid. Shared states across
+  clones do not prove induction, and lack of detected mutation does not prove a
+  non-genetic mechanism. Selection and plasticity can coexist.
+
+### Q6 task card: patient–model fidelity and transport
+
+**Card:** 0.1-draft, 2026-11-10. **Implementation:** separate later evaluation;
+no general model-fidelity task is declared executable.
+
+- **Target quantity:** coverage and preservation of a specified human state,
+  program or response in a candidate model, or transport of a model-derived
+  feature to human disease. Declare direction, intended experiment and reference;
+  there is no universal model-fidelity score.
+- **Eligible design:** independent human donors and model biological replicates,
+  with organ, disease, treatment, assay and compartment metadata. Separate
+  same-species organoid/PDX branches from cross-species branches; identify host
+  versus graft and immune/stromal compartments. Ortholog mapping, paralogs and
+  missing genes need explicit coverage rules where applicable.
+- **Function chain:** planned source/ortholog/assay audit → frozen feature
+  mapping and within-system summaries → bidirectional coverage/discordance
+  comparisons → experiment-specific model suitability report. Reuse qualified
+  Q1/Q4 measurements only within their representation/species/assay contracts;
+  current Q4 projection is not a cross-species adapter. Mapping and fidelity
+  evaluation need their own implementation and validation.
+- **Outputs:** patient/model×feature coverage and preserved/discordant/missing
+  components; mapping losses, biological-unit uncertainty, candidate models for
+  the named experiment and unresolved evidence. Distinguish absent compartment
+  from failed measurement and quantitative difference from non-comparability.
+- **Validation:** donor/model holdouts, same-system positive controls,
+  alternative mapping/measurement choices and matched condition comparisons;
+  use protein, histology or actual perturbation responses for corresponding
+  fidelity claims. Audit shared sources and training/reference overlap.
+- **Stop rule:** inadequate target-state or measurement coverage prevents an
+  affirmative suitability claim for that experiment; preserve the mismatch as
+  a result. Expression similarity alone cannot establish pharmacologic efficacy,
+  functional equivalence or human safety. A negative model audit can guide a
+  different experiment without invalidating every other use of that model.
+
+### Q7 task card: target prioritization and normal-tissue risk
+
+**Card:** 0.1-draft, 2026-11-10. **Implementation:** planned; formerly E1,
+no executable Q7 task declared.
+
+- **Target quantity:** patient-resolved target-population coverage, expression
+  and specificity relative to other disease and normal compartments, combined
+  with modality-specific evidence for experimental prioritization. These are
+  separate evidence dimensions, not an estimated therapeutic window.
+- **Eligible design:** frozen target population/program, biological-unit and
+  tissue metadata, suitable normal references, feature/assay coverage and a
+  specified intervention modality. Surface targeting needs localization/protein
+  accessibility evidence; intracellular targeting needs its own engagement and
+  dependency evidence. Missing normal tissue is not evidence of safe expression.
+- **Function chain:** planned versioned target/localization annotation join →
+  sample-level expression/detection and specificity summaries → patient coverage
+  → Q3-compatible normal-reference audit → modality-aware evidence/ranking table.
+  Q1/Q4 can supply reviewed populations and features; database adapters,
+  scoring/ranking rules and Q7 export remain to be implemented. Do not rank genes
+  as targets solely because they belong to a therapy-signature gene set.
+- **Outputs:** candidate table with patient heterogeneity, target/non-target
+  expression, normal-organ coverage/gaps, localization/protein/dependency evidence,
+  uncertainty and explicit ranking rationale. Separate on-target off-tumor
+  expression risk from off-target binding; list required follow-up experiments.
+- **Validation:** assay/annotation/normal-reference sensitivity, independent
+  patient coverage and reference-target controls; compare with a simple
+  expression/specificity ranking before claiming added value. Validate relevant
+  protein accessibility, engagement/internalization, function and normal-tissue
+  effects experimentally as required by the therapeutic modality.
+- **Stop rule:** inadequate normal coverage withholds a safety comparison, not
+  necessarily all target nomination. Missing localization or engagement evidence
+  limits the modality-specific claim. RNA or Q8 predictions cannot establish
+  efficacy, accessible surface protein, internalization or a therapeutic window;
+  retain conflicting evidence and candidates with insufficient support.
+
+### Q8 design card: perturbation response (0.1-draft, 2026-11-10)
+
+**Implementation:** planned; no validated perturbation-prediction adapter
+integrated. Virtual-cell models are optional backends, not task maturity.
+
+- **Target quantity:** for a declared population/context, intervention, matched
+  control and time, predict gene-expression or frozen-program changes.
+  Distributional changes require backend-specific support and evaluation.
+  Rankings prioritize experiments, not treatment recommendations; Q8 predictions
+  do not independently validate Q1/Q4 states or Q7 targets used as inputs.
+- **Eligible design:** explicit KO/CRISPRi/CRISPRa/overexpression, compound or
+  signaling exposure, applicable dose/strength, duration, control, species,
+  assay, baseline state and true experimental unit. Record backend/checkpoint,
+  modality/vocabulary/scale, training sources, supported contexts, adaptation
+  and use terms. Protein- or cell-line-trained models are not automatically
+  eligible for patient scRNA. Unspecified exposure cannot become a model default
+  reported as an observed patient treatment.
+- **Function chain:** planned model/input-domain and overlap audit → one
+  optional adapter plus simple baselines → intervention/control predictions →
+  frozen gene/program summaries → applicability/uncertainty evaluation →
+  experimental-priority export. Reuse eligible representations without replacing
+  authoritative counts. First evaluate one supported public perturbation context;
+  no foundation-model training platform or new public API is implied. Existing
+  therapy-signature scoring is not a perturbation-response backend.
+- **Outputs:** intervention×population predicted effects, measured controls in
+  separate tables, supported distribution summaries, applicability/unavailable
+  rows, uncertainty status, checkpoint/input provenance and experiment priorities.
+  Model agreement or sampling variability is not calibrated uncertainty;
+  simulated cell pairs do not establish individual cell fate or add biological N.
+- **Validation:** freeze splits for claimed unseen interventions, contexts,
+  donors, combinations or dose/time; audit training/reference overlap and real
+  biological replication. Compare applicable no-change, mean/linear and
+  combination-additive baselines using response deltas, effect sizes, rankings
+  and claimed distribution metrics, not whole-profile correlation alone. Test
+  outcomes score frozen predictions, never select models/features/metrics.
+  Experimental follow-up addresses engagement, viability/function, dose/time
+  and, when required, orthogonal perturbation/rescue; Q6 can guide model choice.
+- **Stop rule:** unsupported input/intervention/context must be declined or
+  explicitly limited to unevaluated hypothesis generation. Unresolved overlap
+  precludes an independent-performance claim. Failure against suitable baselines
+  rejects the claimed improvement. Observational-only simulation does not
+  establish intervention response; predicted state loss is not cell death,
+  genetic perturbation is not drug exposure, and synergy needs its own reference
+  model/data. Patient-tumor transfer and clinical benefit require separate evidence.
+
+### Q9 task card: clinical feature transport and outcome evaluation
+
+**Card:** 0.1-draft, 2026-11-10. **Implementation:** planned; formerly E2,
+no executable Q9 task declared. Q9 may start directly from Q1/Q2/Q4 without Q8.
+
+- **Target quantity:** measurement transport of a frozen single-cell feature
+  and its prespecified patient-level outcome association or predictive
+  performance. Distinguish prognosis, response prediction within a treatment
+  setting, comparative treatment benefit and clinical decision utility.
+- **Eligible design:** independent patients with compatible bulk/spatial/scRNA
+  measurements and endpoint, time-origin, follow-up/censoring, treatment and
+  clinical-covariate metadata. Declare baseline versus on-treatment intended use;
+  postbaseline features need an appropriate landmark/time-dependent design.
+  Spatial spots/cells are not additional outcome replicates. Treatment-benefit
+  claims require an identifying treatment comparison, not a single treated arm.
+- **Function chain:** planned feature/assay coverage and source-overlap audit →
+  frozen mapping/scoring or eligible deconvolution → patient-level feature and
+  outcome table → prespecified association/prediction model → independent
+  evaluation against clinical baselines. Q1/Q2/Q4 supply frozen features;
+  measurement-transfer, endpoint models and validation orchestration still need
+  implementation. Existing bulk/survival helpers are not a validated Q9 chain.
+- **Outputs:** feature/model versions, coverage and excluded/unmeasurable cases,
+  eligible patient/event counts, effect estimates and uncertainty; discrimination
+  and calibration for predictive claims, clinical-baseline comparisons and
+  subgroup/transport failures. Report outcome association separately from evidence
+  that a bulk signature actually measures the intended rare cell state.
+- **Validation:** freeze features, preprocessing, model and any decision-required
+  threshold without final-test outcomes; nest development tuning and split by
+  patient/study. Check measurement specificity and abundance/state confounding,
+  missingness/censoring assumptions and compatible independent-cohort replication.
+  Do not automatically remove proliferation/shared genes: assess whether proposed
+  purification changes the estimand. Prespecify endpoint/multiplicity scope and
+  meaningful incremental benefit over clinical covariates before final testing.
+- **Stop rule:** unresolved leakage/overlap or incompatible measurement blocks
+  an independent transport claim; inadequate endpoint information limits the
+  corresponding analysis. No significance-driven cutpoint or feature rescue on
+  the test cohort. Prediction does not establish treatment benefit or clinical
+  utility; absent independent evidence retains exploratory status. Failed
+  transport/calibration is reported, not hidden by relabeling the signature.
+
+
+### Literature calibration record (2026-11-03)
+
+This checkpoint records the 2026-11-02 discussion and its representative
+literature checks. The six examples below were checked through publisher pages
+and/or PubMed/PMC abstracts and available article text. They are a seed set for
+catalog design, not a systematic review, a frequency estimate or a completed
+full-text critical appraisal of every study. Recording them does not establish
+scLucid performance. The broader corpus and catalog revision remain M0 work.
+
+#### Representative research paradigms and sources
+
+The paper evidence and proposed scLucid adaptation are separate columns.
+
+| Paradigm | Primary study | Evidence available in the paper | Proposed catalog implication |
+| --- | --- | --- | --- |
+| Treatment response and dynamic remodeling | Chen et al., *Cancer Cell* (2024), [Spatiotemporal single-cell analysis decodes cellular dynamics underlying different responses to immunotherapy in colorectal cancer](https://pubmed.ncbi.nlm.nih.gov/38981439/). DOI: `10.1016/j.ccell.2024.06.009` | Serial patient samples connect local/systemic immune states and coordinated cellular changes with PD-1-blockade response. | Refine Q1 into treatment-associated change, response-associated differences in change, and baseline response-associated features, each with its own design. |
+| Shared and context-dependent programs | Tyler et al., *Nature Cancer* (2025), [The Curated Cancer Cell Atlas provides a comprehensive characterization of tumors at single-cell resolution](https://pubmed.ncbi.nlm.nih.gov/40341230/). DOI: `10.1038/s43018-025-00957-8` | Cross-study tumor data support an updated map of recurrent malignant expression programs and context-dependent expression patterns. | Refine Q4 around shared versus patient-specific programs, context and cross-study recurrence; a successful factorization alone does not answer those questions. |
+| Spatial ecosystem organization | Greenwald et al., *Cell* (2024), [Integrative spatial analysis reveals a multi-layered organization of glioblastoma](https://pubmed.ncbi.nlm.nih.gov/38653236/). DOI: `10.1016/j.cell.2024.03.029` | Spatial transcriptomics and protein imaging characterize recurring tissue organization. The paper discusses the lack of direct causal proof for the proposed hypoxia-driven organization. | Separate Q2 cross-sample co-variation from within-tissue adjacency, spatial structure and functional interaction; each requires distinct evidence. |
+| Clonal selection and state plasticity | Oliveira et al., *Cancer Research* (2025), [Epigenetic Heritability of Cell Plasticity Drives Cancer Drug Resistance through a One-to-Many Genotype-to-Phenotype Paradigm](https://pubmed.ncbi.nlm.nih.gov/40499006/). DOI: `10.1158/0008-5472.CAN-25-0999` | Longitudinal drug perturbation of patient-derived organoids, lineage tracking and single-cell multiomics examine clonal selection and phenotypic plasticity. | Refine Q5 around clone/state relationships and selection-versus-transition questions when the necessary time and lineage evidence exists. |
+| Functional role of a candidate state | Chan et al., *Nature* (2026), [Critical role for a high-plasticity cell state in lung cancer](https://pubmed.ncbi.nlm.nih.gov/41565826/). DOI: `10.1038/s41586-025-09985-x` | In vivo lineage tracing and ablation test the role of a high-plasticity state in lung tumor progression and therapy resistance. | Define how candidate-state discovery connects to functional evidence and intervention outcomes; a state score alone cannot establish its causal role. |
+| Cell-specific features and patient outcomes | Tang et al., *Cancer Cell* (2026), [Mapping cell type-resolved transcriptomic profiles to patient survival in pancreatic cancer](https://pubmed.ncbi.nlm.nih.gov/42276047/). DOI: `10.1016/j.ccell.2026.05.012` | Cell-type-resolved profiles are linked to patient survival, with spatial characterization and experimental follow-up of a candidate target. | Review the need for distinct outcome-association, prediction and target-prioritization tasks; prognostic association does not establish treatment-benefit prediction. |
+
+Publication years above follow the publication record, not the year embedded
+in a DOI. This seed set spans 2024–2026 and was checked in the discussion on
+2026-11-02; it is not a claim of exhaustive coverage through that date.
+
+#### Refinements to evaluate before changing the catalog
+
+Preserve the existing question IDs, specifications and maturity records while
+reviewing the granularity of each entry. Q1/Q3 describe comparisons, Q4 defines
+programs, Q2 studies relationships and Q6 studies transport. Their independent
+research uses and composition should be explicit; shared calculations do not
+require duplicated implementations.
+
+For example, a project asking why residual tumor persists after treatment
+could use Q1 to localize composition/state changes, Q4 to define relevant
+programs, Q2 to examine microenvironment associations and Q5 to examine clonal
+selection versus state change when lineage evidence is available. This is a
+proposed question composition, not a demonstrated end-to-end mechanism workflow
+or a mandatory sequence for every project.
+
+Three coverage gaps require review before adding, splitting or expanding entries:
+
+- **Progression and metastasis**: transitions or differences across normal,
+  premalignant, primary, invasive, metastatic and recurrent disease. Determine
+  what Q1/Q3/Q5 already express and where a distinct question is necessary;
+  cross-sectional stages alone do not establish longitudinal transitions.
+- **Functional drivers and therapeutic vulnerabilities**: candidate programs,
+  regulators or cell relationships to prioritize for intervention, with explicit
+  perturbation, dependency or functional evidence requirements.
+- **Clinical association and translation**: cell-specific outcome associations,
+  predictive performance and treatment-benefit questions, with separate designs
+  and evaluation endpoints.
+
+These are proposed review directions, not new Q7–Q9 modules or implementation
+commitments. Add a module only when a recurring, distinct research question,
+feasible input design and useful output cannot be expressed adequately by an
+existing entry or bounded composition. Assess scientific value, reuse demand,
+data access, evidence requirements and increment over available tools together.
+
+For each retained or proposed entry, record the version answerable from
+scRNA-seq plus study metadata and any extension needing spatial, lineage/genetic,
+perturbation, protein or clinical-outcome data. Required evidence follows the
+claim; every descriptive task does not need a mechanism experiment. The
+[M0 assignment](roadmap/index.md#immediate-next-assignment-m0-contribution-and-evaluation-specification)
+owns the corpus-building and review sequence. Q1 remains an executable pilot
+candidate; the first manuscript question is selected after that calibration
+and the data-feasibility audit.
 
 ### Q1 specification: composition and within-population change
 
@@ -223,6 +1013,71 @@ violations or external performance. Evidence is in the sibling
 - **Stop rule**: no interpretable cross-unit comparison means no population-level
   network claim. No stable module is a valid result, not a reason to force clustering.
 
+### Q4 specification: recurrent malignant expression programs
+
+- **Target**: overlapping expression programs varying within malignant-cell
+  populations and recurring across distinct patients. Quantities include frozen
+  program activity, eligible-patient coverage and within-patient variation;
+  discovery similarity and recurrence support are not calibrated probabilities.
+- **Inputs/unit**: reviewed malignant selection, explicit counts/transformation,
+  gene identity/coverage, specimen-to-patient mapping and technical/assay metadata.
+  Regions, time points, NMF ranks and restarts do not create independent patients.
+- **Paths**: retain per-specimen NMF/cNMF followed by cross-patient matching, and
+  joint patient-balanced discovery with frozen-basis projection. Local private
+  programs remain available. A joint factor is a cohort program until separate
+  patient-resolved support establishes recurrence; cNMF restart consensus alone
+  does not establish a meta-program.
+- **Comparators/alternatives**: plain NMF, single-specimen versus joint discovery,
+  balanced versus unbalanced cells; lineage, CNV, stress/cell cycle, quality,
+  technical batch, selection uncertainty and gene-coverage effects. Program
+  annotations are hypotheses; a recurrent stress or lineage program is not
+  automatically a tumor-specific mechanism.
+- **Outputs**: eligibility and fit diagnostics, gene spectra/cell usage with
+  declared scales, local-to-meta membership, deduplicated patient support,
+  private/unassigned programs, annotation evidence and Q1/Q2 sample features.
+- **Checks**: reference-backend parity; known shared/private and null fixtures;
+  repeated-region counting, missing genes, rank/seed/cell-depth sensitivity;
+  patient holdout and frozen independent-study evaluation without reference or
+  patient overlap. API reuse and scientific transport have separate evidence.
+- **Boundary/stop rule**: programs are neither exclusive cell types nor genetic
+  clones; ITH dispersion is not their ground truth. Invalid matrix/selection
+  contracts block fitting. Low coverage and no supported recurrent program
+  remain explicit results. Outcome-free discovery does not establish prognosis,
+  treatment benefit or causal cooperation with TME states.
+
+The [Phase 4 work plan](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#malignant-expression-programs-nmf-cnmf-and-meta-programs)
+owns the source audit, N0–N5 design, output contracts and acceptance criteria;
+the [roadmap](roadmap/index.md#next-bounded-work-malignant-expression-programs)
+owns scheduling. The [N0/N1 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n0n1-execution-record-2026-10-14)
+documents the experimental single-specimen subset. The
+[N2/N3 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n2n3-execution-record-2026-10-14)
+documents patient-balanced joint discovery, frozen projection and patient-weighted
+local meta-program matching, retaining private/unassigned programs. In the two-patient
+development pilot, both NMF and cNMF yield no recurrent candidate at cosine 0.85;
+the prespecified 0.75 sensitivity yields one two-patient candidate. LOO relative
+residuals around 0.963 do not establish reliable cross-patient transport. This is
+engineering and descriptive discovery evidence. The
+[N4 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n4-execution-record-2026-10-14)
+adds frozen count-space reference projection, background-explicit ORA and
+specimen-level features retaining source/private and missingness statuses.
+Annotation does not upgrade recurrence evidence. With two patients Q2 remains
+non-estimable; no real-data condition contrast was supplied for Q1. The
+[N5 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-execution-record-2026-10-14)
+adds a source-audited Lee CRC engineering pilot. CMS1–4 tumor epithelial labels
+remain candidates without orthogonal malignancy validation. Within-study held-out
+projection, normal epithelial controls and descriptive technical correlations do
+not establish independent recurrence or clinical transport. PDAC projection into
+CRC explicitly relaxes measured-gene coverage and keeps the original dictionary;
+its feature definition differs from full-coverage projection. Independent
+scientific validation remains outstanding.
+The [N5 stability extension](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-stability-extension-2026-10-14)
+resolves explicit all-zero-column handling without deleting genes or changing
+frozen projection coverage. Its 94 configurations and 272 within-design pairs
+separate optimizer, sampling and patient-allocation effects. cNMF is insensitive
+to the tested optimizer seeds at fixed cells, yet sampling still shifts programs
+and held-out usages. Pairwise seeds are dependent perturbations of two discovery
+patients; these results do not supply independent patient recurrence evidence.
+
 ### Required record for any new task
 
 Record task/version, primary question, estimand, population, experimental unit,
@@ -232,6 +1087,13 @@ figure roles, falsifier and allowed claims. Link the record to execution and
 figure source data. These requirements extend the existing
 [research handoff draft](user/scientific_reasoning_contracts.md); they do not
 introduce implemented Python classes.
+
+The catalog-facing record should make the following chain readable:
+question → eligible design → required inputs → analysis steps → research outputs
+→ allowed conclusions → validation route → current support. Link supporting
+research paradigms and competing workflows; distinguish the scRNA-seq version
+from extensions requiring additional evidence. Keep proposed design,
+implementation, execution and scientific-validation status separate.
 
 ## 3. Decision scenarios and evidence scope
 
@@ -335,6 +1197,35 @@ resources, justified and frozen before independent testing. Clinical effects,
 network structure and methods are not selected using the final validation set.
 A passed pilot establishes workflow feasibility, not any C1/C2/C3 claim.
 
+### Bounded evaluation design after catalog review (2026-11-10)
+
+The paired Q1 task card is the next development scope. The candidate increment
+to investigate is C2: whether question-relevant sensitivity and evidence outputs
+help identify fragile findings while retaining usable results. C1 numerical and
+design correctness is necessary support; C3 measures practical benefit separately.
+None is selected as an already-supported paper conclusion. Final numerical
+margins and independent evaluation resources are not yet frozen.
+
+| Comparison | What must be held comparable | Endpoint and falsification |
+| --- | --- | --- |
+| Competent manual/expert task workflow | Same eligible patients, population universe, fixed scores, denominator, contrasts and missingness; genuine patient-level statistics | Numerical agreement for the same calculation; complete evidence/figure outputs and measured analyst effort. Equal results are expected and cannot support superiority by themselves. |
+| Same-backend component ablation | Same inputs and estimands, with/without one declared safeguard or sensitivity/report component | Known-effect/null error, bias and interval coverage where truth is defined; correctly rejected malformed designs and valid-design completion. A cell-wise invalid baseline is only a failure example. |
+| C2 sensitivity evaluation | Prespecified plausible perturbations; keep diagnostic selection outside the final test | Detection of known-error/fragile cases, false alarms and retained-result coverage; external replication/estimate concordance is separate from simulated ground-truth accuracy. Fails if flags are uninformative or essentially every result is deferred. |
+| C3 task reuse/usability | Same research task and result-quality criteria, accounting for setup, configuration, review and compute | Active time, interventions, task-specific code and reproduction completeness. Fails if effort is shifted elsewhere or result quality deteriorates. |
+
+The [method comparison](M0_LITERATURE_PARADIGM_MATRIX_20261110.md#existing-method-comparison)
+includes muscat/Dreamlet for differential state and propeller for abundance;
+they become actual comparators only for compatible endpoints/designs. Do not
+compare gene-level DE directly with the current scalar-score tests or equate
+different abundance scales. CoVarNet, LIANA+, Spatial EcoTyper, PATH and SCAN-ACT
+inform later Q2/Q5 and planned Q7–Q9 increments and are not mandatory dependencies.
+
+No new endpoint replaces locked QC/preprocess gates. Development/application,
+untouched evaluation, orthogonal reference and usability roles are recorded in
+the [M0 checkpoint](roadmap/index.md#m0-checkpoint-2026-11-10), including still
+unassigned roles. Selection of new data, a new model or a benchmark execution
+must follow that assignment rather than silently reusing development cohorts.
+
 ### Validation responsibilities by module
 
 | Module/use | Required checks for selected tasks | Additional evidence if a comparative claim is made |
@@ -369,16 +1260,29 @@ own evidence and intended use are specified. Q6 explicitly adds human–mouse
 transport. Generic paired inference metadata already exists; full longitudinal
 research workflows and validation remain to be demonstrated.
 
-Next decisions are operational, not a request to expand every module:
+Next decisions follow the
+[M0 contribution and evaluation assignment](roadmap/index.md#immediate-next-assignment-m0-contribution-and-evaluation-specification).
+The existing GSE236581 application and Lee reuse remain development/application
+evidence. This is not a request to restart those runs or expand every module:
 
-- Select the Q1 discovery/application dataset after assay, unit, condition,
-  pairing, access and sample-coverage audit; identify an independent test cohort.
+- Confirm the primary paper question and whether the existing Q1 development
+  resources support its design and scope; audit an independent test cohort
+  separately for assay, unit, condition, pairing, access and sample coverage.
 - Define whether Q2 can reuse those samples and which association is primary.
 - Record the public and own-project roles, including a mouse evaluation if a
   mouse intended-use claim is made. Do not assume the required metadata exist.
 - Choose C1/C2 scope, comparator settings and endpoint definitions before coding
   new decision behavior; treat C3 as separately measured practical evidence.
 - Keep selected program resources small, versioned and independent of test data.
+
+The 2026-11-03 refinement required a literature-paradigm matrix and catalog
+review before final paper selection. The six-study
+[seed record](#literature-calibration-record-2026-11-03) is now supplemented by
+the [2026-11-10 matrix](M0_LITERATURE_PARADIGM_MATRIX_20261110.md), revised design
+branches and a bounded Q1 development task. Final paper contribution, independent
+data assignment and evaluation freeze remain open. C1–C3 are hypotheses to
+assess, not mandatory conclusions. If evaluation supports a different/narrower
+contribution, record its evidence requirements before final testing.
 
 The dated literature leads below are retained from the earlier draft for
 provenance, not freshly verified recommendations or evidence of implementation.

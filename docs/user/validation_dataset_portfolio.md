@@ -72,7 +72,8 @@ under review even when analysis access is public.
 | Mereu multicenter protocols / [GSE133544](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE133544) | PP, Analysis; GT-B | SRA reads; GEO counts/processed | GEO repository terms | center, protocol, species, cell line, spike-in, replicate | normalization, features, selector, integration Pareto, identity, annotation, composition | **NOT DOWNLOADED / NOT RUN** |
 | Ding cross-technology / [GSE132044](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE132044) | PP, Analysis; GT-B/SS | SRA reads; GEO/SCP objects | GEO repository terms | sample type, technology, experiment day, replicate, species, cell type | normalization, features, selector, integration Pareto, identity, annotation | **NOT DOWNLOADED / NOT RUN** |
 | scIB pancreas / [Figshare 25953868](https://figshare.com/articles/dataset/scIB_pancreas_dataset/25953868) | PP, Analysis; SS | full raw-count and processed H5AD objects | **CC BY 4.0** | batch, study, cell type, reference/query, donor if available | graph stability, integration need/Pareto, identity, annotation | **NOT DOWNLOADED / NOT RUN** |
-| Zheng FACS mixtures / `DuoClustering2018` | PP, Analysis; GT-A | ExperimentHub count/processed objects; source FASTQ requires review | package/source rights must be reviewed separately | FACS cell type, mixture, expected proportion, barcode | identity, annotation, composition | **NOT DOWNLOADED / NOT RUN** |
+| Zheng enriched PBMC mixtures / `DuoClustering2018` | PP, Analysis; GT-A library proxy, not per-cell gold | EH1532 count object downloaded; source FASTQ requires review | package/source rights separate; matrix not bundled | enrichment library, mixture, proportion, barcode mapping; one donor | identity, annotation, composition | **BROAD ANNOTATION PILOT COMPLETED**: [three methods equal](annotation_public_benchmark.md); other endpoints and donor generalization **NOT RUN** |
+| Hao PBMC CITE-seq / GSE164378, [Zenodo 22883697](https://zenodo.org/records/22883697) | Analysis; SS author labels + independently measured ADT phenotype proxy | RNA and ADT counts downloaded, checksums verified | Zenodo CC BY 4.0; matrices not bundled | donor, baseline time, RNA/ADT matched IDs, frozen ontology, protein gate provenance | hierarchical annotation and held-out-panel rejection | **MULTIDONOR PILOT COMPLETED**: [6 test donors, major failure modes](annotation_multidonor_benchmark.md); no default-method superiority or release acceptance claimed |
 | Baron pancreas / [GSE84133](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE84133) | PP, Analysis; SS | SRA reads; GEO matrix; local H5AD | GEO repository terms | donor, sample, cell type, species | integration, identity, annotation | local object exists; locked endpoints **NOT RUN** |
 | Kinker pan-cancer lines / [GSE157220](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157220) | PP, Analysis; GT-B/SS | SRA reads; GEO/SCP542 processed | GEO/SCP source review | cell line, cancer type, library, program, low-quality/doublet label | features, selector, identity, tumor programs, PP scalability, annotation | **NOT DOWNLOADED / NOT RUN** |
 | scDesign3 / [GitHub](https://github.com/SONGDONGYUAN1994/scDesign3) | QC, PP, Analysis; SIM | generated counts and truth | MIT software; generated data inherit source constraints | seed, version, source fingerprint, all simulated truths | QC stress tests, PP selector, integration need/confounding and Pareto, DE and composition | **NOT GENERATED / NOT RUN** |
@@ -84,6 +85,18 @@ under review even when analysis access is public.
 | CellBender tiny fixture / tutorial-derived | QC; ENG | local derived counts | source rights not yet verified | barcode, rank, likely cell/empty, counts | none; contract tests only | **ENGINEERING ONLY** |
 | LARRY / [GSE140802](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE140802) | Analysis; GT-A/B | SRA reads; GEO clone/count/metadata | GEO repository terms | clone, time, condition, state, replicate | trajectory future gate | **P2; excluded from current CORE gate** |
 | sci-Plex / [GSE139944](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE139944) | Analysis; GT-B | SRA reads; GEO matrices/annotations | GEO repository terms | cell line, compound, dose, well, replicate, hash | perturbation-program future gate | **P2; excluded from current CORE gate** |
+
+## Annotation consensus independent follow-up
+
+Kotliarov 2020 baseline PBMC has now been downloaded and compared across 20 donors
+(1,000 cells each), using frozen before/after annotation implementations selected only
+on Hao P1/P2. Protein references are incomplete proxies: no reliable naive gate,
+no primary Monocyte reference, and limited primary CD4 coverage. An additional
+T-only reference sensitivity is retained separately. The consensus scorer reduces
+OOD forced assignments but loses known-class coverage and T resolution; this is
+**completed exploratory evidence, not a release-acceptance PASS**. See the
+[full report](annotation_consensus_validation.md) and dataset registry entry
+`kotliarov2020_annotation_independent`.
 
 ## Required P0 release portfolios
 

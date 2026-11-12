@@ -54,10 +54,12 @@ src/scLucid/
   utils/          contracts, context, validation, storage, profiling
 ```
 
-The three user-facing API layers are:
+Research entries and Q tasks describe scientific intent and evidence obligations;
+they do not require one Python package or algorithm per entry. Shared computation
+stays in the modules above. The three code-usage layers are:
 
 - **Workflow**: `scl.run_pipeline()`, `scl.run_standard_qc()`, etc.
-- **Simple API**: `scl.pp.normalize_data()`, `scl.qc.calculate_qc_metric()`, etc.
+- **Simple API**: `scl.preprocess.normalize_data()`, `scl.qc.calculate_qc_metric()`, etc.
 - **Advanced notebooks**: `examples/03_notebooks/`
 
 A new feature must work cleanly in **all three layers** (or come with a clear
@@ -86,15 +88,15 @@ tumor single-cell workflow need and have a validation story.
 
 ## Required reading before a substantial change
 
-- `docs/SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md` — current five-direction
-  strategic plan and implementation milestones.
+- `docs/SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md` and `docs/CLAIM_EVIDENCE_MAP.md`
+  — research entries, composable Q tasks, supported design branches and evidence rules.
 - `docs/user/data_contracts.md` — the stable AnnData and review-summary
   conventions. Most contributions should preserve them; if you change them,
   bump `SCHEMA_VERSION` in `src/scLucid/utils/contracts.py`.
 - `docs/user/workflow_hardening.md` — how real-data validation works
   (PBMC + PDAC golden paths).
-- `docs/archive/design_notes/BULK_SPATIAL_DESIGN.md` — historical namespace and storage contract for
-  `scLucid.tools.bulk` and `scLucid.tools.spatial`.
+- `docs/api/tools.md` and `docs/user/data_contracts.md` — maintained support
+  module entrypoints and storage conventions. Bulk and spatial remain optional.
 - `docs/dev/PLUGIN_DEVELOPMENT_GUIDE.md` — extension points for custom
   scoring/annotation/filter methods.
 
@@ -107,7 +109,7 @@ tumor single-cell workflow need and have a validation story.
 - **Type checks**: `mypy src/scLucid` should not regress.
 - **Docstrings**: NumPy-style with `Parameters / Returns: / Raises: / Examples:`
   sections (note the trailing colons — that's the project idiom matched by
-  Sphinx Napoleon).
+  the maintained documentation parser).
 - **Logging**: `log = logging.getLogger(__name__)` at module top. Use
   `log.info` for milestones, `log.debug` for internals, `log.warning` for
   recoverable degraded paths, no `print`.

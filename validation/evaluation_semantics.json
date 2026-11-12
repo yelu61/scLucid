@@ -1,0 +1,34 @@
+{
+  "schema_version": "sclucid_evaluation_semantics_v1",
+  "dataset_aliases": {
+    "lin2020.pdac": "lin2020_pdac",
+    "pbmc3k": "pbmc3k_engineering_fixture",
+    "schlesinger2020.pdac": "schlesinger2020_pdac",
+    "kang2018.pbmc": "kang2018_pbmc",
+    "public_mixology": "scmixology_gse118767"
+  },
+  "metric_mappings": {
+    "low_quality_recall_gain": {
+      "mapping_version": "1.0.0",
+      "evaluator_metric": "absolute_recall_gain",
+      "source_path": "comparisons[].absolute_recall_gain",
+      "aggregation": "minimum_across_registered_baselines",
+      "estimand": "Minimum selector-minus-baseline low-quality-cell recall difference across the registered comparators."
+    },
+    "recall_gain_vs_each_baseline": {
+      "mapping_version": "1.0.0",
+      "evaluator_metric": "absolute_recall_gain",
+      "source_path": "comparisons[].absolute_recall_gain",
+      "aggregation": "preserve_one_value_per_registered_baseline",
+      "estimand": "Selector-minus-baseline damaged-cell recall difference, retained separately for every registered comparator."
+    },
+    "calibration_error": {
+      "mapping_version": "1.0.0",
+      "evaluator_metric": "expected_calibration_error",
+      "source_path": "expected_calibration_error",
+      "aggregation": "identity",
+      "estimand": "Expected calibration error of the emitted damage probability when probabilities are available."
+    }
+  },
+  "usage_rule": "Exporters must place the canonical registry metric and its value in artifact.metrics; this dictionary defines the mapping and never rewrites historical values or acceptance thresholds."
+}

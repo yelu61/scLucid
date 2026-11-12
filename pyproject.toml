@@ -59,6 +59,9 @@ dependencies = [
 # e.g., pip install .[analysis, tools]
 # ===================================================================
 [project.optional-dependencies]
+# Experimental malignant expression programs (author backend pinned for parity).
+programs = ["cnmf==1.7.1"]
+
 # Core analysis: doublet detection, annotation, clustering
 analysis = [
     "igraph",         # Graph backend for canonical Leiden clustering

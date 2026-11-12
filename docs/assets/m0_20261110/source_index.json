@@ -1,0 +1,1008 @@
+{
+  "record_version": "2026-11-10.2",
+  "search_date": "2026-11-10",
+  "timezone": "Asia/Shanghai",
+  "cutoff": "2026-11-10",
+  "scope": "Purposive study-design calibration, not systematic review or frequency estimation. Metadata/access index; scientific extraction is in the linked Markdown matrix.",
+  "interface": "Web searches and primary publisher/PubMed/PMC pages; no independent PubMed API, CrossRef, Scopus or WoS search.",
+  "studies": [
+    {
+      "id": "A01",
+      "title": "Spatiotemporal single-cell analysis decodes cellular dynamics underlying different responses to immunotherapy in colorectal cancer",
+      "year": 2024,
+      "journal": "Cancer Cell",
+      "doi": "10.1016/j.ccell.2024.06.009",
+      "pmid": "38981439",
+      "urls": [
+        "https://www.cell.com/article/S1535610824002344/pdf",
+        "https://pubmed.ncbi.nlm.nih.gov/38981439/",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE236581"
+      ],
+      "evidence_access": "indexed_full_text_sections",
+      "inspected_sections": [
+        "Search-indexed Results: dynamic cross-tissue landscape",
+        "Search-indexed STAR Methods: human specimens",
+        "Search-indexed resource availability",
+        "PubMed metadata; GEO series listing"
+      ]
+    },
+    {
+      "id": "A02",
+      "title": "Integrative spatial analysis reveals a multi-layered organization of glioblastoma",
+      "year": 2024,
+      "journal": "Cell",
+      "doi": "10.1016/j.cell.2024.03.029",
+      "pmid": "38653236",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11088502/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Spatial transcriptomics of glioma",
+        "Limitations of this Study",
+        "STAR Methods: data and code availability"
+      ]
+    },
+    {
+      "id": "A03",
+      "title": "Spatial mapping of transcriptomic plasticity in metastatic pancreatic cancer",
+      "year": 2025,
+      "journal": "Nature",
+      "doi": "10.1038/s41586-025-08927-x",
+      "pmid": null,
+      "urls": [
+        "https://www.nature.com/articles/s41586-025-08927-x"
+      ],
+      "evidence_access": "abstract_only",
+      "inspected_sections": [
+        "Publisher abstract; figure-title preview"
+      ]
+    },
+    {
+      "id": "A04",
+      "title": "Single-cell and spatial genomic landscape of non-small cell lung cancer brain metastases",
+      "year": 2025,
+      "journal": "Nature Medicine",
+      "doi": "10.1038/s41591-025-03530-z",
+      "pmid": "40016452",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12323702/",
+        "https://pubmed.ncbi.nlm.nih.gov/40016452/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Results: cohort profiling",
+        "Discussion: limitations",
+        "Data availability"
+      ]
+    },
+    {
+      "id": "A05",
+      "title": "Longitudinal single-cell profiling of breast tumors highlights immune and epigenetic mechanisms associated with sensitivity to aromatase inhibitors",
+      "year": 2026,
+      "published_online": "2026-11-04",
+      "journal": "Nature Genetics",
+      "doi": "10.1038/s41588-026-02811-8",
+      "pmid": "42982889",
+      "urls": [
+        "https://www.nature.com/articles/s41588-026-02811-8",
+        "https://pubmed.ncbi.nlm.nih.gov/42982889/"
+      ],
+      "evidence_access": "indexed_full_text_sections",
+      "inspected_sections": [
+        "Search-indexed Results: single-cell profiling",
+        "Search-indexed Results: inferred clones",
+        "Search-indexed Data availability",
+        "PubMed metadata and abstract"
+      ]
+    },
+    {
+      "id": "A06",
+      "title": "Cross-tissue multicellular coordination and its rewiring in cancer",
+      "year": 2025,
+      "journal": "Nature",
+      "doi": "10.1038/s41586-025-09053-4",
+      "pmid": "40437094",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12240829/",
+        "https://pubmed.ncbi.nlm.nih.gov/40437094/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Methods: dataset inclusion",
+        "Methods: CoVarNet framework",
+        "Spatial organization and communication",
+        "Data availability"
+      ]
+    },
+    {
+      "id": "A07",
+      "title": "Systematic dissection of tumor-normal single-cell ecosystems across a thousand tumors of 30 cancer types",
+      "year": 2024,
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-48310-4",
+      "pmid": "38744958",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11094150/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11928607/",
+        "https://www.nature.com/articles/s41467-025-58068-y"
+      ],
+      "evidence_access": "indexed_full_text_sections",
+      "inspected_sections": [
+        "Search-indexed Methods: inclusion and clinical cohort",
+        "Search-indexed Results: atlas and ecosystem",
+        "Search-indexed Data availability",
+        "Author correction"
+      ],
+      "correction_doi": "10.1038/s41467-025-58068-y"
+    },
+    {
+      "id": "A08",
+      "title": "Single-cell sequencing reveals immune features of treatment response to neoadjuvant immunochemotherapy in esophageal squamous cell carcinoma",
+      "year": 2024,
+      "journal": "Nature Communications",
+      "doi": "10.1038/s41467-024-52977-0",
+      "pmid": "39438438",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11496748/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Results: cohort and pairing",
+        "Results: TCR dynamics",
+        "Methods: RNA sequencing and immunofluorescence",
+        "Data availability"
+      ]
+    },
+    {
+      "id": "A09",
+      "title": "Challenging the control through a single-cell perspective on normal adjacent tissue in colorectal cancer",
+      "year": 2026,
+      "journal": "iScience",
+      "doi": "10.1016/j.isci.2026.115671",
+      "pmid": "42325264",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13276536/",
+        "https://pubmed.ncbi.nlm.nih.gov/42325264/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Results: healthy/NAT/tumor comparison",
+        "Limitations",
+        "STAR Methods and resource availability"
+      ]
+    },
+    {
+      "id": "B01",
+      "title": "The Curated Cancer Cell Atlas provides a comprehensive characterization of tumors at single-cell resolution",
+      "year": 2025,
+      "online_date": "2025-05-08",
+      "journal": "Nature Cancer",
+      "doi": "10.1038/s43018-025-00957-8",
+      "pmid": "40341230",
+      "urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/40341230/",
+        "https://www.nature.com/articles/s43018-025-00957-8"
+      ],
+      "evidence_access": "abstract_only",
+      "inspected_sections": [
+        "PubMed bibliographic record and abstract"
+      ]
+    },
+    {
+      "id": "B02",
+      "title": "Critical role for a high-plasticity cell state in lung cancer",
+      "year": 2026,
+      "online_date": "2026-01-21",
+      "journal": "Nature",
+      "doi": "10.1038/s41586-025-09985-x",
+      "pmid": "41565826",
+      "urls": [
+        "https://www.nature.com/articles/s41586-025-09985-x",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12960256/"
+      ],
+      "evidence_access": "indexed_full_text_sections",
+      "inspected_sections": [
+        "Abstract/introduction",
+        "Reporter/lineage-tracing methods",
+        "Reporting summary: replication, exclusions, data availability"
+      ]
+    },
+    {
+      "id": "B03",
+      "title": "Epigenetic Heritability of Cell Plasticity Drives Cancer Drug Resistance through a One-to-Many Genotype-to-Phenotype Paradigm",
+      "year": 2025,
+      "journal": "Cancer Research",
+      "doi": "10.1158/0008-5472.CAN-25-0999",
+      "pmid": "40499006",
+      "urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/40499006/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12314525/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Methods: genomic and barcode assays",
+        "Results: experimental design",
+        "Discussion",
+        "Data availability"
+      ]
+    },
+    {
+      "id": "B04",
+      "title": "Progressive plasticity during colorectal cancer metastasis",
+      "year": 2025,
+      "online_date": "2024-10-30",
+      "journal": "Nature",
+      "doi": "10.1038/s41586-024-08150-0",
+      "pmid": "39478232",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11754107/",
+        "https://www.nature.com/articles/s41586-024-08150-0"
+      ],
+      "evidence_access": "indexed_full_text_sections",
+      "inspected_sections": [
+        "Results: cohort and programs",
+        "Discussion",
+        "Methods: biospecimen procurement"
+      ],
+      "correction_sources": [
+        {
+          "doi": "10.1038/s41586-024-08560-0",
+          "url": "https://www.nature.com/articles/s41586-024-08560-0.pdf",
+          "evidence_access": "indexed_full_text_sections"
+        },
+        {
+          "doi": "10.1038/s41586-026-10963-0",
+          "url": "https://www.nature.com/articles/s41586-026-10963-0",
+          "evidence_access": "indexed_full_text_sections"
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "title": "Fitness and transcriptional plasticity of human breast cancer single-cell-derived clones",
+      "year": 2025,
+      "online_date": "2025-05-12",
+      "journal": "Cell Reports",
+      "doi": "10.1016/j.celrep.2025.115699",
+      "pmid": "40359107",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12117018/",
+        "https://pubmed.ncbi.nlm.nih.gov/40359107/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Results: clone initiation and growth",
+        "Limitations of the study",
+        "Methods: sampling simulation",
+        "Data and code availability"
+      ]
+    },
+    {
+      "id": "B06",
+      "title": "Temporal recording of mammalian development and precancer",
+      "year": 2024,
+      "online_date": "2024-10-30",
+      "journal": "Nature",
+      "doi": "10.1038/s41586-024-07954-4",
+      "pmid": "39478207",
+      "urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/39478207/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11525190/"
+      ],
+      "evidence_access": "abstract_only",
+      "inspected_sections": [
+        "Published article abstract and bibliographic metadata; sparse indexed body snippets not used for definitive design"
+      ]
+    },
+    {
+      "id": "B07",
+      "title": "Spatiotemporally resolved colorectal oncogenesis in mini-colons ex vivo",
+      "year": 2024,
+      "online_date": "2024-04-24",
+      "journal": "Nature",
+      "doi": "10.1038/s41586-024-07330-2",
+      "pmid": "38658753",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11078756/",
+        "https://pubmed.ncbi.nlm.nih.gov/38658753/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Results: intra/intertumor heterogeneity",
+        "Methods: single-cell profiling and CellTag",
+        "Discussion limitations",
+        "Data availability"
+      ]
+    },
+    {
+      "id": "B08",
+      "title": "Individualized patient tumor organoids faithfully preserve human brain tumor ecosystems and predict patient response to therapy",
+      "year": 2025,
+      "online_date": "2025-02-11",
+      "journal": "Cell Stem Cell",
+      "doi": "10.1016/j.stem.2025.01.002",
+      "pmid": "39938519",
+      "urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/39938519/",
+        "https://www.sciencedirect.com/science/article/pii/S1934590925000025"
+      ],
+      "evidence_access": "abstract_only",
+      "inspected_sections": [
+        "PubMed metadata and abstract"
+      ]
+    },
+    {
+      "id": "C01",
+      "title": "Mapping cell type-resolved transcriptomic profiles to patient survival in pancreatic cancer",
+      "year": 2026,
+      "journal": "Cancer Cell",
+      "doi": "10.1016/j.ccell.2026.05.012",
+      "pmid": "42276047",
+      "urls": [
+        "https://www.sciencedirect.com/science/article/pii/S1535610826002576",
+        "https://pubmed.ncbi.nlm.nih.gov/42276047/"
+      ],
+      "evidence_access": "indexed_full_text_sections",
+      "inspected_sections": [
+        "Summary",
+        "Identify cell type-resolved prognosis-related genes",
+        "Human PDAC samples",
+        "Data and code availability"
+      ]
+    },
+    {
+      "id": "C02",
+      "title": "A proteogenomic surfaceome study identifies DLK1 as an immunotherapeutic target in neuroblastoma",
+      "year": 2024,
+      "journal": "Cancer Cell",
+      "doi": "10.1016/j.ccell.2024.10.003",
+      "pmid": "39454577",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11560519/"
+      ],
+      "evidence_access": "full_text_sections",
+      "inspected_sections": [
+        "Summary",
+        "DLK1 cell-surface expression",
+        "Discussion"
+      ],
+      "corpus_role": "translational_support"
+    },
+    {
+      "id": "C03",
+      "title": "Non-invasive profiling of the tumour microenvironment with spatial ecotypes",
+      "year": 2026,
+      "journal": "Nature",
+      "doi": "10.1038/s41586-026-10452-4",
+      "pmid": "42092150",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13293879/",
+        "https://www.nature.com/articles/s41586-026-10452-4"
+      ],
+      "evidence_access": "indexed_full_text_sections",
+      "inspected_sections": [
+        "Spatially constrained TME cell states",
+        "Discussion",
+        "Human subjects",
+        "Spatial EcoTyper components",
+        "Data availability"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "M01",
+      "name": "muscat",
+      "year": 2020,
+      "title": "muscat detects subpopulation-specific state transitions from multi-sample multi-condition single-cell transcriptomics data",
+      "doi": "10.1038/s41467-020-19894-4",
+      "url": "https://www.nature.com/articles/s41467-020-19894-4",
+      "access": "indexed_full_text_sections",
+      "role": "Q1 gene-level differential state comparator/backend; already separates differential state from abundance. Compare matched endpoints, not gene DE against scalar score tests."
+    },
+    {
+      "id": "M02",
+      "name": "Dreamlet",
+      "year": 2026,
+      "title": "Efficient differential expression analysis of large-scale single-cell transcriptomics data using Dreamlet",
+      "doi": "10.1038/s41467-026-75680-8",
+      "url": "https://www.nature.com/articles/s41467-026-75680-8",
+      "access": "indexed_full_text_sections",
+      "role": "Pseudobulk precision-weighted mixed models for repeated/complex designs. Its existence makes generic mixed-model support an existing capability, not an automatic scLucid contribution."
+    },
+    {
+      "id": "M03",
+      "name": "propeller",
+      "year": 2022,
+      "title": "propeller: testing for differences in cell type proportions in single cell data",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9563678/",
+      "access": "indexed_full_text_sections",
+      "role": "Biological-replicate proportion testing and covariate-capable linear models. Use an eligible design and declare its transformation/estimand versus CLR; not interchangeable effect scales."
+    },
+    {
+      "id": "M04",
+      "name": "LIANA+",
+      "year": 2024,
+      "title": "LIANA+ provides an all-in-one framework for cell–cell communication inference",
+      "doi": "10.1038/s41556-024-01469-w",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11392821/",
+      "access": "indexed_full_text_sections",
+      "role": "Multi-condition, spatial and intracellular-signaling integration. Benchmark a scoped Q2 evidence handoff, not the mere presence of communication wrappers."
+    },
+    {
+      "id": "M05",
+      "name": "PATH",
+      "year": 2024,
+      "title": "Defining heritability, plasticity, and transition dynamics of cellular phenotypes in somatic evolution",
+      "doi": "10.1038/s41588-024-01920-6",
+      "url": "https://www.nature.com/articles/s41588-024-01920-6",
+      "access": "indexed_full_text_sections",
+      "role": "Phenotypically annotated phylogenies support model-based heritability/transition analyses. Compare ancestry/state uncertainty and intended-use assumptions before proposing new tree–state statistics."
+    },
+    {
+      "id": "M06",
+      "name": "SCAN-ACT",
+      "year": 2025,
+      "title": "SCAN-ACT: adoptive T cell therapy target discovery through single-cell transcriptomics",
+      "doi": "10.1186/s13073-025-01514-9",
+      "url": "https://link.springer.com/article/10.1186/s13073-025-01514-9",
+      "access": "indexed_full_text_sections",
+      "role": "Existing scRNA/multiomic target prioritization with normal references and selected protein/peptide checks. E1 must define an increment beyond expression ranking; clinical safety is not established by candidate scores."
+    }
+  ],
+  "search_log": [
+    {
+      "group": "designs",
+      "query": "single cell neoadjuvant cancer 2024 2025 longitudinal response Nature Cancer Cell",
+      "domains": [
+        "nature.com",
+        "cell.com",
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "single cell spatial metastasis organ ecosystem 2024 2025 Nature Cancer",
+      "domains": [
+        "nature.com",
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "single cell adjacent healthy precursor cancer 2024 2025 Nature",
+      "domains": [
+        "nature.com",
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Longitudinal single-cell profiling of breast tumors\"",
+      "domains": [
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Cross-tissue multicellular coordination\"",
+      "domains": [
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Single-cell sequencing reveals immune features\" \"esophageal\"",
+      "domains": [
+        "pmc.ncbi.nlm.nih.gov",
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Single-cell and spatial genomic landscape\" \"PMC\"",
+      "domains": [
+        "pmc.ncbi.nlm.nih.gov",
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Spatiotemporal single-cell analysis decodes\" \"38981439\"",
+      "domains": [
+        "cell.com",
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Longitudinal single-cell profiling of breast tumors\" \"Data availability\"",
+      "domains": [
+        "nature.com"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Systematic dissection of tumor-normal\" \"PMC\"",
+      "domains": [
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"S1535610824002344\" \"Figure\"",
+      "domains": [
+        "cell.com"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Spatiotemporal single-cell analysis decodes\" \"STAR\" \"patients\"",
+      "domains": [
+        "cell.com",
+        "sciencedirect.com"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Spatiotemporal single-cell analysis decodes\" \"Figure 2\" \"Figure 3\"",
+      "domains": [
+        "cell.com",
+        "sciencedirect.com"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"s41467-025-58068-y\" \"survival\" \"three\"",
+      "domains": [
+        "nature.com",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "designs",
+      "query": "\"Spatiotemporal single-cell\" \"GSE236581\"",
+      "domains": [
+        "cell.com",
+        "sciencedirect.com",
+        "ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"The Curated Cancer Cell Atlas provides\" 2025",
+      "domains": [
+        "nature.com",
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Critical role for a high-plasticity cell state\" 2026",
+      "domains": [
+        "nature.com",
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Epigenetic Heritability of Cell Plasticity\" 2025",
+      "domains": [
+        "aacrjournals.org",
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "single cell cancer state plasticity lineage tracing 2024 2025 human mouse Nature",
+      "domains": [
+        "nature.com",
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "tumor organoid model fidelity single cell patient matched 2024 2025 cancer Nature",
+      "domains": [
+        "nature.com",
+        "pmc.ncbi.nlm.nih.gov",
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Progressive plasticity during colorectal cancer metastasis\" PMC",
+      "domains": [
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Temporal recording of mammalian development and precancer\"",
+      "domains": [
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Individualized patient tumor organoids faithfully preserve\" \"10.1016\"",
+      "domains": []
+    },
+    {
+      "group": "states",
+      "query": "\"Patient-derived mini-colons\" \"single-cell\"",
+      "domains": [
+        "nature.com",
+        "pmc.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Spatiotemporally resolved colorectal oncogenesis in mini-colons ex vivo\"",
+      "domains": [
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov",
+        "nature.com"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Fitness and transcriptional plasticity of human breast cancer single-cell-derived clones\" PMID",
+      "domains": [
+        "pubmed.ncbi.nlm.nih.gov"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"Defining heritability, plasticity, and transition dynamics\" DOI",
+      "domains": [
+        "pubmed.ncbi.nlm.nih.gov",
+        "nature.com"
+      ]
+    },
+    {
+      "group": "states",
+      "query": "\"s41586-024-08560-0\" and follow-up \"s41586-026-10963-0\"",
+      "domains": [
+        "nature.com",
+        "pubmed.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "date": "2026-11-10"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"Mapping cell type-resolved transcriptomic profiles to patient survival in pancreatic cancer\"",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"A proteogenomic surfaceome study identifies DLK1\"",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"SCAN-ACT\" \"2025\"",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"spatial ecotypes\" \"2026\" cancer",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"Non-invasive profiling of the tumour microenvironment with spatial ecotypes\" PMC",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"muscat detects subpopulation-specific state transitions\"",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"Efficient differential expression analysis of large-scale single cell transcriptomics data using dreamlet\"",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"LIANA+ provides an all-in-one framework\"",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"SCAN-ACT: adoptive T cell therapy target discovery\"",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    },
+    {
+      "group": "translation_methods",
+      "query": "\"propeller\" \"testing for differences\" cell type proportions",
+      "domains": [],
+      "interface": "web search; primary results retained"
+    }
+  ],
+  "screened_exclusions": [
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13163021/",
+      "reason": "Review rather than primary study."
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13053676/",
+      "reason": "Methods/applications review rather than primary tumor study."
+    },
+    {
+      "url": "https://www.nature.com/articles/s41540-025-00549-3.pdf",
+      "reason": "Primary two-patient TNBC example; deferred because broader design coverage already supplied, not excluded as scientifically invalid."
+    },
+    {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42648751/",
+      "reason": "Immune profiling study without verified scRNA contribution in inspected abstract; outside current extraction focus."
+    },
+    {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42092150/",
+      "reason": "Relevant spatial-ecotype clinical-bridging paper delegated to parent group to prevent duplicate extraction."
+    },
+    {
+      "url": "https://www.nature.com/articles/s41467-025-66704-w",
+      "reason": "Relevant clonal/plasticity paper reserved for other group's scope."
+    },
+    {
+      "title": "Temporal recording of mammalian development and precancer",
+      "doi": "10.1101/2023.12.18.572260",
+      "reason": "Duplicate 2023 preprint; use peer-reviewed 2024 article."
+    },
+    {
+      "title": "Cancer organoids 2.0: modelling the complexity of the tumour immune microenvironment",
+      "doi": "10.1038/s41568-024-00706-6",
+      "reason": "Review; not primary-study corpus."
+    },
+    {
+      "title": "High-resolution, noninvasive single-cell lineage tracing in mice and humans based on DNA methylation epimutations",
+      "doi": "10.1038/s41592-024-02567-1",
+      "reason": "Primarily development/hematopoiesis methodology; outside this bounded tumor set."
+    },
+    {
+      "title": "Patient-derived mini-colons enable long-term modeling of tumor–microenvironment complexity",
+      "doi": "10.1038/s41587-024-02301-4",
+      "reason": "Relevant additional model study; this bounded set uses the directly inspected single-cell/CellTag mini-colon 2024 paper instead. Not evidence of irrelevance."
+    },
+    {
+      "title": "Clonal lineage tracing of innate immune cells in human cancer",
+      "reason": "Retrieved record was a 2025 preprint; peer-reviewed status not established in this pass."
+    },
+    {
+      "title": "DLK1 preprint",
+      "doi": "10.1101/2023.12.06.570390",
+      "reason": "Duplicate; retain peer-reviewed 2024 version, not preprint author/year metadata."
+    },
+    {
+      "title": "Defining cancer spatial ecotypes",
+      "doi": "10.1038/s41592-026-03135-5",
+      "reason": "Research highlight; use original Spatial EcoTyper study C03."
+    },
+    {
+      "title": "Spatially Sussing Out the TME, No Tissue Needed",
+      "pmid": "42153402",
+      "reason": "News; not primary-study evidence."
+    }
+  ],
+  "access_failures": {
+    "designs": [
+      "Direct Nature opens for s41588-026-02811-8, s41586-025-09053-4, s41467-024-52977-0 and s41467-024-48310-4 redirected to inaccessible identity-provider pages. PMC was used where available; NeoLetExe remains indexed_full_text_sections.",
+      "2026-11-10 follow-up: direct Cell A01 PDF returned 403; direct A07 correction PMC showed reCAPTCHA. Official indexed full-text excerpts used; access labels retained accordingly."
+    ],
+    "states": [
+      "Publisher HTML/PDF requests for several Nature papers redirected to an inaccessible identity provider.",
+      "PMC returned browser checks for Chan, Progressive CRC, and Temporal recording on direct open. Search-indexed primary full-text sections were usable and are labelled separately.",
+      "Three records have directly inspected full-text sections, two have indexed full-text sections, and three retain abstract-only status.",
+      "No full supplementary-material audit was performed. Figure roles below are proposed scLucid reuse, not copied figure specifications."
+    ],
+    "translation_methods": [
+      "Nature cookie redirects; Cell/ScienceDirect 403; PMC recaptcha on some direct requests. Indexed primary-text sections used only with their explicit access label."
+    ]
+  },
+  "translational_followup": {
+    "date": "2026-11-10",
+    "scope": "Targeted catalog-design follow-up, separate from the original 20-study corpus and six comparator methods; no software/model execution or performance validation.",
+    "catalog_mapping": {
+      "E1": "Q7",
+      "E2": "Q9",
+      "Q8": "New planned perturbation-response question; virtual-cell models are optional methods."
+    },
+    "sources": [
+      {
+        "id": "P01",
+        "title": "Predicting cellular responses to perturbation across diverse contexts with State",
+        "journal": "Cell",
+        "doi": "10.1016/j.cell.2026.07.052",
+        "pmid": "42673963",
+        "online_date": "2026-08-31",
+        "issue_date": "2026-09-17",
+        "publication_status": "peer_reviewed_article",
+        "urls": [
+          "https://doi.org/10.1016/j.cell.2026.07.052",
+          "https://pubmed.ncbi.nlm.nih.gov/42673963/",
+          "https://www.sciencedirect.com/science/article/pii/S0092867426009219",
+          "https://arcinstitute.org/tools/state"
+        ],
+        "access": "indexed_primary_abstract_and_highlights_plus_direct_official_model_page",
+        "inspected": [
+          "PubMed indexed abstract and bibliographic metadata",
+          "ScienceDirect indexed highlights and summary",
+          "Arc official State model page"
+        ],
+        "limit": "No complete methods, checkpoint or code audit; no patient-tumor transfer claim."
+      },
+      {
+        "id": "P02",
+        "title": "An operational perturbation proteomics-based virtual cell model",
+        "journal": "Nature",
+        "doi": "10.1038/s41586-026-11001-9",
+        "pmid": "42717098",
+        "online_date": "2026-09-09",
+        "issue_date": "2026-10-22",
+        "publication_status": "peer_reviewed_article",
+        "urls": [
+          "https://www.nature.com/articles/s41586-026-11001-9",
+          "https://pubmed.ncbi.nlm.nih.gov/42717098/"
+        ],
+        "access": "indexed_full_text_sections",
+        "inspected": [
+          "Publisher indexed abstract",
+          "Extended Data 1, 8 and 9",
+          "Bibliographic metadata"
+        ],
+        "limit": "No complete methods/supplement review. PDO counts and experimental protocol details unverified; transcriptomic transfer does not establish direct scRNA compatibility or prospective treatment utility."
+      },
+      {
+        "id": "P03",
+        "title": "Deep-learning-based gene perturbation effect prediction does not yet outperform simple linear baselines",
+        "journal": "Nature Methods",
+        "doi": "10.1038/s41592-025-02772-6",
+        "online_date": "2025-08-04",
+        "publication_status": "peer_reviewed_article",
+        "urls": [
+          "https://www.nature.com/articles/s41592-025-02772-6",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC12328236/"
+        ],
+        "access": "indexed_full_text_sections",
+        "inspected": [
+          "Results: single and double genetic perturbation benchmarks",
+          "Methods: baselines, splits and evaluation metrics",
+          "Bibliographic metadata"
+        ],
+        "limit": "Conclusion is limited to tested models, versions, datasets and metrics; not a verdict on all later virtual-cell models."
+      },
+      {
+        "id": "P04",
+        "title": "Deep learning perturbation models can outperform baselines on calibrated metrics",
+        "journal": "Nature Biotechnology",
+        "doi": "10.1038/s41587-026-03307-w",
+        "pmid": "42823510",
+        "online_date": "2026-10-01",
+        "publication_status": "peer_reviewed_brief_communication",
+        "urls": [
+          "https://www.nature.com/articles/s41587-026-03307-w",
+          "https://pubmed.ncbi.nlm.nih.gov/42823510/"
+        ],
+        "access": "indexed_full_text_sections",
+        "inspected": [
+          "Abstract",
+          "Methods: baseline definition and evaluation",
+          "Limitations: unseen contexts not evaluated",
+          "Bibliographic metadata"
+        ],
+        "limit": "Metric/model findings in unseen genetic and combination tasks do not establish unseen-context or clinical transfer."
+      },
+      {
+        "id": "P05",
+        "title": "PIE: Generalizing perturbation effects across unseen perturbations, contexts and datasets",
+        "repository": "bioRxiv",
+        "doi": "10.64898/2026.10.02.756297",
+        "posted_date": "2026-10-05",
+        "version": "v1",
+        "publication_status": "preprint",
+        "urls": [
+          "https://www.biorxiv.org/content/10.64898/2026.10.02.756297v1",
+          "https://arcinstitute.org/news/pie"
+        ],
+        "access": "indexed_preprint_abstract_plus_direct_author_release",
+        "inspected": [
+          "bioRxiv indexed v1 abstract and posting date",
+          "Arc official author release"
+        ],
+        "limit": "Preprint; author-reported results were not independently reproduced or fully appraised."
+      }
+    ],
+    "selected_search_queries": [
+      {
+        "q": "virtual cell perturbation prediction State 2026",
+        "domains": [
+          "nature.com",
+          "arcinstitute.org"
+        ]
+      },
+      {
+        "q": "virtual cell triple negative breast cancer predicts drug response 2026",
+        "domains": [
+          "nature.com"
+        ]
+      },
+      {
+        "q": "perturbation prediction deep learning simple linear baselines 2025",
+        "domains": [
+          "nature.com"
+        ]
+      },
+      {
+        "q": "\"s41586-026-11001-9\"",
+        "domains": [
+          "nature.com",
+          "pubmed.ncbi.nlm.nih.gov",
+          "pmc.ncbi.nlm.nih.gov"
+        ]
+      },
+      {
+        "q": "\"Deep learning perturbation models can outperform baselines on calibrated metrics\" \"unseen context\"",
+        "domains": [
+          "nature.com"
+        ]
+      },
+      {
+        "q": "\"Predicting cellular responses to perturbation across diverse contexts with State\" abstract",
+        "domains": [
+          "cell.com",
+          "sciencedirect.com",
+          "pubmed.ncbi.nlm.nih.gov"
+        ]
+      },
+      {
+        "q": "\"PIE: Generalizing perturbation effects across unseen perturbations, contexts and datasets\"",
+        "domains": [
+          "biorxiv.org"
+        ]
+      }
+    ],
+    "access_failures": [
+      {
+        "url": "https://www.nature.com/articles/s41586-026-11001-9",
+        "failure": "Direct article redirected to inaccessible Nature IDP; indexed primary sections used."
+      },
+      {
+        "url": "https://www.nature.com/articles/s41587-026-03307-w",
+        "failure": "Direct article redirected to inaccessible Nature IDP; indexed primary sections used."
+      },
+      {
+        "url": "https://www.nature.com/articles/s41592-025-02772-6",
+        "failure": "Direct article redirected to inaccessible Nature IDP; indexed primary sections used."
+      },
+      {
+        "url": "https://www.cell.com/cell/fulltext/S0092-8674%2826%2900921-9",
+        "failure": "403; indexed primary abstract/highlights and official model documentation used."
+      },
+      {
+        "url": "https://doi.org/10.64898/2026.10.02.756297",
+        "failure": "DOI redirected to inaccessible bioRxiv lookup; indexed v1 abstract and direct official author release used."
+      }
+    ]
+  }
+}

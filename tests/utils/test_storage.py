@@ -282,6 +282,41 @@ class TestCompactSclucidUns:
         assert "qc" in result["modules_cleared"]
 
 
+    def test_compact_preserves_scientific_evidence_until_export_is_verified(self, empty_adata):
+        empty_adata.uns[STORAGE_ROOT] = {
+            "qc": {
+                "policy_run_evidence": {"run_id": "QCR-1"},
+                "evidence_bundle": {"path": "qc_evidence"},
+                "decision_card": {"stage": "qc", "large": list(range(100))},
+                "policy": {"policy_id": "QC-1", "remove_obs_names": ["cell1"]},
+                "benchmark_summary": pd.DataFrame({"x": range(10)}),
+            },
+            "preprocess": {
+                "policy_run_evidence": {"run_id": "PPR-1"},
+                "representation_contract": {"counts": "layers[counts]"},
+                "evidence_bundle": {"path": "preprocess_evidence"},
+                "upstream_evidence": {"qc": {"run_id": "QCR-1"}},
+                "hvg": {"large": list(range(100))},
+            },
+        }
+
+        result = compact_sclucid_uns(empty_adata)
+
+        qc = empty_adata.uns[STORAGE_ROOT]["qc"]
+        preprocess = empty_adata.uns[STORAGE_ROOT]["preprocess"]
+        assert {"policy_run_evidence", "evidence_bundle", "decision_card", "policy"} <= set(qc)
+        assert {
+            "policy_run_evidence",
+            "representation_contract",
+            "evidence_bundle",
+            "upstream_evidence",
+        } <= set(preprocess)
+        assert "qc.benchmark_summary" in result["removed"]
+        assert "preprocess.hvg" in result["removed"]
+        assert set(result["preserved_unverified"]) == {"qc.decision_card", "qc.policy"}
+        assert result["preservation_reasons"]["qc.policy"]
+
+
 class TestMigrateLegacyStorage:
     """Test migrate_legacy_storage function."""
 

@@ -182,18 +182,29 @@ def _validate_hvg_input_matrix(X, input_layer: str, method: str) -> None:
 def _diagnose_input_for_hvg(X, max_n=10000):
     """Compute and log basic statistics for the input matrix (dense or sparse)."""
     n_cells, n_genes = X.shape
-    arr = X
-    if hasattr(arr, "toarray"):
-        arr = arr.toarray()
-    if arr.shape[0] > max_n:
-        arr = arr[:max_n]
-    if arr.shape[1] > max_n:
-        arr = arr[:, :max_n]
-    mean = np.mean(arr)
-    std = np.std(arr)
-    min_val = np.min(arr)
-    max_val = np.max(arr)
-    zero_frac = np.mean(arr == 0)
+    arr = X[:max_n, :max_n]
+    if scipy.sparse.issparse(arr):
+        # Canonicalize the sliced copy so duplicate entries and explicit zeros
+        # have the same meaning as the equivalent dense diagnostic window.
+        arr.sum_duplicates()
+        arr.eliminate_zeros()
+        values = np.asarray(arr.data, dtype=np.float64)
+        size = arr.shape[0] * arr.shape[1]
+        mean = values.sum(dtype=np.float64) / size
+        centered = values - mean
+        variance = (
+            np.dot(centered, centered) + (size - arr.nnz) * mean**2
+        ) / size
+        std = np.sqrt(variance)
+        min_val = arr.min()
+        max_val = arr.max()
+        zero_frac = 1.0 - arr.nnz / size
+    else:
+        mean = np.mean(arr)
+        std = np.std(arr)
+        min_val = np.min(arr)
+        max_val = np.max(arr)
+        zero_frac = np.mean(arr == 0)
     log.info(
         f"[HVG Input] shape={n_cells}x{n_genes}, mean={mean:.2f}, std={std:.2f}, min={min_val:.2f}, max={max_val:.2f}, zero_frac={zero_frac:.2%}"
     )

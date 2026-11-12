@@ -319,11 +319,22 @@ def test_renormalizing_invalidates_existing_discovery_state(notebook_project):
         scl.utils.record_preprocessed_handoff(obj, config={"analysis_rep": "X_pca", "n_pcs": 2})
 
 
+def _step2_evidence(ns, overrides=None):
+    name = 'Step2-Celltype_annotation.ipynb'
+    ns.setdefault('RESOLUTION', 0.6)
+    ns.update(hashlib=hashlib, json=json)
+    _run(_cell(name, 'sclucid:annotation-parameters'), ns, overrides)
+    _run(_cell(name, 'sclucid:annotation-evidence-state'), ns)
+    _run(_cell(name, 'sclucid:celltypist-evidence'), ns)
+    _run(_cell(name, 'sclucid:marker-evidence'), ns)
+
+
 def test_reclustering_cannot_reapprove_old_annotation_mapping(notebook_project, monkeypatch):
     ns, _ = notebook_project
     ns["adata"] = _preprocessed(_review_qc(ns, 1))
     ns["adata"].obs["cluster"] = ["0", "0", "0", "1", "1", "1"]
     monkeypatch.setattr(sc.pl, "umap", lambda *args, **kwargs: None)
+    _step2_evidence(ns)
     _run(
         _cell("Step2-Celltype_annotation.ipynb", "sclucid:annotation-review"),
         ns,
@@ -335,7 +346,7 @@ def test_reclustering_cannot_reapprove_old_annotation_mapping(notebook_project, 
     assert ns["adata"].uns["annotation_mapping_signature"]
     ns["adata"].obs["cluster"] = ns["adata"].obs["cluster"].astype(str)
     ns["adata"].obs.loc[ns["adata"].obs_names[0], "cluster"] = "1"
-    with pytest.raises(ValueError, match="Annotation mapping is stale"):
+    with pytest.raises(ValueError, match="Annotation evidence is missing/stale"):
         _run(
             _cell("Step2-Celltype_annotation.ipynb", "sclucid:annotation-save"),
             ns,
@@ -497,3 +508,172 @@ def test_changing_doublet_removal_switch_cannot_reapprove_old_candidate(notebook
         _run(_cell('Step1-Data_preprosessing.ipynb', 'sclucid:qc-review'), ns)
     assert (ns['DATA_DIR'] / 'Step1-sce_cleaned.h5ad').read_bytes() == before
     assert retained.n_obs == source.n_obs
+
+
+def test_step2_optional_marker_evidence_exports_without_applying_labels(tmp_path):
+    marker_path = tmp_path / "markers.toml"
+    marker_path.write_text(
+        '[[identity]]\nname="T"\nmarkers=["T1","T2"]\n'
+        '[[identity]]\nname="B"\nmarkers=["B1","B2"]\n'
+    )
+    matrix = sparse.csr_matrix([[3., 3., 0., 0.], [2., 2., 0., 0.], [0., 0., 3., 3.], [0., 0., 2., 2.]])
+    obj = ad.AnnData(matrix, var=pd.DataFrame(index=["T1", "T2", "B1", "B2"]))
+    obj.obs["cluster"] = ["0", "0", "1", "1"]
+    obj.obs["sample"] = ["a", "b", "a", "b"]
+    obj.obs["manual_label"] = "pending"
+    obj.layers["normalized_full"] = matrix.copy()
+    obj.X = sparse.csr_matrix(-np.ones(obj.shape))
+    obj.uns["notebook_project"] = {"species": "human"}
+    original_obs = obj.obs.copy(deep=True)
+    ns = dict(adata=obj, scl=scl, Path=Path, pd=pd, PROJECT_ROOT=tmp_path,
+              RESULTS_DIR=tmp_path, CLUSTER_KEY="cluster", SAMPLE_KEY="sample",
+              RUN_CELLTYPIST=False, display=lambda *args: None)
+    _step2_evidence(ns, {"RUN_MARKER_EVIDENCE": "True", "ANNOTATION_MARKER_FILE": repr(str(marker_path))})
+    assert ns["candidate_review"].final_label.tolist() == ["T", "B"]
+    assert ns["candidate_review"].needs_review.all()
+    pd.testing.assert_frame_equal(obj.obs, original_obs)
+    for name in ["candidate_review", "marker_table", "candidates", "sample_markers"]:
+        assert not pd.read_csv(tmp_path / f"annotation_{name}.csv").empty
+
+
+def _reviewable_step2(ns, monkeypatch):
+    pre = _preprocessed(_review_qc(ns, 1))
+    scl.utils.write_h5ad_safe(pre, ns['DATA_DIR'] / 'Step1-sce_preprocessed.h5ad')
+    _run(_cell('Step2-Celltype_annotation.ipynb', 'sclucid:setup'), ns)
+    ns['adata'] = pre.copy()
+    ns['adata'].obs['cluster'] = pd.Categorical(['0'] * 3 + ['1'] * 3)
+    ns['RUN_MALIGNANCY'] = False
+    monkeypatch.setattr(sc.pl, 'umap', lambda *args, **kwargs: None)
+    marker = ns['PROJECT_ROOT'] / 'project_markers.toml'
+    marker.write_text('[[identity]]\nname="A"\nmarkers=["G0"]\n'
+                      '[[identity]]\nname="B"\nmarkers=["G3"]\n')
+    _step2_evidence(ns, {'RUN_MARKER_EVIDENCE': 'True', 'ANNOTATION_MARKER_FILE': repr(str(marker))})
+    return marker
+
+
+def _map_and_save_step2(ns):
+    name = 'Step2-Celltype_annotation.ipynb'
+    _run(_cell(name, 'sclucid:annotation-review'), ns, {
+        'MANUAL_CELLTYPE_MAP': "{'0': 'Reviewed_A', '1': 'Unknown'}",
+        'MANUAL_LINEAGE_MAP': "{'0': 'Lymphoid', '1': 'Unknown'}",
+    })
+    _run(_cell(name, 'sclucid:annotation-save'), ns, {
+        'ANNOTATION_REVIEWED': 'True',
+        'ANNOTATION_REVIEW_NOTE': "'Synthetic test: reviewed candidates, retain uncertain cluster.'",
+    })
+
+
+def test_step2_evidence_manual_review_save_reload_and_downstream(notebook_project, monkeypatch):
+    ns, _ = notebook_project
+    _reviewable_step2(ns, monkeypatch)
+    _map_and_save_step2(ns)
+    restored = ad.read_h5ad(ns['DATA_DIR'] / 'Step2-sce_annotated.h5ad')
+    assert restored.obs.cell_type.astype(str).tolist() == ['Reviewed_A'] * 3 + ['Unknown'] * 3
+    evidence = restored.uns['sclucid']['analysis']['annotation']
+    assert evidence['annotation_review_table'].needs_review.all()
+    assert restored.uns['annotation_review']['evidence_signature']
+    assert restored.uns['annotation_evidence_run']['marker']['config_json']
+    decisions = pd.read_csv(ns['RESULTS_DIR'] / 'annotation_review_decisions.csv')
+    assert decisions['review_note'].notna().all()
+    assert {'candidate_label', 'candidate_decision', 'cell_type'} <= set(decisions)
+    exported = json.loads((ns['RESULTS_DIR'] / 'annotation_evidence_config.json').read_text())
+    assert 'hierarchical_marker_params' in exported['scorer_params']
+    scl.utils.require_notebook_handoff(restored, data_dir=ns['DATA_DIR'],
+        manifest_sha256=ns['manifest_sha256'], require_annotation=True, require_current_annotation=True)
+    _run(_cell('Step3-Composition_Pseudobulk_DE.ipynb', 'sclucid:downstream-load'), ns)
+    assert ns['adata'].obs.cell_type.astype(str).tolist() == restored.obs.cell_type.astype(str).tolist()
+    # Candidate edits invalidate the saved evidence binding independently of final labels.
+    restored.uns['sclucid']['analysis']['annotation']['annotation_review_table'].loc[0, 'final_label'] = 'edited'
+    with pytest.raises(ValueError, match='evidence changed after review'):
+        scl.utils.require_notebook_handoff(restored, data_dir=ns['DATA_DIR'],
+            manifest_sha256=ns['manifest_sha256'], require_annotation=True)
+
+
+@pytest.mark.parametrize('mutation', ['threshold', 'marker_file', 'disabled', 'expression'])
+def test_step2_changed_evidence_blocks_save_preserves_checkpoint(notebook_project, monkeypatch, mutation):
+    ns, _ = notebook_project
+    marker = _reviewable_step2(ns, monkeypatch)
+    _map_and_save_step2(ns)
+    path = ns['DATA_DIR'] / 'Step2-sce_annotated.h5ad'
+    before = path.read_bytes()
+    if mutation == 'threshold':
+        ns['REFERENCE_MIN_MAJORITY'] = 0.8
+    elif mutation == 'marker_file':
+        marker.write_text(marker.read_text() + '\n# revised panel\n')
+    elif mutation == 'disabled':
+        ns['RUN_MARKER_EVIDENCE'] = False
+    else:
+        ns['adata'].layers['normalized_full'].data[0] += 0.5
+    with pytest.raises(ValueError, match='Annotation evidence is missing/stale'):
+        _run(_cell('Step2-Celltype_annotation.ipynb', 'sclucid:annotation-save'), ns,
+             {'ANNOTATION_REVIEWED': 'True', 'ANNOTATION_REVIEW_NOTE': "'Old review'"})
+    assert path.read_bytes() == before
+    assert 'annotation_review' not in ns['adata'].uns
+    with pytest.raises(ValueError):
+        _run(_cell('Step2-Celltype_annotation.ipynb', 'sclucid:annotation-export'), ns)
+
+
+def test_step2_disabled_and_failed_marker_reruns_clear_old_evidence(notebook_project, monkeypatch):
+    ns, _ = notebook_project
+    _reviewable_step2(ns, monkeypatch)
+    name = 'Step2-Celltype_annotation.ipynb'
+    ns['MARKER_OPTIONS']['min_auc'] = 2
+    with pytest.raises(ValueError, match='min_auc'):
+        _run(_cell(name, 'sclucid:marker-evidence'), ns)
+    assert 'marker' not in ns['adata'].uns['annotation_evidence_run']
+    assert not (ns['RESULTS_DIR'] / 'annotation_candidate_review.csv').exists()
+    ns['MARKER_OPTIONS']['min_auc'] = 0.5
+    ns['RUN_MARKER_EVIDENCE'] = False
+    _run(_cell(name, 'sclucid:marker-evidence'), ns)
+    assert not ns['adata'].uns['sclucid']['analysis']['annotation']
+    _map_and_save_step2(ns)
+
+
+def test_step2_celltypist_output_binding_and_switch_off(notebook_project, monkeypatch):
+    ns, _ = notebook_project
+    _reviewable_step2(ns, monkeypatch)
+    model = ns['PROJECT_ROOT'] / 'model.pkl'
+    model.write_bytes(b'synthetic-model-test')
+
+    def fake_celltypist(obj, **kwargs):
+        obj.obs['celltypist_predicted_labels'] = 'Reference_T'
+        obj.obs['celltypist_conf_score'] = 0.8
+        return obj
+
+    monkeypatch.setattr(scl.al, 'run_celltypist', fake_celltypist)
+    _step2_evidence(ns, {'RUN_CELLTYPIST': 'True', 'CELLTYPIST_MODEL': repr(str(model))})
+    ns['adata'].obs.loc[ns['adata'].obs_names[0], 'celltypist_conf_score'] = 0.1
+    with pytest.raises(ValueError, match='celltypist'):
+        ns['_require_annotation_evidence']()
+    ns['RUN_CELLTYPIST'] = False
+    _run(_cell('Step2-Celltype_annotation.ipynb', 'sclucid:celltypist-evidence'), ns)
+    assert not any(c.startswith('celltypist_') for c in ns['adata'].obs)
+    assert not (ns['RESULTS_DIR'] / 'celltypist_predictions.csv').exists()
+    _run(_cell('Step2-Celltype_annotation.ipynb', 'sclucid:marker-evidence'), ns)
+    _map_and_save_step2(ns)
+
+
+@pytest.mark.parametrize('mutation', ['custom_expression', 'gene_evidence', 'scorer_params'])
+def test_step2_shared_binding_rejects_changed_source_evidence(notebook_project, monkeypatch, mutation):
+    ns, _ = notebook_project
+    _reviewable_step2(ns, monkeypatch)
+    if mutation == 'custom_expression':
+        ns['adata'].layers['custom_log'] = ns['adata'].layers['normalized_full'].copy()
+        ns['ANNOTATION_LAYER'] = 'custom_log'
+        for tag in ('celltypist-evidence', 'marker-evidence'):
+            _run(_cell('Step2-Celltype_annotation.ipynb', 'sclucid:' + tag), ns)
+    _map_and_save_step2(ns)
+    restored = ad.read_h5ad(ns['DATA_DIR'] / 'Step2-sce_annotated.h5ad')
+    evidence = restored.uns['sclucid']['analysis']['annotation']
+    if mutation == 'custom_expression':
+        restored.layers['custom_log'].data[0] += 1
+    elif mutation == 'gene_evidence':
+        evidence['hierarchical_marker_marker_table'].loc[0, 'auroc'] = 0.123
+    else:
+        evidence['hierarchical_marker_params']['options']['min_auc'] = 0.9
+    with pytest.raises(ValueError, match='evidence changed after review'):
+        scl.utils.require_notebook_handoff(restored, data_dir=ns['DATA_DIR'],
+            manifest_sha256=ns['manifest_sha256'], require_annotation=True)
+    ns['adata'] = restored
+    with pytest.raises(ValueError, match='Annotation evidence is missing/stale'):
+        ns['_require_annotation_evidence']()

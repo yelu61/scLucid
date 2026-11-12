@@ -78,3 +78,56 @@ as `use_for_global_annotation`, `use_for_state_annotation`, and
 For the detailed curation rules and the LLM extraction prompt used for
 review articles and pan-cancer atlas papers, see
 `docs/marker_resources/CURATION.md`.
+
+## Xiong 2020 signatures
+
+The cancer-signature resource preserves two published human gene lists in their
+original order and spelling:
+
+- `Xiong2020_TREM2hi_Macrophage_40`: a macrophage expression program from
+  Supplementary Fig. 7a. Prefer comparisons within macrophages; a score is not
+  a macrophage abundance estimate or a response probability.
+- `Xiong2020_ImmuneCells_Sig_108`: the classifier feature set in Supplementary
+  Data 9. An unsigned module score has no established response/resistance
+  direction. The original cancerclass **z statistic is a classifier output**,
+  not a gene-expression z-score. The resource does not include trained model
+  parameters or a decision threshold.
+
+The [original paper](https://doi.org/10.1038/s41467-020-18546-x),
+[2021 critique](https://doi.org/10.1038/s41467-021-24303-5), and
+[authors' reply](https://doi.org/10.1038/s41467-021-24304-4) are registered as
+SRC0221–SRC0223. In the reply, the authors acknowledged using training AUCs in
+the original comparison and supplied revised validation analyses. Generic
+module scoring does not reproduce that classifier or its validation.
+
+Default loaders preserve the published symbols. For an expression matrix using
+modern symbols, explicitly enable the curated `SEPP1` → `SELENOP` mapping
+([NCBI Gene 6414](https://www.ncbi.nlm.nih.gov/gene/6414)):
+
+```python
+from scLucid.utils import load_gene_set_manager
+from scLucid.analysis import score_by_gene_sets
+
+manager = load_gene_set_manager(
+    species="human", name="cancer_signatures", resolve_aliases=True,
+)
+manager = manager.select_cells(["Xiong2020_TREM2hi_Macrophage_40"])
+score_by_gene_sets(adata, manager, layer="normalized")
+```
+
+Resolution changes only the loaded copy and deduplicates mapped genes. It does
+not rename expression features or fall back to historical symbols; leave the
+option off if the matrix uses `SEPP1`. If both symbols are present in the matrix,
+resolution selects `SELENOP` once. No other aliases are inferred automatically.
+Check `per_set_stats` for coverage after scoring.
+
+Pass the Manager directly to preserve source IDs, interpretation limits and
+`symbol_resolution` in
+`adata.uns['sclucid']['analysis']['scoring']['gene_set_scoring']['gene_set_metadata']`.
+Converting it to a plain dictionary first discards this metadata.
+
+Each resource entry records its supplement URL, extraction location, SHA-256
+of the locally inspected source file and ordered gene list, and CC BY 4.0
+attribution. The source-file hash identifies the inspected copy; remote byte
+identity could not be rechecked on 2026-10-13 because publisher downloads failed.
+The original 12-gene `TREM2_macrophage_signature` remains a separate resource.

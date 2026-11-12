@@ -7,6 +7,9 @@ Execute each # %% section, or run the same file with explicit project inputs::
 
 The JSON specification contains input_path, question, provenance, design and
 features. See the Q1 section of docs/CLAIM_EVIDENCE_MAP.md for their meanings.
+New specs should declare design_branch: {"id": "paired_two_condition", "version": 1}
+or {"id": "independent_two_condition", "version": 1}, matching design.method.
+Legacy specs map their explicitly declared method to the corresponding branch.
 Scores must already be defined and computed in obs. No synthetic fallback,
 automatic annotation, inferred pairing or new statistical model is used here.
 """
@@ -37,6 +40,29 @@ def file_record(path):
     return {"path": str(path), "bytes": path.stat().st_size, "sha256": digest.hexdigest()}
 
 
+def resolve_design_branch(spec):
+    """Identify the supported execution contract, not certify study eligibility."""
+    expected = {
+        "welch": "independent_two_condition",
+        "paired_t": "paired_two_condition",
+    }[spec["design"]["method"]]
+    if "design_branch" not in spec:
+        return {"id": expected, "version": 1, "declaration": "legacy_method_mapping"}
+    branch = spec["design_branch"]
+    if (
+        not isinstance(branch, dict)
+        or set(branch) != {"id", "version"}
+        or branch["id"] != expected
+        or type(branch["version"]) is not int
+        or branch["version"] != 1
+    ):
+        raise ValueError(
+            f"design_branch must declare id={expected!r}, version=1 for the chosen method; "
+            "group-change, adjusted and multi-visit branches are not supported by this entrypoint"
+        )
+    return {**branch, "declaration": "explicit"}
+
+
 def validate_spec(spec):
     """Require a declared measurement and supported design; never infer them."""
     for key in ("question", "input_path"):
@@ -57,6 +83,7 @@ def validate_spec(spec):
         raise ValueError("Explicitly choose welch or paired_t")
     if (design["method"] == "paired_t") != bool(design.get("pairing_col")):
         raise ValueError("paired_t requires the actual pairing column; Welch must not ignore pairing")
+    resolve_design_branch(spec)
     definitions = provenance.get("score_definitions", {})
     if set(definitions) != set(design["score_keys"]) or any(
         not isinstance(value, str) or not value.strip() for value in definitions.values()
@@ -402,6 +429,7 @@ scl.utils.validate_sample_metadata(
     require_all_samples=True,
 )
 print(samples.to_string(index=False))
+print("Q1 execution branch:", resolve_design_branch(loaded_spec))
 print("Interpretation limits:", SPEC["provenance"]["design_limitations"])
 
 # %% Freeze the denominator before selecting any population for display
@@ -451,6 +479,7 @@ for name, table in sensitivity.items():
 (OUT / "figure_legends.txt").write_text(
     "Q1 sample observations and separate abundance/state estimates.\n"
     f"Question: {loaded_spec['question']}\n"
+    f"Execution branch: {json.dumps(resolve_design_branch(loaded_spec))}\n"
     f"Source: {loaded_spec['provenance']['source']}\n"
     f"Role: {loaded_spec['provenance']['evidence_role']}\n"
     f"Independent unit: {design['experimental_unit_col']}. Points are sample/population means. "
@@ -485,6 +514,7 @@ if "export" not in stages or stages["export"] != {
 samples = adata.obs[sample_columns].drop_duplicates()
 run_record = {
     "task": "Q1", "execution_status": "COMPLETED",
+    "design_branch": resolve_design_branch(loaded_spec),
     "scientific_performance": "NOT_EVALUATED",
     "question": SPEC["question"], "provenance": SPEC["provenance"],
     "input": input_provenance, "specification_source": specification_provenance,

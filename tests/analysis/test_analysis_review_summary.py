@@ -46,6 +46,7 @@ def _make_preprocessed_adata(n_obs=120, n_vars=80):
     sc.pp.normalize_total(adata, target_sum=1e4)
     sc.pp.log1p(adata)
     sc.pp.highly_variable_genes(adata, n_top_genes=40, flavor="seurat")
+    adata.layers["normalized"] = adata.X.copy()
     sc.pp.scale(adata)
     sc.tl.pca(adata, svd_solver="arpack", n_comps=20)
     sc.pp.neighbors(adata)
@@ -91,6 +92,7 @@ def test_analysis_annotation_evidence_and_consensus_wrappers(tmp_path):
         "leiden_clusters",
         markers_df=markers_df,
         marker_config=marker_file,
+        layer="normalized",
         llm_annotations={
             clusters[0]: {"llm_label": "Type_A", "llm_confidence": 0.8},
             clusters[-1]: {"llm_label": "Type_B", "llm_confidence": 0.8},
@@ -127,6 +129,7 @@ def test_run_standard_analysis_creates_analysis_maturity_review_summary(tmp_path
             lineage_marker_config=marker_file,
             run_scoring=False,
             final_method="celltypist",
+            expression_layer="normalized",
         ),
         run_clustering_review=True,
         candidate_resolutions=[0.5],

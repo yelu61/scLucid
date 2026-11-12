@@ -1,12 +1,15 @@
 # Usage Layers
 
-scLucid is designed as a three-layer product rather than a single API
-style. The layers target different users and different moments in the
-same research project.
+scLucid exposes three code-usage layers for different moments in a research
+project. These are implementation interfaces, separate from the researcher-facing
+[entry cards and composable Q tasks](../CLAIM_EVIDENCE_MAP.md#research-entry-cards).
+Choose a question and an eligible design first, then use the interfaces needed
+by that task. Completing a workflow does not establish that a clinical question
+has been answered.
 
 ## Layer 1: Workflow
 
-The workflow layer is the first screen for most users. It runs the
+The workflow layer runs the
 supported QC -\> preprocessing -\> analysis path with conservative
 defaults and records the decisions under `adata.uns["sclucid"]`.
 

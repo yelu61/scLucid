@@ -1,9 +1,26 @@
 # scLucid Documentation
 
-scLucid is designed for multi-sample tumor single-cell research in clinical and
-mouse-model projects. Its direction is to connect questions about composition,
-cell states and ecosystem relationships with explicit comparisons, analytical
-decisions and reviewable evidence.
+scLucid starts from tumor single-cell data and connects biological and clinical
+questions to study design, reusable tasks and reviewable patient/animal-level
+evidence. Its intended contribution is question translation, evidence design and
+the alignment of relevant data sources around one research question.
+
+The [research-entry cards](CLAIM_EVIDENCE_MAP.md#research-entry-cards) add
+researcher-facing contexts above Q1–Q9. A design/data eligibility review connects
+the two levels: instantiate the research question, identify testable subquestions,
+then select the evidence each Q can supply. The relationship is conditional and
+many-to-many; task outputs return to the original question for synthesis, rather
+than task completion implying a complete answer. See the
+[entry/task boundary and mapping](CLAIM_EVIDENCE_MAP.md#entry-to-task-mapping).
+R01 patient heterogeneity and R02 treatment-associated states
+have detailed documentation cards; R03–R06 are overview entries. These are
+documentation-guided choices, not an implemented automatic router or a complete
+multimodal workflow. The
+[study-design catalog](CLAIM_EVIDENCE_MAP.md#study-design-and-figure-map-2026-11-10)
+distinguishes intended task branches from current executable support.
+Planned Q7–Q9 make target prioritization, perturbation-response prediction and
+clinical-cohort evaluation explicit. Virtual-cell models are candidate Q8
+methods; these catalog entries do not add executable capabilities.
 
 Current workflows provide QC/preprocessing review and execution plus analysis
 and tumor components. Q1 has an executable project example, a non-tumor
@@ -18,6 +35,8 @@ in the [Roadmap](roadmap/index.md) and [Claim–Evidence Map](CLAIM_EVIDENCE_MAP
 
 ## Start Here
 
+- [Start From a Tumor Research Question](CLAIM_EVIDENCE_MAP.md#research-entry-cards)
+- [Bounded Entry-to-Evidence Plan](roadmap/index.md#research-entry-plan)
 - [Installation](user/installation.md)
 - [Quickstart](user/quickstart.md)
 - [Project Context](user/project_context.md)

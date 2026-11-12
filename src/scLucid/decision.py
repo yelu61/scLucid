@@ -124,6 +124,7 @@ class RunEvidence(_DecisionModel):
     stage: Literal["qc", "preprocess"]
     status: DecisionStatus
     policy: Any
+    decision_card: Optional[DecisionCard] = Field(default=None, exclude=True)
     adata: Any = Field(default=None, exclude=True)
     artifact: dict[str, Any] = Field(default_factory=dict)
     result: dict[str, Any] = Field(default_factory=dict)

@@ -48,6 +48,7 @@ def test_preprocess_acceptance_requires_baseline_or_pareto_gain():
                 "selected": False,
                 "preregistered_task_utility": 0.80,
                 "biology_loss": 0.00,
+                "assumptions_satisfied": True,
             },
             {
                 "dataset": "heldout",
@@ -55,12 +56,91 @@ def test_preprocess_acceptance_requires_baseline_or_pareto_gain():
                 "selected": True,
                 "preregistered_task_utility": 0.81,
                 "biology_loss": 0.01,
+                "assumptions_satisfied": True,
             },
         ]
     )
     result = evaluate_preprocess_policy_acceptance(results)
     assert result["status"] == "FAIL"
     assert result["datasets"][0]["simple_fallback_or_pareto_gain"] is False
+
+
+def test_preprocess_acceptance_fails_closed_before_regret_for_ineligible_candidates():
+    results = pd.DataFrame(
+        [
+            {
+                "dataset": "heldout",
+                "candidate": "standard_unintegrated",
+                "selected": True,
+                "preregistered_task_utility": 0.80,
+                "biology_loss": 0.00,
+                "assumptions_satisfied": True,
+            },
+            {
+                "dataset": "heldout",
+                "candidate": "pearson_without_umi_counts",
+                "selected": False,
+                "preregistered_task_utility": 1.00,
+                "biology_loss": 0.00,
+                "assumptions_satisfied": False,
+            },
+        ]
+    )
+
+    result = evaluate_preprocess_policy_acceptance(results)
+
+    assert result["status"] == "FAIL"
+    assert result["datasets"][0]["candidate_assumption_eligibility_rate"] == 0.5
+    assert result["datasets"][0]["regret"] is None
+
+
+def test_preprocess_acceptance_rejects_an_ineligible_selected_candidate():
+    results = pd.DataFrame(
+        [
+            {
+                "dataset": "heldout",
+                "candidate": "standard_unintegrated",
+                "selected": False,
+                "preregistered_task_utility": 0.80,
+                "biology_loss": 0.00,
+                "assumptions_satisfied": True,
+            },
+            {
+                "dataset": "heldout",
+                "candidate": "complex",
+                "selected": True,
+                "preregistered_task_utility": 0.90,
+                "biology_loss": 0.00,
+                "assumptions_satisfied": False,
+            },
+        ]
+    )
+
+    result = evaluate_preprocess_policy_acceptance(results)
+
+    assert result["status"] == "FAIL"
+    assert result["datasets"][0]["selected_assumptions_satisfied"] is False
+
+
+def test_preprocess_acceptance_requires_explicit_candidate_eligibility():
+    results = pd.DataFrame(
+        [
+            {
+                "dataset": "heldout",
+                "candidate": "standard_unintegrated",
+                "selected": True,
+                "preregistered_task_utility": 0.80,
+                "biology_loss": 0.00,
+            }
+        ]
+    )
+
+    try:
+        evaluate_preprocess_policy_acceptance(results)
+    except ValueError as exc:
+        assert "assumptions_satisfied" in str(exc)
+    else:
+        raise AssertionError("Missing candidate eligibility must not be silently accepted.")
 
 
 def test_real_project_ux_acceptance_fails_closed_and_passes_complete_records():

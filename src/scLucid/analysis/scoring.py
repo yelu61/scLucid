@@ -216,6 +216,18 @@ def score_by_gene_sets(
 
     ns = _ensure_scoring_namespace(adata)
 
+    gene_set_metadata = {}
+    if isinstance(gene_sets, Manager):
+        # Preserve resource interpretation and explicit symbol changes in the
+        # scoring record before converting the Manager into plain gene lists.
+        provenance_keys = (
+            "source_ids", "evidence_role", "use_for", "not_for",
+            "score_interpretation", "symbol_resolution",
+        )
+        gene_set_metadata = {
+            name: {key: cell.metadata[key] for key in provenance_keys if key in cell.metadata}
+            for name, cell in gene_sets.CELLS.items()
+        }
     gene_sets = _coerce_gene_sets(gene_sets)
 
     if use_raw:
@@ -323,6 +335,7 @@ def score_by_gene_sets(
             "n_sets_skipped": len(skipped_sets),
             "skipped_sets": skipped_sets,
             "per_set_stats": per_set_stats,
+            "gene_set_metadata": gene_set_metadata,
             "params": {
                 "use_raw": use_raw,
                 "layer": layer,

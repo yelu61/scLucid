@@ -1,5 +1,22 @@
 # Testing Guide
 
+## What each test layer establishes
+
+- **Components:** inputs, patient/specimen identity, calculations, failure paths
+  and reproducibility. One Q may use several components; it need not be one function.
+- **Q tasks:** test an explicit version, design branch and intended use, including
+  sample-level effects, uncertainty, coverage and non-estimable results. A passing
+  script is not independent scientific validation.
+- **Research scenarios:** assess task selection, cross-Q feature/unit/denominator
+  handoffs, data reuse, interpretation and user effort. Outcome-informed discovery
+  must not be relabeled independent validation. This evaluation is planned in
+  the [roadmap](../docs/roadmap/index.md#research-entry-plan); component tests do
+  not establish that the original clinical question has been answered.
+
+Formal program pilot runners live in `validation/tumor/`; their lightweight
+behavior checks live in `tests/tumor/`. Do not run full biological benchmarks
+merely to check a file move or a documentation edit.
+
 ## Baseline test gates
 
 Run the standard pre-merge checks:

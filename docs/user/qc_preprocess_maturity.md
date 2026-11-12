@@ -1,11 +1,108 @@
 # QC And Preprocessing Maturity Plan
 
-> **Current release boundary (documentation checked 2026-10-05):** QC and Preprocess are `REVIEW`,
+> **Current release boundary (documentation checked 2026-11-11):** QC and Preprocess are `REVIEW`,
 > not `CORE`. A review bundle may be contract-complete while scientific
 > superiority remains unvalidated. The locked acceptance contract and three
 > real-project usability gates remain unchanged. Bounded Q1/Q2 research-task
 > prototypes and necessary fixes may proceed under the [Roadmap](../roadmap/index.md);
 > broader Analysis/Tumor expansion remains deferred.
+
+The 2026-11-11 Stage A baseline covers all 83 required endpoint–dataset
+bindings: 68 are not run and 15 have historical index rows whose artifacts are
+missing. Historical PASS and FAIL states are preserved but none is a currently
+verified PASS. The registry, full-head and maturity reports now fail closed on
+missing, malformed, stale or source-unbound evidence. QC and Preprocess statuses
+are calculated independently, while the shared real-project UX gate still
+applies to both; this report does not promote Analysis.
+
+Stage B adds strict sidecar persistence and H5AD readback verification for the
+existing review/apply models. A deterministic synthetic engineering run saved,
+read back and strictly reloaded linked QC/Preprocess evidence under
+`validation_outputs/work/qc_preprocess_acceptance_20261111_stage_b_v1/`;
+71 focused persistence, compact, canonical-example and policy tests passed.
+This is engineering evidence only. It does not rerun any scientific endpoint,
+supply missing labels, establish algorithm superiority or change the v1.2
+acceptance thresholds. The run-local baseline and contract issues are under
+`validation_outputs/work/qc_preprocess_acceptance_20261111_stage_a_v1/`.
+
+Stage C adds an executed engineering/development checkpoint under
+`validation_outputs/work/qc_preprocess_acceptance_20261111_stage_c_v1/`.
+The engineering suite passed 692 tests with three skips; the final focused
+acceptance/report-chain suite passed 66 tests. Candidate eligibility, exact
+sensitivity variants, per-project UX coverage, versioned evaluation semantics
+and input/code source-file hashes now fail closed. Three source-bound endpoint
+artifacts were verified before their active index entries were replaced.
+
+At Stage C the 83-binding state was 68 NOT_RUN, 12 MISSING_ARTIFACT, one
+development-scoped PASS, one FAIL and one REVIEW. Mixology selector regret passed
+all three exact preregistered variants; E-MTAB-2600 damage classification still
+has zero damaged-cell recall; the scoped Kang doublet run remains REVIEW. These
+runs do not establish independent performance or real-project usability. The v1.2
+acceptance thresholds were not changed.
+
+Stage D adds a controlled/PBMC engineering checkpoint under
+`validation_outputs/work/qc_preprocess_acceptance_20261111_stage_d_v1/`.
+Controlled QC passed input/policy engineering contracts, with scalability explicitly
+simulation-only. Controlled Preprocess passed 19/19 execution checks and input/policy
+contracts, while representative real-scale scalability remains BLOCKED. The canonical
+PBMC3K run verified read-only review, exact retained counts, linked H5AD/bundle
+persistence and repeat-run agreement for its 2,700-cell local engineering scope.
+Nine source-bound artifacts were verified before activation: seven engineering PASS,
+one BLOCKED and one SIMULATION_PASS_NOT_EXTERNAL.
+
+At the Stage D checkpoint the 83-binding state was 65 NOT_RUN, 6 MISSING_ARTIFACT, eight PASS (seven
+engineering and one Mixology development), one FAIL, one REVIEW, one BLOCKED and one
+SIMULATION_PASS_NOT_EXTERNAL. All 12 available active artifacts were VALID then. The focused
+Stage D regression suite passed 88 tests. QC, Preprocess and Analysis remain `REVIEW`,
+and combined release remains `BLOCKED`; none of these engineering results establishes
+independent scientific performance or real-project usability.
+
+The subsequent P1/P2 corrective pass added checks for artifact, native-source, apply-output,
+compact-identity, QC→PP-lineage, module-integrity, sensitivity-source and UMI-eligibility
+issues. The later review below found residual gaps. Ten rebound artifacts were VALID before the index was
+replaced; both candidate and activated report chains remained `BLOCKED` as expected. The
+index SHA-256 at that checkpoint was `6722321e2e5912dd7b1d40bdc0894930a725ff3777f6a66582e521d8d9f359f9`.
+This pass did not change the v1.2 contract or remove failed endpoints.
+
+Stage E now separately distinguishes two kinds of evidence. Kang/Lee remain frozen-input
+Q1 numerical/export replays only. The actual QC/PP apply→QC H5AD reload→PP apply→H5AD/bundle
+reload→Q1 chain is recorded under
+`validation_outputs/work/qc_preprocess_acceptance_20261111_stage_e_q1_handoff_v3/`.
+Six preregistered variants completed with independent identity, counts, score-source,
+denominator, pairing, effect and file-hash audits. All non-estimable effects were retained
+and no policy was selected by Q1. The synthetic run proves engineering handoff only; its
+invariant estimates do not establish scientific sensitivity or biological robustness.
+
+The follow-up review fixes now validate each full-head/dataset status and duplicate
+binding, apply module-local artifact integrity through maturity, compare the complete
+RunEvidence before compacting, and support counts-only inputs with absent `X`.
+H5AD array representations are normalized only for comparison; unknown or changed
+content is preserved with a reason, without relaxing strict export validation.
+The final focused regression suite passed 242 tests. No persistence schema or scientific
+threshold changed.
+
+Three PBMC artifacts had become stale after the canonical example changed. A fresh
+canonical run, repeat, H5AD readback and source/hash audit replaced those three bindings;
+the old index and runs remain intact. The input/representation and policy execution
+endpoints passed. However, observed full-expression densification in
+`preprocess/hvg/core.py::_diagnose_input_for_hvg` makes the PBMC scalability endpoint
+**FAIL**: both applies converted a 2,700 × 32,738 sparse matrix to dense, in addition to
+the permitted 2,000-feature discovery matrix. This was measured, not inferred from
+the final sparse storage. The final run took 14.03 seconds and peaked at 2,217,410,560
+bytes on this host for the canonical run plus repeat; these are not portable benchmarks.
+
+The current 83-binding state is **65 NOT_RUN, 6 MISSING_ARTIFACT, 7 PASS (six engineering
+and one development), 2 FAIL, 1 REVIEW, 1 BLOCKED and 1 SIMULATION_PASS_NOT_EXTERNAL**.
+All 12 available artifacts validate, including the explicit failures. The current
+index/hash and report chain are recorded in
+`validation_outputs/work/qc_preprocess_acceptance_20261111_review_fixes_v3/execution_summary.json`.
+The initial environment startup failure and first dense-expansion audit failure are
+preserved in `.../qc_preprocess_acceptance_20261111_review_fixes_v1/`.
+The intermediate v2 run/index is also retained; v3 reran the canonical path after
+the final reload/compact repair and is the current evidence source.
+QC/Preprocess remain REVIEW and combined release BLOCKED. A bounded fix and rerun of
+the HVG diagnostic is the next engineering action; independent scientific and three-project
+UX acceptance remain incomplete.
 
 The P0 dataset portfolio is an additional fail-closed gate. Its accessions,
 download/license boundaries, metadata requirements, and preregistered metrics

@@ -112,6 +112,14 @@ from .utils.contracts import (
     record_contract_result,
     validate_stage_contract,
 )
+from .utils.evidence_bundle import (
+    EvidenceBundleError,
+    export_run_evidence_bundle,
+    load_run_evidence_bundle,
+    save_run_evidence_h5ad,
+    verify_h5ad_run_evidence,
+    verify_run_evidence_bundle,
+)
 from .utils.io import export_adata_subset, read_10x, read_h5ad, write_seurat_conversion_script
 from .utils.result_cleanup import compact_sclucid_uns
 from .utils.sanitize import sanitize_for_hdf5
@@ -554,6 +562,12 @@ __all__ = [
     "characterize_clusters",
     "recommend_analysis_parameters",
     "export_audit_report",
+    "EvidenceBundleError",
+    "export_run_evidence_bundle",
+    "load_run_evidence_bundle",
+    "save_run_evidence_h5ad",
+    "verify_h5ad_run_evidence",
+    "verify_run_evidence_bundle",
     "compact_sclucid_uns",
     "export_adata_subset",
     "write_seurat_conversion_script",

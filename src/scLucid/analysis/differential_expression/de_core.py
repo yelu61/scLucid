@@ -150,6 +150,7 @@ def find_markers(
         - group: Cluster/group identifier
 
     Example:
+        ```python
         >>> config = DifferentialConfig(
         ...     groupby="leiden",
         ...     method="wilcoxon",
@@ -159,11 +160,12 @@ def find_markers(
         >>> # Then filter:
         >>> filter_config = FilterMarkersConfig(min_log2fc=1.0, max_padj=0.01)
         >>> filtered = filter_markers(adata, filter_config)
+        ```
 
     Notes:
-        - Results stored at: adata.uns['sclucid']['analysis']['de']['{key}_df']
-        - Raw scanpy output at: adata.uns['sclucid']['analysis']['de']['{key}']
-        - Parameters at: adata.uns['sclucid']['analysis']['de']['{key}_params']
+        - Results stored at: `adata.uns['sclucid']['analysis']['de']['{key}_df']`
+        - Raw scanpy output at: `adata.uns['sclucid']['analysis']['de']['{key}']`
+        - Parameters at: `adata.uns['sclucid']['analysis']['de']['{key}_params']`
     """
     if config is None:
         active_config = DifferentialConfig()
@@ -310,6 +312,7 @@ def filter_markers(
         Filtered marker DataFrame
 
     Example:
+        ```python
         >>> config = FilterMarkersConfig(
         ...     key="rank_genes_groups",
         ...     min_log2fc=1.0,
@@ -321,10 +324,11 @@ def filter_markers(
         ...     sort_by="scores"
         ... )
         >>> filtered_markers = filter_markers(adata, config)
+        ```
 
     Notes:
-        - Input: adata.uns['sclucid']['analysis']['de']['{key}_df']
-        - Output: adata.uns['sclucid']['analysis']['de']['{key_added}']
+        - Input: `adata.uns['sclucid']['analysis']['de']['{key}_df']`
+        - Output: `adata.uns['sclucid']['analysis']['de']['{key_added}']`
     """
     key = config.key
     key_added = config.key_added or f"{key}_filtered_df"
@@ -509,6 +513,7 @@ def compare_groups(
         Filtered DE genes DataFrame with top N up/down-regulated genes
 
     Example:
+        ```python
         >>> config = CompareGroupsConfig(
         ...     groupby="celltype",
         ...     group1="CD4_T",
@@ -520,6 +525,7 @@ def compare_groups(
         ...     acknowledge_exploratory=True,
         ... )
         >>> degs = compare_groups(adata, config)
+        ```
 
     Notes:
         - Automatically selects top N up and down-regulated genes
@@ -670,6 +676,7 @@ def compare_conditions(
         Filtered DE genes DataFrame
 
     Example:
+        ```python
         >>> config = CompareConditionsConfig(
         ...     groupby="celltype",
         ...     group_name="T_cells",
@@ -681,6 +688,7 @@ def compare_conditions(
         ...     acknowledge_exploratory=True,
         ... )
         >>> degs = compare_conditions(adata, config)
+        ```
     """
     if config is None:
         config = CompareConditionsConfig(**kwargs)
@@ -2415,6 +2423,7 @@ def get_conserved_markers(
         Dictionary mapping group names to conserved marker DataFrames
 
     Example:
+        ```python
         >>> config = ConservedMarkersConfig(
         ...     groupby="celltype",
         ...     condition_key="batch",
@@ -2426,6 +2435,7 @@ def get_conserved_markers(
         >>> conserved = get_conserved_markers(adata, config)
         >>> # Access T cell conserved markers:
         >>> t_cell_markers = conserved["T_cells"]
+        ```
 
     Notes:
         - Useful for finding robust markers across batches/samples

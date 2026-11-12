@@ -13,6 +13,7 @@ from scLucid.analysis import (
     run_module_scoring_workflow,
     score_by_gene_sets,
 )
+from scLucid.utils.manager import load_gene_set_manager
 
 
 @pytest.fixture
@@ -34,6 +35,49 @@ def scoring_adata():
     adata.obs["condition"] = pd.Categorical(["ctrl", "ctrl", "tx", "tx"])
     adata.raw = adata.copy()
     return adata
+
+
+@pytest.mark.parametrize("resolve_aliases,include_legacy,expected_found", [
+    (False, False, 39), (True, False, 40), (True, True, 40),
+])
+def test_xiong_alias_scoring_preserves_provenance_and_roundtrips(
+    resolve_aliases, include_legacy, expected_found, tmp_path,
+):
+    from anndata import read_h5ad
+
+    signature = "Xiong2020_TREM2hi_Macrophage_40"
+    feature_set = "Xiong2020_ImmuneCells_Sig_108"
+    mgr = load_gene_set_manager(name="cancer_signatures", resolve_aliases=resolve_aliases)
+    mgr = mgr.select_cells([signature, feature_set])
+    published = load_gene_set_manager(name="cancer_signatures").CELLS[signature].markers
+    genes = list(dict.fromkeys(
+        ["SELENOP" if g == "SEPP1" else g for g in published]
+        + mgr.CELLS[feature_set].markers + [f"control{i}" for i in range(200)]
+    ))
+    if include_legacy:
+        genes.append("SEPP1")
+    adata = AnnData(np.random.default_rng(42).normal(2, 0.5, (12, len(genes))))
+    adata.var_names = genes
+    score_by_gene_sets(adata, mgr, layer=None, ctrl_size=10, n_bins=5, random_state=0)
+    trace = adata.uns["sclucid"]["analysis"]["scoring"]["gene_set_scoring"]
+    assert trace["per_set_stats"][signature]["n_found"] == expected_found
+    assert trace["per_set_stats"][signature]["scored"] == 1
+    assert np.isfinite(adata.obs[f"{signature}_score"]).all()
+    metadata = trace["gene_set_metadata"]
+    assert metadata[feature_set]["evidence_role"] == "classifier_feature_set"
+    assert "unidirectional_resistance_score" in metadata[feature_set]["not_for"]
+    if resolve_aliases:
+        assert metadata[signature]["symbol_resolution"]["applied_aliases"] == {"SEPP1": "SELENOP"}
+    else:
+        assert "symbol_resolution" not in metadata[signature]
+    path = tmp_path / "scores.h5ad"
+    adata.write_h5ad(path)
+    saved = read_h5ad(path).uns["sclucid"]["analysis"]["scoring"]["gene_set_scoring"]
+    assert saved["gene_set_metadata"][feature_set]["evidence_role"] == "classifier_feature_set"
+    if resolve_aliases:
+        assert saved["gene_set_metadata"][signature]["symbol_resolution"]["applied_aliases"] == {
+            "SEPP1": "SELENOP"
+        }
 
 
 @pytest.mark.unit

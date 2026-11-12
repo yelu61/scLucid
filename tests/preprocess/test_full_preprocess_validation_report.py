@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 
 import pytest
@@ -51,10 +52,25 @@ def _inputs(tmp_path, *, changed_head=None, changed_status="PASS"):
             ]
         },
     }
-    readiness = {"endpoint_gates": {"preprocess": gates}}
+    readiness = {
+        "schema_version": "sclucid_dataset_evidence_readiness_v1.2",
+        "registry_schema_status": "PASS",
+        "artifact_integrity_status": "PASS",
+        "artifact_integrity_by_module": {
+            "qc": {"status": "PASS"},
+            "preprocess": {"status": "PASS"},
+        },
+        "required_endpoint_portfolio": {"preprocess": required},
+        "required_binding_count": sum(len(datasets) for datasets in required.values()),
+        "endpoint_gates": {"preprocess": gates},
+    }
+    contract_path = _write(tmp_path / "contract.json", contract)
+    readiness["source_acceptance_contract_sha256"] = hashlib.sha256(
+        contract_path.read_bytes()
+    ).hexdigest()
     return (
         _write(tmp_path / "readiness.json", readiness),
-        _write(tmp_path / "contract.json", contract),
+        contract_path,
     )
 
 
@@ -147,6 +163,15 @@ def test_contract_metadata_and_unknown_head_are_supported_dynamically(tmp_path):
         "required_endpoint_portfolio": {"preprocess": {endpoint_id: ["fixture"]}},
     }
     readiness = {
+        "schema_version": "sclucid_dataset_evidence_readiness_v1.2",
+        "registry_schema_status": "PASS",
+        "artifact_integrity_status": "PASS",
+        "artifact_integrity_by_module": {
+            "qc": {"status": "PASS"},
+            "preprocess": {"status": "PASS"},
+        },
+        "required_endpoint_portfolio": {"preprocess": {endpoint_id: ["fixture"]}},
+        "required_binding_count": 1,
         "endpoint_gates": {
             "preprocess": {
                 endpoint_id: {
@@ -155,13 +180,15 @@ def test_contract_metadata_and_unknown_head_are_supported_dynamically(tmp_path):
                     "dataset_statuses": {"fixture": "PASS_BASELINE"},
                 }
             }
-        }
+        },
     }
+    contract_path = _write(tmp_path / "contract.json", contract)
+    readiness["source_acceptance_contract_sha256"] = hashlib.sha256(
+        contract_path.read_bytes()
+    ).hexdigest()
+    readiness_path = _write(tmp_path / "readiness.json", readiness)
 
-    report = build_report(
-        _write(tmp_path / "readiness.json", readiness),
-        _write(tmp_path / "contract.json", contract),
-    )
+    report = build_report(readiness_path, contract_path)
     head = report["evidence_heads"][0]
 
     assert report["status"] == "PASS"
@@ -215,3 +242,58 @@ def test_write_report_uses_locked_names_and_exposes_boundaries(tmp_path):
     assert "pp_tumor_structure_preservation" in markdown
     assert "Does not support" in markdown
     assert "dataset_8=REVIEW" in markdown
+
+
+@pytest.mark.parametrize("contents", [None, "{not-json", "[]"])
+def test_missing_or_malformed_readiness_returns_structured_block(tmp_path, contents):
+    _, contract = _inputs(tmp_path)
+    readiness = tmp_path / "broken_readiness.json"
+    if contents is not None:
+        readiness.write_text(contents)
+
+    report = build_report(readiness, contract)
+
+    assert report["status"] == "BLOCKED"
+    assert report["head_count"] == len(PREPROCESS_HEADS)
+    assert report["upstream_issues"]
+    assert all(head["status"] == "BLOCKED" for head in report["evidence_heads"])
+
+
+def test_contract_hash_and_source_artifact_integrity_are_verified(tmp_path):
+    readiness, contract = _inputs(tmp_path)
+    payload = json.loads(readiness.read_text())
+    payload["source_acceptance_contract_sha256"] = "0" * 64
+    payload["artifact_integrity_status"] = "BLOCKED"
+    payload["artifact_integrity_by_module"]["preprocess"]["status"] = "BLOCKED"
+    readiness.write_text(json.dumps(payload))
+
+    report = build_report(readiness, contract)
+
+    assert report["status"] == "BLOCKED"
+    assert "CONTRACT_HASH_MISMATCH" in report["upstream_issues"]
+    assert "ARTIFACT_INTEGRITY_NOT_PASSED" in report["upstream_issues"]
+
+
+def test_qc_artifact_failure_does_not_block_fully_passing_preprocess(tmp_path):
+    readiness, contract = _inputs(tmp_path)
+    payload = json.loads(readiness.read_text())
+    payload["artifact_integrity_status"] = "BLOCKED"
+    payload["artifact_integrity_by_module"]["qc"]["status"] = "BLOCKED"
+    readiness.write_text(json.dumps(payload))
+
+    report = build_report(readiness, contract)
+
+    assert report["status"] == "PASS"
+    assert report["upstream_issues"] == []
+
+
+def test_source_binding_count_must_match_the_contract(tmp_path):
+    readiness, contract = _inputs(tmp_path)
+    payload = json.loads(readiness.read_text())
+    payload["required_binding_count"] -= 1
+    readiness.write_text(json.dumps(payload))
+
+    report = build_report(readiness, contract)
+
+    assert report["status"] == "BLOCKED"
+    assert "BINDING_COUNT_MISMATCH" in report["upstream_issues"]

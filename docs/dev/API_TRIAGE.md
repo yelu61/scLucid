@@ -23,6 +23,70 @@ recorded here; resolved entries are moved to the **Resolved** section.
 
 ---
 
+## Positioning-Aligned Module Audit (2026-11-10)
+
+**Status:** static audit and proposed remediation; no functions were changed,
+no tests were executed, and no scientific validation was added by this audit.
+Findings refer to the current working tree, including pre-existing local changes.
+The dated P0.5 snapshot and earlier deadlines below remain historical records,
+not evidence that an API has already been removed or validated.
+
+The existing QC / preprocess / analysis / tumor / tools separation is a useful
+computational foundation. The new positioning calls for a small research-task
+layer that composes these capabilities around a study design, rather than a
+second implementation of each algorithm under Q1–Q6 directories. Keep the
+sample-level feature and comparison APIs, Q2 covariation and frozen-edge
+validation, Q4 program discovery/freeze/projection, and review/provenance
+contracts. Their presence does not establish independent biological validity.
+
+| Layer | Recommended responsibility | Scope of cleanup |
+| --- | --- | --- |
+| Research tasks | Eligible design, estimand, evidence sources, sensitivity checks and figure/source-table roles | Start with the bounded Q1 task card and existing example; extract shared orchestration only after demonstrated reuse |
+| Shared computation | QC/preprocess, annotation, sample features, estimators, programs and plotting | Preserve useful primitives; unify duplicate contracts and fix misleading defaults |
+| Support adapters | Bulk, spatial, lineage, external references and specialist backends | Keep optional and method-specific; distinguish supported adapters from experimental ports |
+| Advanced / compatibility surface | Trace schemas, low-level methods, old names and import paths | Reduce default documentation exposure first; remove only after a replacement, versioned migration and relevant regression checks |
+
+The static export inventory contains **1,155 namespace exposures and 803
+distinct names**, including classes, constants and repeated re-exports; this is
+not a count of independent algorithms or successful runtime imports. The source
+tree contains 239 Python files and 109,468 physical lines including comments,
+docstrings and blank lines. These measurements describe maintenance scope,
+not redundancy, installation size or a justified deletion percentage. They
+were obtained from the current `scripts/audit_public_api.py` AST parser and a
+read-only `src/scLucid/**/*.py` file/line count.
+
+### Remediation order and completion criteria
+
+1. **Protect interpretation and task inputs.** Resolve T014–T016 and the
+   patient-unit/coverage part of T018; make the already-known T013 placeholder
+   explicitly unavailable before admitting it into research-task outputs.
+   Verify configuration preservation, contrast direction, independence units,
+   unavailable results and evidence-label propagation with small, meaningful
+   regression cases. Engineering checks must not promote biological maturity.
+2. **Align method names and results.** Resolve T017 and T019–T022 before these
+   functions become default Q/E task components. Keep descriptive computations
+   where useful; require actual method/representation contracts for stronger
+   names. Do not silently substitute a different algorithm or observation unit.
+3. **Narrow the public surface.** Address T023 and existing T002–T010 with a
+   fixed required-API contract, optional dependency boundaries and explicit
+   compatibility mappings. Choose target versions from the actual release
+   plan; elapsed historical deadlines are not permission to remove APIs.
+4. **Consider physical deletion last.** Remove duplicate function bodies only
+   after canonical behavior and migration tests exist. Repository searches do
+   not establish absence of external users. Large-file splitting, lazy imports
+   and dependency removal need a concrete maintenance or measured runtime
+   reason; no performance gain has been measured here.
+
+The README now distinguishes review/apply preparation, advanced step/resume
+control and the existing pipeline example. It does not change their behavior.
+The existing `decision.py` `RunEvidence` is scoped to QC/preprocess; a future
+research-task handoff should extend or adapt that contract deliberately, not
+introduce a conflicting class with the same name. The
+[task catalog](../CLAIM_EVIDENCE_MAP.md) owns scientific claims; the
+[roadmap](../roadmap/index.md) owns implementation scheduling.
+
+---
+
 ## P0.5 Surface Classification Snapshot
 
 **Audited:** 2026-08-14
@@ -220,7 +284,187 @@ deleted from source.
 
 ---
 
+## New Findings From The 2026-11-10 Audit
+
+Items below were open proposals at the audit date; resolved entries are moved
+to the Resolved section. Remaining proposals are not implemented fixes. Source and test
+inspection establishes the stated code paths, not numerical correctness or
+scientific validity. Existing tests cited below were read, not run in this audit.
+
+### T015: Proportion dispatcher mutates config and varies its return contract
+
+- **Evidence:** [proportion/workflow.py](../../src/scLucid/analysis/proportion/workflow.py)
+  overwrites the supplied config's sample/condition/cell-type columns with
+  function defaults. Its scCODA branch bypasses the advertised tuple conversion.
+  `celltype_proportion_analysis` also refers to different call signatures in
+  the package namespace and the workflow submodule.
+- **Proposed action:** resolve explicit arguments over copied config over
+  defaults; preserve caller config. Provide one clear dispatcher and explicit
+  backend functions, with a documented return contract and legacy adapters.
+- **Completion evidence:** custom design columns survive an implicit call,
+  input config remains unchanged, backend return requests are honored or
+  explicitly rejected, and existing numerical results/signatures remain scoped.
+  The main analysis workflow explicitly passes columns and avoids this default
+  overwrite; that does not protect direct callers.
+
+### T016: Input completeness automatically promotes tumor evidence labels
+
+- **Evidence:** [tumor/steps.py](../../src/scLucid/tumor/steps.py) sets
+  `validated_core` for CNV when reference cells and genomic coordinates exist,
+  and for malignancy interpretation when at least three evidence sources are
+  listed. The [workflow](../../src/scLucid/tumor/workflow.py) propagates step
+  evidence levels into `claim_boundary`. These conditions do not bind an
+  independent validation dataset or establish independent evidence sources.
+- **Proposed action:** separate input completeness, implementation maturity,
+  reviewed interpretation and biological validation. Retain the audit record;
+  do not automatically turn reference availability or source count into a
+  stronger claim. Coordinate the serialized schema, summary and consumers.
+- **Completion evidence:** complete but unvalidated synthetic inputs retain an
+  inference boundary; correlated RNA evidence is not counted as orthogonal
+  validation; old reports remain readable with their original schema meaning.
+  Existing workflow tests check label propagation, not biological validity.
+
+### T017: Progression, branch and phylogeny names exceed their computations
+
+- **Evidence:** [trajectory.py](../../src/scLucid/tumor/evolution/trajectory.py)
+  calculates normalized Euclidean distance from one root cell in an embedding;
+  `method` and `end_cell_type` do not affect it. Branch points are DBSCAN cluster
+  centers, and trajectory alignment is binned mean-expression summarization.
+  [phylogeny.py](../../src/scLucid/tumor/evolution/phylogeny.py) defaults to clone
+  mean-expression distances, can fall back from missing variants to expression,
+  and `root_tree` changes attributes rather than topology. Static NJ/UPGMA matrix
+  reindexing concerns also need targeted reproduction before relying on trees.
+- **Proposed action:** retain explicitly named embedding-distance, bin-summary
+  and similarity-tree utilities where useful. Unsupported methods must not be
+  silently accepted. Genetic lineage claims require an explicit suitable input
+  representation; RNA-derived clone/state agreement is not independent support.
+  Align duplicate CNV-clustering entrypoints without silently changing matrix
+  keys, cluster defaults or scalar-burden interpretation.
+- **Completion evidence:** known distance/root edge cases and small known tree
+  topologies, required-input failure cases, compatibility of stored columns and
+  explicit proxy metadata. The evolution smoke test can skip arbitrary errors
+  and does not establish topology. None of these helpers currently completes a
+  DTP/plasticity or genetic-selection task.
+
+### T018: Therapy and clinical-sounding proxies need consistent units and coverage
+
+- **Evidence:** [therapy/prediction.py](../../src/scLucid/tumor/therapy/prediction.py)
+  already provides exploratory signature scoring and rejects ML response
+  prediction through that entrypoint. However, `stratify_patients` quantiles
+  cells without a patient key, and the class can consume training-set ML scores.
+  [resistance.py](../../src/scLucid/tumor/therapy/resistance.py) compares cell
+  scores as replicates and can encode no marker coverage as zero. The bulk
+  purity expression proxy and spatial ICI signature already carry exploratory
+  labels, but also need coverage and observation-unit checks.
+- **Proposed action:** retain descriptive signature scores and their existing
+  safeguards. Name cell quantiles as cell quantiles; a distinct patient-level
+  endpoint needs explicit aggregation, design, frozen thresholds and evaluation.
+  Route research comparisons through sample/patient-level contracts. Missing
+  marker coverage must be unavailable rather than evidence of a low score.
+- **Completion evidence:** duplicated cells do not create extra patient
+  replicates; empty/partial marker sets have explicit coverage outcomes;
+  training predictions cannot escape as validated treatment results; spot and
+  region summaries are distinct. Preserve old cell-indexed return schemas
+  through a migration instead of silently replacing them with patient rows.
+
+### T019: Unclassified ecosystem residuals are labeled as tumor
+
+- **Evidence:** [ecosystem.py](../../src/scLucid/tumor/microenvironment/ecosystem.py)
+  defines `tumor_score = 1 - immune - stromal`; normal epithelial cells and
+  unknown labels can therefore become tumor. Overlapping label lists can be
+  counted twice. `compare_ecosystems` compares pooled object fractions.
+- **Proposed action:** require reviewed malignant labels for tumor fraction,
+  retain other/unknown categories and explicit denominators, and check disjoint
+  category membership. Keep pooled comparisons descriptive. Preserve existing
+  sample-aware composition, exploratory sample clustering and Q2 covariation.
+- **Completion evidence:** normal/unknown and overlapping labels, sample versus
+  pooled denominators, and repeated-patient guards. Version any changed score
+  definition so historical reports retain their original interpretation.
+
+### T020: The default bulk BayesPrism path is a separate simplified implementation
+
+- **Evidence:** [deconvolution.py](../../src/scLucid/tools/bulk/deconvolution.py)
+  defaults to `method="BayesPrism"` but calls its local simplified sampler,
+  not the package's separate `pyBayesPrism` sampler/class. Each iteration draws
+  from gamma shapes based on a fixed expression dot product; `n_chains` does not
+  govern the sampling loop and `sample_key` is unused by that branch. Shape tests
+  for this path and tests for another sampler do not establish algorithm parity.
+- **Proposed action:** identify it as an experimental approximation and keep it
+  out of research-task defaults pending a validated method choice. Consolidate
+  behind one documented adapter only after specifying reference version,
+  representation and algorithm differences. Keep the distinct DWLS path.
+- **Completion evidence:** known-mixture recovery, reference-method comparison,
+  chain/seed parameter behavior, sparse inputs and coverage failures. Switching
+  silently to the other local implementation would not establish parity.
+
+### T021: Duplicate bulk abundance functions reverse effect direction
+
+- **Evidence:** `differential_abundance` in
+  [deconvolution.py](../../src/scLucid/tools/bulk/deconvolution.py) reports
+  group1/group2 log2FC, whereas
+  [abundance.py](../../src/scLucid/tools/bulk/abundance.py) reports group2/group1
+  and includes additional inference fields. Package-level legacy aliases already
+  point to the latter; deep-module imports still reach the former.
+- **Proposed action:** keep one canonical statistical implementation with an
+  explicit contrast. Adapt old signatures/direction/schema through a versioned
+  migration; fold this into the existing T006 compatibility work.
+- **Completion evidence:** known signed contrasts, group labels, required
+  result fields and both old import paths. No internal deep-module callers were
+  found in the inspected source/tests/examples/API docs, but external use is
+  unknown. An alias is not evidence that removal is safe.
+
+### T022: Spatial legacy workflow does not honor its graph/parameter contract
+
+- **Evidence:** [spatial/_legacy.py](../../src/scLucid/tools/spatial/_legacy.py)
+  builds a spatial graph, then clusters a separate ordinary Scanpy neighbor
+  graph. It does not pass the selected `spatial_key` to graph construction;
+  `n_clusters`, `spot_size` and extra arguments do not govern the analysis as
+  advertised. Its Scanpy option still requires squidpy, and inferential output
+  is spot/cell level. Existing import checks do not protect these semantics.
+- **Proposed action:** retain low-level spatial evidence primitives and move
+  the legacy orchestration out of recommended task paths. Explicitly select
+  graph, coordinates, specimen boundaries and inference unit; reject or
+  deprecate unsupported arguments. Do not infer that an unchecked third-party
+  call fails on every supported version.
+- **Completion evidence:** selected graph/coordinate use, disconnected specimen
+  boundaries, parameter effects and dependency-specific behavior. Keep old
+  import paths until the documented replacement is verified.
+
+### T023: Dynamic exports can hide missing required APIs
+
+- **Evidence:** root, QC, analysis and tools export helpers catch broad
+  exceptions. Required names can disappear from dynamically built `__all__`,
+  while checks that only iterate that same list still pass. Some adapter modules
+  load during package initialization; optional dependencies use a mixture of
+  eager, deferred and availability-gated loading. `spatial-deep` declares dependencies without an
+  implementation consumer found in the inspected tree; the `all` extra omits
+  some declared extras despite the README's former “everything” description.
+- **Proposed action:** fix a small independent required-API contract; distinguish
+  required-code errors from missing optional dependencies. Separate task-facing
+  adapters, experimental ports and compatibility paths in documentation before
+  reducing exports. Audit the unused `de_enrichment` fallback and reserved
+  extras against release promises before removal; follow T003/T009/T010 for
+  trace and utility namespace organization.
+- **Completion evidence:** minimal-dependency import checks, intentional
+  required-module failure detection, optional capability errors and old import
+  compatibility. A dependency/search audit is not a startup benchmark, and
+  this proposal does not promise a measured speed or installation-size gain.
+
+---
+
 ## Resolved Triage Items
 
-No resolved items yet. When a triage item is closed, move it here with the
-resolution date and commit reference.
+### T014: Proportion configuration field ownership (resolved 2026-11-12)
+
+- One field/validator schema remains in `analysis.config.ProportionConfig`.
+  The direct profile subclasses it and only overrides the historical plot list.
+  This preserves both import paths and both default plot profiles without
+  silently dropping workflow reporting fields from the direct configuration.
+- `analysis.ProportionConfig` still resolves to the direct profile and is
+  exported once. Direct objects can now enter `AnalysisWorkflowConfig.proportion`.
+- New regression checks reproduced dropped fields, rejected workflow handoff
+  and duplicate exports before the change (3 failed, 2 passed); the focused
+  configuration/proportion/workflow suite passes after it. No commit created.
+- This does not resolve T015 dispatcher mutation or extend any statistical
+  design. T023's nonexistent DE fallback was removed, but broader required-API
+  and optional-dependency behavior remains open.

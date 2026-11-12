@@ -58,6 +58,67 @@ def _counts(adata: ad.AnnData) -> sparse.csr_matrix:
     return matrix
 
 
+def _count_model_evidence(
+    input_path: Path,
+    provenance_path: Path,
+    protocols: pd.Series,
+) -> dict[str, Any]:
+    """Check source-linked UMI semantics independently of numeric matrix shape."""
+    issues: list[str] = []
+    try:
+        provenance = json.loads(provenance_path.read_text())
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        provenance = {}
+        issues.append("COUNT_MODEL_PROVENANCE_UNREADABLE")
+    if not isinstance(provenance, dict):
+        provenance = {}
+        issues.append("COUNT_MODEL_PROVENANCE_INVALID")
+    if provenance.get("output_sha256") != _sha256(input_path):
+        issues.append("COUNT_MODEL_INPUT_HASH_MISMATCH")
+    count_model = provenance.get("count_model")
+    if not isinstance(count_model, dict):
+        count_model = {}
+        issues.append("COUNT_MODEL_MISSING")
+    if count_model.get("semantics") != "umi_counts":
+        issues.append("UMI_COUNT_SEMANTICS_NOT_ESTABLISHED")
+    source = count_model.get("source")
+    if not isinstance(source, dict) or not source:
+        issues.append("COUNT_MODEL_SOURCE_LINK_MISSING")
+    if not (provenance.get("source_url") or provenance.get("reference_doi")):
+        issues.append("COUNT_MODEL_DATASET_SOURCE_MISSING")
+    protocol_models = count_model.get("protocols")
+    if not isinstance(protocol_models, dict):
+        protocol_models = {}
+        issues.append("PROTOCOL_COUNT_MODELS_MISSING")
+    observed_protocols = sorted(protocols.astype(str).unique())
+    unsupported = [
+        protocol for protocol in observed_protocols
+        if str(protocol_models.get(protocol, "")).lower() != "umi"
+    ]
+    if unsupported:
+        issues.append("PROTOCOL_UMI_SEMANTICS_NOT_ESTABLISHED:" + ",".join(unsupported))
+    return {
+        "status": "PASS" if not issues else "BLOCKED",
+        "umi_counts_verified": not issues,
+        "numeric_shape_is_not_umi_evidence": True,
+        "semantics": count_model.get("semantics"),
+        "protocols": {protocol: protocol_models.get(protocol) for protocol in observed_protocols},
+        "provenance_path": str(provenance_path.resolve()),
+        "provenance_sha256": _sha256(provenance_path) if provenance_path.is_file() else None,
+        "issues": issues,
+    }
+
+
+def _artifact_binding(path: Path) -> dict[str, str]:
+    resolved = path.resolve()
+    repo_root = Path(__file__).resolve().parents[2]
+    try:
+        source_id = resolved.relative_to(repo_root).as_posix()
+    except ValueError:
+        source_id = str(resolved)
+    return {"source_id": source_id, "sha256": _sha256(resolved)}
+
+
 def _log_normalize(counts: sparse.csr_matrix, target_sum: float = 1e4) -> sparse.csr_matrix:
     totals = np.asarray(counts.sum(axis=1)).ravel().astype(float)
     scale = np.divide(target_sum, totals, out=np.zeros_like(totals), where=totals > 0)
@@ -376,6 +437,7 @@ def run(
     seed: int = 17,
     run_harmony: bool = True,
     contract_path: Path | None = None,
+    provenance_path: Path | None = None,
 ) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     adata = ad.read_h5ad(input_path)
@@ -386,6 +448,12 @@ def run(
     counts = _counts(adata)
     protocols = adata.obs["protocol"].astype(str).reset_index(drop=True)
     identities = adata.obs["mixology_identity"].astype(str).reset_index(drop=True)
+    count_model = _count_model_evidence(
+        input_path,
+        provenance_path or input_path.with_suffix(".provenance.json"),
+        protocols,
+    )
+    candidate_assumptions = dict.fromkeys(CANDIDATES, count_model["umi_counts_verified"])
     if protocols.nunique() < 3 or identities.nunique() < 2:
         raise ValueError("At least three protocols and two identities are required.")
     selected_candidate, product_policy = _run_product_policy(adata)
@@ -455,6 +523,7 @@ def run(
                 "dataset": "public_mixology",
                 "candidate": candidate,
                 "selected": candidate == selected_candidate,
+                "assumptions_satisfied": candidate_assumptions[candidate],
                 "preregistered_task_utility": float(
                     heldout["identity_balanced_accuracy"].mean()
                 ),
@@ -483,6 +552,15 @@ def run(
         max_regret=float(primary_contract.get("max_held_out_regret", 0.05)),
         max_biology_loss=float(primary_contract.get("max_biology_loss", 0.02)),
     )
+    if not count_model["umi_counts_verified"]:
+        acceptance["status"] = "BLOCKED"
+        acceptance["assumption_issues"] = count_model["issues"]
+        for dataset_result in acceptance["datasets"]:
+            dataset_result.update(
+                status="BLOCKED",
+                reason="Source-linked UMI/count-model semantics were not established.",
+                regret=None,
+            )
 
     baseline_a, baseline_b = full_embeddings["standard_unintegrated"]
     baseline_metrics = _embedding_metrics(baseline_a, identities, protocols, seed=seed)
@@ -555,8 +633,15 @@ def run(
     pd.DataFrame(integration_rows).to_csv(integration_path, sep="\t", index=False)
 
     report = {
-        "schema_version": "sclucid_mixology_preprocess_benchmark_v1",
+        "schema_version": "sclucid_mixology_preprocess_benchmark_v1.2",
         "status": "REVIEW",
+        "variant": {"n_top_genes": int(n_top_genes), "n_pcs": int(n_pcs), "seed": int(seed)},
+        "candidate_assumption_evidence": {
+            **count_model,
+            "input": "non_negative_integer_like_counts_with_source_linked_count_model",
+            "candidates": candidate_assumptions,
+            "silent_fallback_count": 0,
+        },
         "dataset": "public_mixology",
         "dataset_registry_id": "scmixology_gse118767",
         "preregistered_endpoint_ids": [
@@ -594,9 +679,12 @@ def run(
             ],
         },
         "artifacts": {
-            "fold_metrics": str(fold_path),
-            "candidate_metrics": str(candidate_path),
-            "integration_pareto": str(integration_path),
+            "fold_metrics": _artifact_binding(fold_path),
+            "candidate_metrics": _artifact_binding(candidate_path),
+            "integration_pareto": _artifact_binding(integration_path),
+            "count_model_provenance": _artifact_binding(
+                Path(count_model["provenance_path"])
+            ),
         },
         "next_action": (
             "Investigate held-out regret before changing the simple baseline."
@@ -633,6 +721,7 @@ def main() -> int:
     parser.add_argument("--n-pcs", type=int, default=30)
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--no-harmony", action="store_true")
+    parser.add_argument("--provenance", type=Path, default=None)
     parser.add_argument(
         "--contract",
         type=Path,
@@ -647,6 +736,7 @@ def main() -> int:
         seed=args.seed,
         run_harmony=not args.no_harmony,
         contract_path=args.contract,
+        provenance_path=args.provenance,
     )
     print(json.dumps({"status": report["status"], "output_dir": str(args.output_dir)}, indent=2))
     return 0

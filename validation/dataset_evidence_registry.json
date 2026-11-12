@@ -2,6 +2,7 @@
   "schema_name": "scLucidDatasetEvidenceRegistry",
   "schema_version": "1.2.0",
   "last_verified": "2026-08-20",
+  "evaluation_semantics": "validation/evaluation_semantics.json",
   "status_semantics": {
     "GT-A": "experimental or externally measured truth",
     "GT-B": "controlled identity, mixture, treatment, or protocol truth",
@@ -617,20 +618,93 @@
     },
     {
       "dataset_id": "zheng_facs_mixtures",
-      "display_name": "Zheng FACS-sorted PBMC mixtures",
+      "display_name": "Zheng enriched PBMC mixtures (library-label proxy)",
       "priority": "P1",
       "release_scope": "analysis_annotation_truth",
       "modules": ["preprocess", "analysis"],
       "truth_types": ["GT-A"],
-      "truth_detail": "Pre-sorted PBMC populations combined into known equal and unequal mixtures.",
+      "truth_detail": "Bead-enriched PBMC libraries from Donor A with FACS purity QC; library identity is an experimental proxy, not independently measured per-cell truth. EH1532 broad-label pilot completed; historical and donor-generalization endpoints not established.",
       "accessions": [{"repository": "Bioconductor", "id": "DuoClustering2018::Zhengmix4eq/4uneq/8eq", "url": "https://www.bioconductor.org/packages/release/data/experiment/html/DuoClustering2018.html"}],
       "download": {"raw_reads": "SOURCE_10X_COLLECTION_REVIEW", "raw_counts": "AVAILABLE_EXPERIMENTHUB", "processed": "AVAILABLE_EXPERIMENTHUB"},
       "license": {"status": "REVIEW", "identifier": "Bioconductor package and source-data terms must be checked separately", "url": "https://www.bioconductor.org/packages/release/data/experiment/html/DuoClustering2018.html", "redistribution": "DO_NOT_BUNDLE_UNTIL_REVIEWED"},
-      "local_path": null,
-      "required_metadata": ["facs_cell_type", "mixture_id", "expected_proportion", "cell_barcode"],
+      "local_path": "data/external/zheng_enriched/prepared/counts.h5ad",
+      "required_metadata": ["enriched_library_identity", "mixture_id", "expected_proportion", "cell_barcode", "source_cell_id_mapping"],
       "validation_objectives": ["annotation accuracy", "rare-class behavior", "composition recovery"],
       "endpoint_ids": ["pp_identity_preservation", "an_annotation_accuracy", "an_composition"],
-      "limitations": ["FACS labels can contain sorting impurity and the artificial mixtures do not represent tumor states."]
+      "limitations": ["Enrichment labels can contain impurity; FACS purity QC is not per-cell identity truth.", "One donor; cell type and enrichment library are confounded. Artificial mixtures do not represent tumor states.", "Only four broad-label proxy endpoints were run; T enrichment groups are overlapping, so subtype accuracy is not established."]
+    },
+    {
+      "dataset_id": "hao2021_citeseq_annotation",
+      "display_name": "Hao PBMC CITE-seq donor-held-out annotation benchmark",
+      "priority": "P1",
+      "release_scope": "analysis_annotation_truth",
+      "modules": ["analysis"],
+      "truth_types": ["SS", "GT-A"],
+      "truth_detail": "Author WNN RNA+ADT labels are silver. Measured ADT provides independent phenotype evidence, but development-calibrated CD4/CD8 protein gates are incomplete proxies, not certified cell-identity gold labels. Six baseline test donors evaluated without tuning on their predictions.",
+      "accessions": [{"repository": "GEO", "id": "GSE164378", "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE164378"}, {"repository": "Zenodo", "id": "22883697", "url": "https://zenodo.org/records/22883697"}],
+      "download": {"raw_reads": "SOURCE_GEO", "raw_counts": "DOWNLOADED_H5AD", "processed": "LOCAL_BASELINE_SUBSET"},
+      "license": {"status": "EXPLICIT_OPEN", "identifier": "CC-BY-4.0 (Zenodo export)", "url": "https://zenodo.org/records/22883697", "redistribution": "MATRICES_NOT_BUNDLED"},
+      "local_path": "data/external/hao_citeseq/prepared/counts.h5ad",
+      "required_metadata": ["donor", "time", "split", "source_cell_id_mapping", "author_celltype.l2", "protein_gate_provenance"],
+      "validation_objectives": ["donor-wise hierarchical annotation", "closely related subtypes", "held-out NK and CD8 candidate branches", "in-panel versus out-of-panel rejection", "independent protein phenotype check"],
+      "endpoint_ids": ["an_annotation_accuracy"],
+      "limitations": ["Author references share RNA marker information with the methods.", "One study; only baseline day 0 and 2000 deterministically sampled cells per donor; six test donors.", "Protein-only gates cover a selected subset and CCR7 is absent, so protein naive/memory truth is not established.", "Historical baseline and manual review efficiency not measured. Current native method shows major lineage and OOD failure modes; this is not a release-acceptance PASS."]
+    },
+    {
+      "dataset_id": "kotliarov2020_annotation_independent",
+      "display_name": "Kotliarov baseline PBMC independent annotation before/after comparison",
+      "priority": "P1",
+      "release_scope": "analysis_annotation_truth",
+      "modules": [
+        "analysis"
+      ],
+      "truth_types": [
+        "GT-A"
+      ],
+      "truth_detail": "Independent study with measured ADT phenotype proxies only, not complete gold cell identities. No author identity labels in raw input. Frozen primary gates plus ADT-QC-motivated T-only sensitivity; all annotation parameters selected only on Hao P1/P2.",
+      "accessions": [
+        {
+          "repository": "Figshare",
+          "id": "11349761",
+          "url": "https://nih.figshare.com/articles/dataset/11349761"
+        }
+      ],
+      "download": {
+        "raw_reads": "SOURCE_PUBLICATION",
+        "raw_counts": "DOWNLOADED_SEURAT2",
+        "processed": "LOCAL_BASELINE_HASH_SUBSET"
+      },
+      "license": {
+        "status": "EXPLICIT_OPEN",
+        "identifier": "CC-BY-4.0",
+        "url": "https://nih.figshare.com/articles/dataset/11349761",
+        "redistribution": "MATRICES_NOT_BUNDLED"
+      },
+      "local_path": "data/external/kotliarov2020_annotation/prepared/counts.h5ad",
+      "required_metadata": [
+        "donor",
+        "batch",
+        "timepoint",
+        "source_cell_id_mapping",
+        "protein_gate_provenance"
+      ],
+      "validation_objectives": [
+        "independent-study before/after annotation",
+        "hierarchical fallback",
+        "held-out NK/CD8 candidate branches",
+        "rejection versus known-class coverage",
+        "protein-reference sensitivity"
+      ],
+      "endpoint_ids": [
+        "an_annotation_accuracy"
+      ],
+      "limitations": [
+        "Twenty baseline donors and 1000 hash-sampled cells each; 300 runs completed.",
+        "Primary protein gates cover 4996 lineage cells and only 116 CD4 cells; CD14 lacks high-posterior positives; no Monocyte reference.",
+        "CCR7 fails reference QC, so naive truth is unavailable; CD56 gate may partly reflect detection.",
+        "T-only sensitivity is an added reference analysis, not a replacement primary endpoint.",
+        "Consensus reduces OOD wrong assignment but loses coverage and T-family resolution. Experimental optional feature; NOT a release-acceptance PASS."
+      ]
     },
     {
       "dataset_id": "baron2016_pancreas",

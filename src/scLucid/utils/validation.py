@@ -621,6 +621,69 @@ def record_preprocessed_handoff(adata: AnnData, *, config: Dict[str, Any]) -> Di
     return record
 
 
+def _annotation_evidence_stage_state(adata: AnnData, stage: str, config: Dict[str, Any]) -> dict:
+    """Fingerprint Step2 inputs and its actual source evidence at review boundaries."""
+    import pandas as pd
+
+    def frame_digest(frame):
+        values = pd.util.hash_pandas_object(frame.astype(str), index=True).to_numpy().tobytes()
+        return hashlib.sha256(str(list(frame.columns)).encode() + values).hexdigest()
+
+    def canonical(value):
+        if isinstance(value, pd.DataFrame):
+            return {"dataframe": frame_digest(value)}
+        if isinstance(value, dict):
+            return {str(k): canonical(v) for k, v in value.items()}
+        if isinstance(value, (list, tuple, np.ndarray)):
+            return [canonical(v) for v in value]
+        if isinstance(value, np.generic):
+            return value.item()
+        return value
+
+    def digest(value):
+        return hashlib.sha256(json.dumps(canonical(value), sort_keys=True, default=str).encode()).hexdigest()
+
+    columns = [config["sample_key"], config["cluster_key"]]
+    if stage == "marker" and config["enabled"] and config["reference_enabled"]:
+        columns += ["celltypist_predicted_labels", "celltypist_conf_score"]
+    inputs = dict(config=config, cells=frame_digest(adata.obs[columns]),
+                  features=list(adata.var_names),
+                  species=adata.uns.get("notebook_project", {}).get("species"),
+                  expression=_matrix_fingerprint(adata.layers[config["layer"]]))
+    namespace = adata.uns.get("sclucid", {}).get("analysis", {}).get("annotation", {})
+    if stage == "celltypist":
+        outputs = {
+            "predictions": adata.obs[[c for c in adata.obs if c.startswith("celltypist_")]],
+            "params": {k: namespace[k] for k in ("celltypist_results", "out_of_reference_warning")
+                       if k in namespace},
+        }
+    else:
+        outputs = {k: v for k, v in namespace.items()
+                   if k.startswith(("hierarchical_marker", "marker_annotation_evidence", "annotation_review_table"))}
+    return dict(config_json=json.dumps(config, sort_keys=True),
+                input_signature=digest(inputs), output_signature=digest(outputs))
+
+
+def _require_annotation_evidence_binding(adata: AnnData) -> None:
+    """Check new Step2 evidence records while accepting legacy reviewed checkpoints."""
+    review = adata.uns.get("annotation_review", {})
+    if "evidence_signature" not in review:
+        return
+    records = adata.uns.get("annotation_evidence_run", {})
+    signature = hashlib.sha256(
+        json.dumps(records, sort_keys=True, default=str).encode()
+    ).hexdigest()
+    if set(records) != {"celltypist", "marker"} or signature != review["evidence_signature"]:
+        raise ValueError("Annotation evidence changed after review; return to Step2.")
+    for stage, record in records.items():
+        try:
+            actual = _annotation_evidence_stage_state(adata, stage, json.loads(record["config_json"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Annotation {stage} evidence cannot be verified; return to Step2.") from exc
+        if record != actual:
+            raise ValueError(f"Annotation {stage} evidence changed after review; return to Step2.")
+
+
 def require_notebook_handoff(
     adata: AnnData, *, data_dir, manifest_sha256: str, require_annotation: bool = False,
     require_current_annotation: bool = False,
@@ -666,10 +729,12 @@ def require_notebook_handoff(
         signature = hashlib.sha256(values).hexdigest()
         if not review.get("reviewed", False) or review.get("signature") != signature:
             raise ValueError("Annotation review missing or stale; return to Step2.")
+        _require_annotation_evidence_binding(adata)
         if require_current_annotation:
             current = read_h5ad(data_dir / "Step2-sce_annotated.h5ad")
             validate_preprocessed_handoff(current, analysis_rep=rep, require_review=True)
             current_review = current.uns.get("annotation_review", {})
+            _require_annotation_evidence_binding(current)
             current_columns = list(current_review.get("signature_columns", []))
             if (
                 not current_columns
@@ -686,6 +751,7 @@ def require_notebook_handoff(
                 current_review.get("signature") != current_signature
                 or current_signature != signature
                 or current_columns != columns
+                or current_review.get("evidence_signature") != review.get("evidence_signature")
                 or current.uns.get("notebook_project", {}).get("preprocess_run_id") != actual_id
             ):
                 raise ValueError(

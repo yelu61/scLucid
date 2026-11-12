@@ -13,7 +13,11 @@ from sklearn.mixture import GaussianMixture
 
 from ...decision import DecisionCard, QCPolicy, RunEvidence
 from ...utils.context import AnalysisContext, infer_analysis_context
-from ...utils.helpers import _policy_input_fingerprint, assert_raw_counts
+from ...utils.helpers import (
+    _policy_input_fingerprint,
+    _policy_output_fingerprint,
+    assert_raw_counts,
+)
 from ...utils.sanitize import sanitize_for_hdf5
 
 _PROFILE_RULES = {
@@ -774,6 +778,7 @@ def apply_evidence_calibrated_qc(adata: AnnData, policy: QCPolicy) -> RunEvidenc
         "n_removed": n_before - n_after,
         "n_review": len(policy.review_obs_names),
         "claim_boundary": policy.claim_boundary,
+        "output_fingerprint": _policy_output_fingerprint(result, stage="qc"),
     }
     result.uns.setdefault("sclucid", {}).setdefault("qc", {})["policy_run_evidence"] = (
         sanitize_for_hdf5(serializable)

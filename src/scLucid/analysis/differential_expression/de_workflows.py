@@ -181,9 +181,10 @@ def characterize_clusters(
         enrichment_method_to_summarize: Enrichment method to prioritize in summaries
 
     Returns:
-        Modified AnnData with results in adata.uns[key_added]
+        Modified AnnData with results in `adata.uns[key_added]`
 
     Example:
+        ```python
         >>> adata = characterize_clusters(
         ...     adata,
         ...     groupby="leiden",
@@ -194,6 +195,7 @@ def characterize_clusters(
         >>> cluster0 = adata.uns["cluster_characterization"]["results"]["0"]
         >>> cluster0_markers = cluster0["top_de_genes"]
         >>> cluster0_pathways = cluster0["enrichment_ora"]
+        ```
     """
     log.info(f"Characterizing clusters in '{groupby}'...")
 
@@ -371,12 +373,14 @@ def summarize_markers_and_enrichment(
         Dictionary mapping cluster names to markdown summaries
 
     Example:
+        ```python
         >>> summaries = summarize_markers_and_enrichment(
         ...     adata,
         ...     groupby="leiden",
         ...     summary_file="cluster_summaries.md"
         ... )
         >>> print(summaries["0"])
+        ```
         ### Cluster 0
         **Top Markers**: CD3D, CD3E, CD3G, IL7R, TRAC
         **Top ORA Pathways**: T cell activation, T cell differentiation, ...

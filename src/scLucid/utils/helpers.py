@@ -126,6 +126,20 @@ def _matrix_fingerprint(matrix) -> str:
     return digest.hexdigest()
 
 
+def _value_digest(values) -> str:
+    """Hash values without depending on categorical codes or unused levels."""
+    digest = hashlib.sha256()
+    for value in values:
+        if pd.isna(value):
+            value = None
+        elif isinstance(value, np.generic):
+            value = value.item()
+        encoded = json.dumps(value, ensure_ascii=False, default=str).encode("utf-8")
+        digest.update(len(encoded).to_bytes(8, "little"))
+        digest.update(encoded)
+    return digest.hexdigest()
+
+
 def _policy_input_fingerprint(
     adata: AnnData, *, context=None, obs_keys=(), var_keys=(),
 ) -> Dict[str, Any]:
@@ -148,21 +162,9 @@ def _policy_input_fingerprint(
     obs_keys = sorted(set(obs_keys) | {key for key in context_keys.values() if key})
     var_keys = sorted(set(var_keys))
 
-    def value_digest(values):
-        digest = hashlib.sha256()
-        for value in values:
-            if pd.isna(value):
-                value = None
-            elif isinstance(value, np.generic):
-                value = value.item()
-            encoded = json.dumps(value, ensure_ascii=False, default=str).encode("utf-8")
-            digest.update(len(encoded).to_bytes(8, "little"))
-            digest.update(encoded)
-        return digest.hexdigest()
-
     def metadata_digest(frame, keys):
         return {
-            key: {"present": key in frame, "sha256": value_digest(frame[key]) if key in frame else ""}
+            key: {"present": key in frame, "sha256": _value_digest(frame[key]) if key in frame else ""}
             for key in keys
         }
 
@@ -174,13 +176,59 @@ def _policy_input_fingerprint(
         "schema_version": "sclucid_policy_input_v2",
         "n_obs": int(adata.n_obs),
         "n_vars": int(adata.n_vars),
-        "obs_names_sha256": value_digest(adata.obs_names),
-        "var_names_sha256": value_digest(adata.var_names),
+        "obs_names_sha256": _value_digest(adata.obs_names),
+        "var_names_sha256": _value_digest(adata.var_names),
         "matrix_source": "layers[counts]" if "counts" in adata.layers else "X",
         "matrix_sha256": _matrix_fingerprint(adata.layers.get("counts", adata.X)),
         "context_keys": context_keys,
         "obs_metadata": metadata_digest(adata.obs, obs_keys),
         "var_metadata": metadata_digest(adata.var, var_keys),
+    }
+
+
+def _policy_output_fingerprint(adata: AnnData, *, stage: str) -> Dict[str, Any]:
+    """Bind the actual QC/Preprocess output, not only the final file hash.
+
+    The core fields are directly comparable with a downstream policy input
+    fingerprint. All cell/feature metadata and persistent matrix spaces are
+    included; ``uns`` is excluded because it contains the evidence link itself.
+    Sparse matrices remain sparse while hashing.
+    """
+    if stage not in {"qc", "preprocess"}:
+        raise ValueError(f"Unsupported policy output stage: {stage!r}")
+    core = _policy_input_fingerprint(
+        adata,
+        obs_keys=tuple(adata.obs.columns),
+        var_keys=tuple(adata.var.columns),
+    )
+    matrix_groups = {
+        "X": {
+            "present": adata.X is not None,
+            "sha256": _matrix_fingerprint(adata.X) if adata.X is not None else "",
+        },
+        "layers": {key: _matrix_fingerprint(value) for key, value in adata.layers.items()},
+        "obsm": {key: _matrix_fingerprint(value) for key, value in adata.obsm.items()},
+        "varm": {key: _matrix_fingerprint(value) for key, value in adata.varm.items()},
+        "obsp": {key: _matrix_fingerprint(value) for key, value in adata.obsp.items()},
+        "varp": {key: _matrix_fingerprint(value) for key, value in adata.varp.items()},
+    }
+    raw = adata.raw
+    return {
+        "schema_version": "sclucid_policy_output_v1",
+        "stage": stage,
+        **{key: core[key] for key in (
+            "n_obs", "n_vars", "obs_names_sha256", "var_names_sha256",
+            "matrix_source", "matrix_sha256",
+        )},
+        "obs_metadata": core["obs_metadata"],
+        "var_metadata": core["var_metadata"],
+        "matrices": matrix_groups,
+        "raw": {
+            "present": raw is not None,
+            "n_vars": int(raw.n_vars) if raw is not None else 0,
+            "var_names_sha256": _value_digest(raw.var_names) if raw is not None else "",
+            "X_sha256": _matrix_fingerprint(raw.X) if raw is not None else "",
+        },
     }
 
 

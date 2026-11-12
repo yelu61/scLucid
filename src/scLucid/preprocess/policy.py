@@ -18,7 +18,11 @@ from anndata import AnnData
 
 from ..decision import DecisionCard, PreprocessPolicy, RunEvidence
 from ..utils.context import AnalysisContext, infer_analysis_context
-from ..utils.helpers import _policy_input_fingerprint, assert_raw_counts
+from ..utils.helpers import (
+    _policy_input_fingerprint,
+    _policy_output_fingerprint,
+    assert_raw_counts,
+)
 from ..utils.sanitize import sanitize_for_hdf5
 from .config import HVGConfig, IntegrationConfig, NormalizationConfig
 from .hvg import find_hvgs
@@ -451,6 +455,13 @@ def apply_preprocess_policy(
     representation_contract["integrated_rep"] = integrated_rep
     representation_contract["graph_rep"] = f"obsm[{graph_rep}]"
     representation_contract["discovery_temporary_contract"] = discovery_temporary_contract
+    qc_namespace = result.uns.get("sclucid", {}).get("qc", {})
+    upstream_evidence = {}
+    if isinstance(qc_namespace, dict) and "policy_run_evidence" in qc_namespace:
+        qc_compact = qc_namespace["policy_run_evidence"]
+        if not isinstance(qc_compact, dict):
+            raise ValueError("QC compact evidence must be a mapping before Preprocess apply.")
+        upstream_evidence["qc"] = sanitize_for_hdf5(dict(qc_compact))
     run_id = f"PPR-{uuid.uuid4().hex[:12]}"
     serializable = {
         "schema_version": "RunEvidence-0.1-draft",
@@ -465,6 +476,8 @@ def apply_preprocess_policy(
         "representation_contract": representation_contract,
         "discovery_temporary_contract": discovery_temporary_contract,
         "claim_boundary": policy.claim_boundary,
+        "upstream_evidence": upstream_evidence,
+        "output_fingerprint": _policy_output_fingerprint(result, stage="preprocess"),
     }
     preprocess_ns = result.uns.setdefault("sclucid", {}).setdefault("preprocess", {})
     preprocess_ns["representation_contract"] = sanitize_for_hdf5(representation_contract)

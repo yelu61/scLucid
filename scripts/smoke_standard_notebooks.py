@@ -172,6 +172,8 @@ def notebook_fixtures(root: Path, *, annotation: bool, malignancy: bool) -> dict
             {
                 "RUN_CELLTYPIST": True,
                 "CELLTYPIST_MODEL": str(root / "synthetic_celltypist.pkl"),
+                "RUN_MARKER_EVIDENCE": True,
+                "ANNOTATION_MARKER_FILE": str(root / "synthetic_annotation_markers.toml"),
                 "RUN_SPLIT": True,
                 "SPLIT_FILTERS": lambda scope: {scope["CELLTYPE_KEY"]: ["population_A"]},
                 "SUBSET_HVG_N_TOP": 100,
@@ -260,6 +262,10 @@ def run_smoke(root: Path, *, annotation: bool = False, malignancy: bool = False)
         labels = np.tile(["population_A"] * 30 + ["population_B"] * 30, 6)
         model = celltypist.train(training, labels=labels, n_jobs=1, max_iter=100)
         model.write(str(root / "synthetic_celltypist.pkl"))
+        (root / "synthetic_annotation_markers.toml").write_text(
+            '[[identity]]\nname="population_A"\nmarkers=["G0"]\n'
+            '[[identity]]\nname="population_B"\nmarkers=["G25"]\n'
+        )
 
     fixtures_by_name = notebook_fixtures(root, annotation=annotation, malignancy=malignancy)
     paths = standard_notebooks()
@@ -311,9 +317,13 @@ def run_smoke(root: Path, *, annotation: bool = False, malignancy: bool = False)
             check_fixture_coverage(fixtures, consumed)
             if annotation and path.name == NOTEBOOK_NAMES[1]:
                 assert "celltypist_predicted_labels" in namespace["adata"].obs
+                assert "annotation_evidence_run" in namespace["adata"].uns
+                assert (namespace["RESULTS_DIR"] / "annotation_review_decisions.csv").is_file()
                 assert namespace["sub"].n_obs < namespace["adata"].n_obs
                 assert namespace["sub"].n_vars == namespace["adata"].n_vars
                 assert "annotation_review" not in namespace["sub"].uns
+                assert "annotation_evidence_run" not in namespace["sub"].uns
+                assert "parent_annotation_evidence" in namespace["sub"].uns
                 assert "subcluster" in namespace["sub"].obs
             if path.name == NOTEBOOK_NAMES[1]:
                 report["malignancy_branch_executed"] = malignancy
@@ -406,7 +416,7 @@ def main(argv=None):
     parser.add_argument(
         "--annotation",
         action="store_true",
-        help="Exercise a local synthetic CellTypist model and split/reclustering",
+        help="Exercise local CellTypist, marker evidence, reviewed handoff and split/reclustering",
     )
     args = parser.parse_args(argv)
     root = Path(tempfile.mkdtemp(prefix="sclucid-notebook-smoke-"))

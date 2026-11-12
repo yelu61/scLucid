@@ -58,10 +58,13 @@ def run_enrichment(
                 "gsea": DataFrame with GSEA results
             },
             "cluster2": {...},
+            ```python
             ...
+            ```
         }
 
     Example:
+        ```python
         >>> config = EnrichmentConfig(
         ...     de_key="rank_genes_groups_filtered_df",
         ...     mode="offline",
@@ -73,10 +76,11 @@ def run_enrichment(
         >>>
         >>> # Access cluster 0 ORA results:
         >>> cluster0_ora = enr_results["0"]["ora"]
+        ```
 
     Notes:
         - Offline mode requires GMT files in scLucid/resources/
-        - Results stored at: adata.uns['sclucid']['analysis']['de']['{key_added}']
+        - Results stored at: `adata.uns['sclucid']['analysis']['de']['{key_added}']`
         - ORA uses the explicit background gene list. Strict ORA requires one;
           otherwise all genes in adata remain the compatibility default.
         - de_threshold ORA selects by adjusted p-value and signed effect;
@@ -442,8 +446,10 @@ def export_enrichment_results(
         output_path: Output Excel file path
 
     Example:
+        ```python
         >>> run_enrichment(adata, groupby="leiden", config=enr_config)
         >>> export_enrichment_results(adata, output_path="enrichment.xlsx")
+        ```
     """
     root = adata.uns.get("sclucid", {}).get("analysis", {}).get("de", {})
 
@@ -543,10 +549,13 @@ def batch_celltype_deg_enrichment(
                 "enr_down": Enrichr object,
                 "n_cells": int
             },
+            ```python
             ...
+            ```
         }
 
     Example:
+        ```python
         >>> results = batch_celltype_deg_enrichment(
         ...     adata,
         ...     celltype_col="celltype",
@@ -557,6 +566,7 @@ def batch_celltype_deg_enrichment(
         ...     min_log2fc=1.0,
         ...     max_padj=0.01
         ... )
+        ```
     """
     # Create output directory
     Path(outdir).mkdir(parents=True, exist_ok=True)

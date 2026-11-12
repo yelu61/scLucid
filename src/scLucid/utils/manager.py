@@ -1537,8 +1537,17 @@ def load_gene_set_manager(
     case_sensitive: bool = True,
     kind: str = "functional_program",
     category: Optional[str] = None,
+    resolve_aliases: bool = False,
 ) -> Manager:
-    """Load a gene-set JSON resource into the unified marker ``Manager``."""
+    """Load a gene-set JSON resource into the unified marker ``Manager``.
+
+    By default, preserve published gene symbols. With ``resolve_aliases=True``,
+    apply only the resource's explicit ``symbol_aliases`` mapping, then
+    deduplicate using the manager case policy. The original and resolved lists
+    and applied mapping are retained in each affected entry's
+    ``symbol_resolution`` metadata. This does not rename expression features;
+    use it only when the expression matrix uses the target symbols.
+    """
     species = species.lower()
     genesets, geneset_metadata = _load_gene_set_payload(species=species, name=name)
 
@@ -1568,10 +1577,24 @@ def load_gene_set_manager(
         if sig_category:
             metadata["category"] = sig_category
         metadata.update(sig_metadata)
+        original_genes = list(genes)
+        aliases = sig_metadata.get("symbol_aliases", {}) if resolve_aliases else {}
+        if aliases:
+            genes = [aliases.get(gene, gene) for gene in genes]
+        markers = mgr._process_marker_list(genes)
+        if aliases:
+            metadata["symbol_resolution"] = {
+                "original_genes": original_genes,
+                "resolved_genes": markers.copy(),
+                "applied_aliases": {
+                    gene: aliases[gene] for gene in original_genes if gene in aliases
+                },
+                "case_sensitive": case_sensitive,
+            }
         cell = CellType(
             name=sig_name,
             color=None,
-            markers=mgr._process_marker_list(genes),
+            markers=markers,
             level="major",
             metadata=metadata,
         )

@@ -203,6 +203,24 @@ Analysis defaults:
   `robust_cov_type="nonrobust"` only for compatibility with ordinary OLS
   behavior
 
+## Malignant-cell ITH
+
+Use `scl.tumor.calculate_malignant_ith_scores` on an explicitly reviewed malignant
+population and a consistently built PC representation. Treat the output as
+within-specimen transcriptional dispersion, not a clone count or clinical
+classifier. A shared `obsm` key does not prove upstream comparability.
+
+The default outlier rule checks **all first three PCs** against their own mean
+± 3 SD intervals. Inspect `ith_score_unfiltered` alongside `ith_score` and the
+excluded cell identifiers in the returned table's `attrs`; rare biological
+states may otherwise be removed. Minimum cell counts are enforced after each
+exclusion stage, with insufficient samples retained as non-estimable rows.
+Preserve `attrs` separately when exporting CSV. Repeated specimens from the
+same patient remain dependent in downstream comparisons.
+
+See [Tumor API](../api/tumor.md) for the correction from the previous radial
+trimming rule, compatibility option, and exact centroid/SD conventions.
+
 ## Stage-Wise Uns Compaction
 
 `adata.uns["sclucid"]` is useful during review, but it can grow after
@@ -216,10 +234,16 @@ or writing a portable `.h5ad`:
 # Inspect first.
 scl.compact_sclucid_uns(adata, dry_run=True)
 
-# Keep review summaries, configs, artifacts, context, warnings, and contract
-# metadata; remove heavier intermediate result payloads.
-scl.compact_sclucid_uns(adata)
+# Keep compact run evidence, representation contracts and sidecar links.
+# Full QC/PP cards and policies are removed only after the saved H5AD and
+# referenced bundles verify as COMPLETE.
+scl.compact_sclucid_uns(adata, h5ad_path="run/final.h5ad")
 ```
+
+Without `h5ad_path`, full QC/Preprocess card/policy evidence is retained and
+reported under `preserved_unverified`; a path string or an unverified export does
+not authorize deletion. Use `verify_h5ad_run_evidence()` before relying on a moved
+or reloaded result. See [Evidence Persistence](../api/decision.md#qcpreprocess-evidence-persistence).
 
 Use `keep_keys=[...]` when a specific top-level module payload is still
 needed inside `uns`. For example, keep `"de"` during active marker

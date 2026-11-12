@@ -338,11 +338,30 @@ class AnnotationConfig(SclucidBaseConfig):
     model_config = ConfigDict(extra="ignore")
 
     cluster_key: str = Field(default="leiden_clusters")
+    expression_layer: Optional[str] = Field(
+        default=None,
+        description="Explicit nonnegative log1p-normalized expression layer; None selects X unless use_raw=True.",
+    )
+    use_raw: bool = Field(default=False, description="Explicitly use full-gene raw expression; requires expression_layer=None.")
+    min_score_margin: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    evidence_marker_method: Literal["overlap", "auroc_detection", "auroc_consensus"] = Field(
+        default="overlap", description="Marker backend used by the standard analysis evidence step."
+    )
+    evidence_hierarchical: bool = Field(
+        default=False, description="Refine the marker identity tree within accepted parent populations."
+    )
+    evidence_marker_options: Dict[str, Any] = Field(
+        default_factory=dict, description="Source-specific marker evidence thresholds; refinement_min_confidence/refinement_min_score_margin apply below roots only with evidence_hierarchical=True. Expression and routing arguments use their named config fields."
+    )
     marker_species: str = Field(default="human")
     marker_tissue: Optional[str] = Field(default=None)
     marker_states: Optional[List[str]] = Field(default=None)
     lineage_marker_config: Optional[str] = Field(default=None)
     subtype_marker_config: Optional[str] = Field(default=None)
+    subtype_parent_map: Optional[Dict[str, str]] = Field(
+        default=None,
+        description="Explicit subtype name to exact parent lineage mapping; unmapped candidates are excluded. Without this map, metadata/ancestry is used, or a target_lineage-scoped custom file.",
+    )
     state_marker_config: Optional[str] = Field(default=None)
     target_lineage: Optional[str] = Field(default=None)
     run_celltypist: bool = Field(default=False)

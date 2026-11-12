@@ -48,6 +48,7 @@ def _make_preprocessed_adata(n_obs=200, n_vars=500):
     sc.pp.normalize_total(adata, target_sum=1e4)
     sc.pp.log1p(adata)
     sc.pp.highly_variable_genes(adata, n_top_genes=50, flavor="seurat")
+    adata.layers["normalized"] = adata.X.copy()
     sc.pp.scale(adata)
     sc.tl.pca(adata, svd_solver="arpack")
     sc.pp.neighbors(adata)
@@ -64,6 +65,7 @@ def test_run_standard_analysis_passes_annotation_config():
         run_scoring=False,
         final_method="celltypist",
         celltypist_model="Immune_All_Low.pkl",
+        expression_layer="normalized",
     )
     workflow_config = AnalysisWorkflowConfig(
         clustering=ClusteringConfig(key_added="leiden_clusters"),
@@ -94,6 +96,7 @@ def test_run_standard_analysis_passes_dict_annotation_config():
             "key_added": "dict_cell_type",
             "run_scoring": False,
             "final_method": "celltypist",
+            "expression_layer": "normalized",
         },
     )
 

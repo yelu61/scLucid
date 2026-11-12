@@ -23,7 +23,8 @@ contract-only outcomes never satisfy an external scientific endpoint.
 
 `validation_outputs/current/` is the canonical generated release-gate evidence tree.
 Legacy and exploratory runners write to `validation_outputs/work/`; that tree is
-disposable and is never read as release evidence. A result enters `current/`
+not release evidence, but source-bound pilot and sensitivity artifacts are not
+automatically disposable. A result enters `current/`
 only through an explicit evidence-run binding and a regenerated maturity gate.
 
 Dated research-task pilot directories can retain source-bound local execution
@@ -35,6 +36,14 @@ PASS labels from metric snapshots. Current availability is recorded in the
 [roadmap](../docs/roadmap/index.md#current-evidence-availability).
 
 ## Research-task pilots
+
+The N1–N5 program runners now live in `validation/tumor/` (moved from `scripts/`
+on 2026-11-12): `validate_malignant_programs.py`, `validate_joint_meta_programs.py`,
+`validate_program_handoff.py`, `validate_program_project_reuse.py`,
+`validate_program_stability.py` and `summarize_program_stability.py`.
+Current invocation examples are maintained in [Tumor API](../docs/api/tumor.md).
+Historical manifests/phase records keep original source paths and hashes; the
+move does not regenerate evidence or establish exact-source replay of older runs.
 
 - [Q1 project example](../examples/02_key_api/q1_composition_state.py): requires
   an explicit specification, reviewed H5AD input and real precomputed state

@@ -72,7 +72,7 @@ def analyze_celltype_proportion(
     -------
     根据方法和 return_type 参数：
         - **Pseudo-bulk**: (prop_df, stat_df) 元组
-        - **scCODA**: AnnData（结果存储在 adata.uns['sclucid']['sccoda']）
+        - **scCODA**: AnnData（结果存储在 `adata.uns['sclucid']['sccoda']`）
 
     Raises:
     ------
@@ -84,6 +84,7 @@ def analyze_celltype_proportion(
     Examples:
     --------
     **示例 1: 自动推荐方法**
+    ```python
     >>> from scLucid.analysis import analyze_celltype_proportion
     >>>
     >>> # 自动选择最合适的方法
@@ -92,8 +93,10 @@ def analyze_celltype_proportion(
     ...     sample_col="sample",
     ...     condition_col="condition"
     ... )
+    ```
 
     **示例 2: 指定 Pseudo-bulk 方法**
+    ```python
     >>> from scLucid.analysis import ProportionConfig, analyze_celltype_proportion
     >>>
     >>> config = ProportionConfig(
@@ -107,16 +110,20 @@ def analyze_celltype_proportion(
     ...     config=config,
     ...     out_dir='./results'
     ... )
+    ```
 
     **示例 3: 使用 scCODA 方法**
+    ```python
     >>> result = analyze_celltype_proportion(
     ...     adata,
     ...     method='sccoda',
     ...     reference_cell_type='T_cells',
     ...     reference_level='control'
     ... )
+    ```
 
     **示例 4: 先推荐再分析**
+    ```python
     >>> from scLucid.analysis.proportion_methods import recommend_method
     >>>
     >>> # 步骤 1: 推荐方法
@@ -133,6 +140,7 @@ def analyze_celltype_proportion(
     ...     method=method,
     ...     config=config
     ... )
+    ```
 
     See Also:
     --------
@@ -158,7 +166,7 @@ def analyze_celltype_proportion(
         * stat_df: 统计检验结果（p-value, 效应量等）
 
     - **scCODA** 返回 AnnData:
-        * 结果存储在 adata.uns['sclucid']['sccoda']
+        * 结果存储在 `adata.uns['sclucid']['sccoda']`
         * 可使用对应的 summarise 函数提取结果
 
     **性能考虑**:
@@ -303,6 +311,7 @@ def analyze_all_methods(
 
     Examples:
     --------
+    ```python
     >>> from scLucid.analysis import analyze_all_methods
     >>>
     >>> results = analyze_all_methods(
@@ -314,6 +323,7 @@ def analyze_all_methods(
     >>> # 访问各方法结果
     >>> prop_df, stat_df = results['pseudobulk']
     >>> adata_sccoda = results['sccoda']
+    ```
 
     Notes:
     -----

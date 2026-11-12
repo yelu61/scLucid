@@ -11,6 +11,7 @@ evidence on every required dataset before the overall gate can pass.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -165,8 +166,20 @@ HEAD_METADATA: dict[str, dict[str, str]] = {
 }
 
 
-def _load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text())
+def _load_json(path: Path) -> tuple[dict[str, Any], list[str]]:
+    if not path.is_file():
+        return {}, ["MISSING_REPORT"]
+    try:
+        payload = json.loads(path.read_text())
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {}, ["INVALID_JSON"]
+    if not isinstance(payload, dict):
+        return {}, ["INVALID_REPORT_SHAPE"]
+    return payload, []
+
+
+def _sha256(path: Path) -> str | None:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 
 
 def _head_ids(design: Mapping[str, Any]) -> tuple[list[str], list[str]]:
@@ -265,14 +278,18 @@ def build_report(
     acceptance_contract_path: Path,
 ) -> dict[str, Any]:
     """Return head-level Preprocess readiness from exact required bindings."""
-    readiness = _load_json(readiness_path)
-    contract = _load_json(acceptance_contract_path)
+    readiness, upstream_issues = _load_json(readiness_path)
+    contract, contract_issues = _load_json(acceptance_contract_path)
     design = contract.get("preprocess_validation_design", {})
     if not isinstance(design, Mapping):
         design = {}
-    head_ids, contract_issues = _head_ids(design)
+    head_ids, design_issues = _head_ids(design)
+    contract_issues.extend(design_issues)
 
-    required_by_head = contract.get("required_endpoint_portfolio", {}).get("preprocess", {})
+    required_portfolio = contract.get("required_endpoint_portfolio", {})
+    if not isinstance(required_portfolio, Mapping):
+        required_portfolio = {}
+    required_by_head = required_portfolio.get("preprocess", {})
     if not isinstance(required_by_head, Mapping):
         required_by_head = {}
         contract_issues.append(
@@ -284,9 +301,49 @@ def build_report(
         for endpoint_id in extra_required_heads
     )
 
-    source_gates = readiness.get("endpoint_gates", {}).get("preprocess", {})
+    raw_endpoint_gates = readiness.get("endpoint_gates", {})
+    source_gates = (
+        raw_endpoint_gates.get("preprocess", {})
+        if isinstance(raw_endpoint_gates, Mapping)
+        else {}
+    )
     if not isinstance(source_gates, Mapping):
         source_gates = {}
+        upstream_issues.append("INVALID_SOURCE_GATE_COLLECTION")
+
+    if readiness:
+        if readiness.get("schema_version") != "sclucid_dataset_evidence_readiness_v1.2":
+            upstream_issues.append("SCHEMA_MISMATCH")
+        if readiness.get("registry_schema_status") != "PASS":
+            upstream_issues.append("REGISTRY_SCHEMA_NOT_PASSED")
+        module_integrity = readiness.get("artifact_integrity_by_module", {})
+        pp_integrity = (
+            module_integrity.get("preprocess", {})
+            if isinstance(module_integrity, Mapping)
+            else {}
+        )
+        if not isinstance(pp_integrity, Mapping) or pp_integrity.get("status") != "PASS":
+            upstream_issues.append("ARTIFACT_INTEGRITY_NOT_PASSED")
+        if readiness.get("source_acceptance_contract_sha256") != _sha256(
+            acceptance_contract_path
+        ):
+            upstream_issues.append("CONTRACT_HASH_MISMATCH")
+        source_portfolio = readiness.get("required_endpoint_portfolio", {})
+        if not isinstance(source_portfolio, Mapping) or source_portfolio.get(
+            "preprocess"
+        ) != required_by_head:
+            upstream_issues.append("BINDING_SET_MISMATCH")
+        expected_source_binding_count = sum(
+            len(datasets)
+            for endpoints in required_portfolio.values()
+            if isinstance(endpoints, Mapping)
+            for datasets in endpoints.values()
+            if isinstance(datasets, list)
+        )
+        if readiness.get("required_binding_count") != expected_source_binding_count:
+            upstream_issues.append("BINDING_COUNT_MISMATCH")
+        if set(source_gates) != set(required_by_head):
+            upstream_issues.append("SOURCE_ENDPOINT_SET_MISMATCH")
 
     heads: list[dict[str, Any]] = []
     for endpoint_id in head_ids:
@@ -359,7 +416,11 @@ def build_report(
         )
 
     blocked_heads = [head["endpoint_id"] for head in heads if head["status"] != "PASS"]
-    overall_status = "PASS" if heads and not blocked_heads and not contract_issues else "BLOCKED"
+    overall_status = (
+        "PASS"
+        if heads and not blocked_heads and not contract_issues and not upstream_issues
+        else "BLOCKED"
+    )
     next_action = next(
         (head["next_action"] for head in heads if head["status"] != "PASS"),
         (
@@ -369,10 +430,17 @@ def build_report(
         ),
     )
     return {
-        "schema_version": "sclucid_full_preprocess_validation_readiness_v1",
+        "schema_version": "sclucid_full_preprocess_validation_readiness_v1.1",
         "status": overall_status,
         "source_readiness": str(readiness_path),
+        "source_readiness_sha256": _sha256(readiness_path),
         "source_acceptance_contract": str(acceptance_contract_path),
+        "source_acceptance_contract_sha256": _sha256(acceptance_contract_path),
+        "required_endpoint_portfolio": {"preprocess": dict(required_by_head)},
+        "required_binding_count": sum(
+            len(datasets) for datasets in required_by_head.values() if isinstance(datasets, list)
+        ),
+        "upstream_issues": upstream_issues,
         "no_aggregate_quality_score": True,
         "passing_evidence_statuses": sorted(PASSING_EVIDENCE),
         "nonpassing_status_examples": [
@@ -426,8 +494,9 @@ def write_report(report: dict[str, Any], output_dir: Path) -> None:
             f"{head['evidence_class']} | {datasets} |"
         )
 
-    if report["contract_issues"]:
-        lines.extend(["", "## Contract issues", ""])
+    if report["upstream_issues"] or report["contract_issues"]:
+        lines.extend(["", "## Source and contract issues", ""])
+        lines.extend(f"- {issue}" for issue in report["upstream_issues"])
         lines.extend(f"- {issue}" for issue in report["contract_issues"])
 
     lines.extend(["", "## Evidence-head details", ""])

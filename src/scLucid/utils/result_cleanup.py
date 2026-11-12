@@ -6,6 +6,7 @@ and reclaim memory / disk space.
 """
 
 import logging
+from pathlib import Path
 from typing import Iterable, Optional
 
 import numpy as np
@@ -34,7 +35,13 @@ COMPACT_KEEP_KEYS = {
     "analysis_context",
     "tumor_aware_flags",
     "tumor_aware_notes",
+    "policy_run_evidence",
+    "representation_contract",
+    "evidence_bundle",
+    "upstream_evidence",
+    "risk_summary",
 }
+_FULL_SCIENTIFIC_EVIDENCE_KEYS = {"decision_card", "policy", "run_evidence"}
 
 
 def _estimate_size(obj) -> int:
@@ -146,12 +153,82 @@ def list_sclucid_modules(adata: AnnData) -> dict:
     return {k: _estimate_size(v) for k, v in sclucid.items()}
 
 
+def _normalize_h5ad_evidence_arrays(value):
+    """Normalize H5AD array representations without coercing unknown values."""
+    if isinstance(value, np.ndarray):
+        return _normalize_h5ad_evidence_arrays(value.tolist())
+    if isinstance(value, np.generic):
+        return _normalize_h5ad_evidence_arrays(value.item())
+    if isinstance(value, dict):
+        return {key: _normalize_h5ad_evidence_arrays(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_normalize_h5ad_evidence_arrays(item) for item in value]
+    return value
+
+
+def _current_export_identity(
+    adata: AnnData,
+    namespace: dict,
+    *,
+    module: str,
+    report: dict,
+) -> list[str]:
+    """Check that a verified export describes this exact in-memory evidence."""
+    from .evidence_bundle import _content_sha256
+    from .helpers import _policy_output_fingerprint
+
+    issues: list[str] = []
+
+    def check_content(value, expected, mismatch):
+        try:
+            observed = _content_sha256(_normalize_h5ad_evidence_arrays(value))
+        except (TypeError, ValueError) as exc:
+            issues.append(f"{mismatch} (unverifiable: {exc})")
+        else:
+            if observed != expected:
+                issues.append(mismatch)
+
+    compact = namespace.get("policy_run_evidence")
+    if not isinstance(compact, dict):
+        return ["CURRENT_COMPACT_EVIDENCE_MISSING"]
+    if compact.get("run_id") != report.get("run_id"):
+        issues.append("CURRENT_RUN_ID_MISMATCH")
+    if compact.get("policy_id") != report.get("policy_id"):
+        issues.append("CURRENT_POLICY_ID_MISMATCH")
+    check_content(
+        compact,
+        report.get("run_result_content_sha256"),
+        "CURRENT_COMPACT_EVIDENCE_CONTENT_MISMATCH",
+    )
+    if compact.get("output_fingerprint") != report.get("output_fingerprint"):
+        issues.append("CURRENT_OUTPUT_FINGERPRINT_MISMATCH")
+    elif report.get("primary_stage") == module:
+        try:
+            observed = _policy_output_fingerprint(adata, stage=module)
+        except (TypeError, ValueError) as exc:
+            issues.append(f"CURRENT_OUTPUT_FINGERPRINT_ERROR: {exc}")
+        else:
+            if _content_sha256(observed) != _content_sha256(report.get("output_fingerprint")):
+                issues.append("CURRENT_ADATA_OUTPUT_MISMATCH")
+    for key, report_field in (
+        ("decision_card", "decision_card_content_sha256"),
+        ("policy", "policy_content_sha256"),
+        ("run_evidence", "run_evidence_content_sha256"),
+    ):
+        if key in namespace:
+            check_content(
+                namespace[key], report.get(report_field), f"CURRENT_{key.upper()}_CONTENT_MISMATCH"
+            )
+    return issues
+
+
 def compact_sclucid_uns(
     adata: AnnData,
     modules: Optional[Iterable[str]] = None,
     *,
     keep_keys: Optional[Iterable[str]] = None,
     dry_run: bool = False,
+    h5ad_path: Optional[str | Path] = None,
 ) -> dict:
     """Prune heavy intermediate ``adata.uns['sclucid']`` entries stage by stage.
 
@@ -170,8 +247,11 @@ def compact_sclucid_uns(
         Additional per-module top-level keys to keep.
     dry_run
         If ``True``, report what would be removed without modifying ``adata``.
+    h5ad_path
+        Saved H5AD used to verify sidecar exports before full QC/Preprocess
+        card/policy evidence is removed. Without this path, such evidence is kept.
 
-    Returns
+    Returns:
     -------
     dict
         Summary with removed paths, preserved paths, and rough byte estimates.
@@ -182,6 +262,9 @@ def compact_sclucid_uns(
             "removed": [],
             "preserved": [],
             "estimated_bytes_removed": 0,
+            "preserved_unverified": [],
+            "preservation_reasons": {},
+            "verification": {},
             "dry_run": dry_run,
         }
 
@@ -195,6 +278,16 @@ def compact_sclucid_uns(
     preserved: list[str] = []
     modules_compacted: list[str] = []
     estimated_bytes = 0
+    preserved_unverified: list[str] = []
+    preservation_reasons: dict[str, str] = {}
+    verification: dict[str, dict] = {}
+
+    if h5ad_path is not None:
+        from .evidence_bundle import verify_h5ad_run_evidence
+
+        for module in modules_to_compact:
+            if module in {"qc", "preprocess"}:
+                verification[module] = verify_h5ad_run_evidence(h5ad_path, stage=module)
 
     for module in modules_to_compact:
         namespace = sclucid.get(module)
@@ -202,12 +295,38 @@ def compact_sclucid_uns(
             continue
 
         modules_compacted.append(module)
+        verified_export = verification.get(module, {}).get("status") == "COMPLETE"
+        identity_issues = (
+            _current_export_identity(
+                adata, namespace, module=module, report=verification[module]
+            )
+            if module in {"qc", "preprocess"} and verified_export
+            else []
+        )
         compact_namespace = {}
         for key, value in namespace.items():
             path = f"{module}.{key}"
-            if key in keys_to_keep:
+            retain_unverified = module in {"qc", "preprocess"} and (
+                (not verified_export and key in _FULL_SCIENTIFIC_EVIDENCE_KEYS)
+                or (verified_export and bool(identity_issues))
+            )
+            if key in keys_to_keep or retain_unverified:
                 compact_namespace[key] = value
                 preserved.append(path)
+                if retain_unverified and key not in keys_to_keep:
+                    preserved_unverified.append(path)
+                    if identity_issues:
+                        preservation_reasons[path] = (
+                            "Current object does not match the verified export: "
+                            + "; ".join(identity_issues)
+                        )
+                    else:
+                        preservation_reasons[path] = (
+                            "No saved H5AD path was supplied for sidecar verification."
+                            if h5ad_path is None
+                            else "Linked evidence verification did not return COMPLETE: "
+                            + "; ".join(verification.get(module, {}).get("issues", []))
+                        )
             else:
                 estimated_bytes += _estimate_size(value)
                 removed.append(path)
@@ -229,6 +348,9 @@ def compact_sclucid_uns(
         "removed": removed,
         "preserved": preserved,
         "estimated_bytes_removed": estimated_bytes,
+        "preserved_unverified": preserved_unverified,
+        "preservation_reasons": preservation_reasons,
+        "verification": verification,
         "dry_run": dry_run,
     }
 

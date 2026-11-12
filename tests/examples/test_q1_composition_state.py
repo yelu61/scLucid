@@ -79,6 +79,10 @@ def test_real_entrypoint_outputs_and_replay_guards(project):
     record = json.loads((output / "run.json").read_text())
     assert record["execution_status"] == "COMPLETED"
     assert record["scientific_performance"] == "NOT_EVALUATED"
+    assert record["design_branch"] == {
+        "id": "paired_two_condition", "version": 1,
+        "declaration": "legacy_method_mapping",
+    }
     assert record["biological_units"] == 6 and record["samples"] == 12
     assert record["figure_pages"] and (output / "figure_legends.txt").exists()
     table = pd.read_csv(output / "population_features.csv")
@@ -114,6 +118,53 @@ def test_bad_specs_fail_before_outputs(project, problem):
     with pytest.raises(ValueError):
         runpy.run_path(str(EXAMPLE))
     assert not output.exists()
+
+
+@pytest.mark.parametrize("branch", [
+    {"id": "between_group_paired_change", "version": 1},
+    {"id": "paired_two_condition", "version": 2},
+    {"id": "independent_two_condition", "version": 1},
+    {"id": "paired_two_condition", "version": True},
+    {"id": "paired_two_condition", "version": 1, "covariates": ["batch"]},
+    None,
+])
+def test_unsupported_branch_fails_before_reading_input(project, branch):
+    path, output, _ = project
+    spec = json.loads(path.read_text())
+    spec["design_branch"] = branch
+    spec["input_path"] = "missing_input.h5ad"
+    path.write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match="design_branch"):
+        runpy.run_path(str(EXAMPLE))
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("method,branch", [
+    ("paired_t", "paired_two_condition"),
+    ("welch", "independent_two_condition"),
+])
+def test_explicit_branch_preserves_estimates_and_is_exported(project, method, branch):
+    path, output, obj = project
+    spec = json.loads(path.read_text())
+    spec["design"]["method"] = method
+    if method == "welch":
+        spec["design"].pop("pairing_col")
+        # Give the independent-design control its own synthetic donor identities.
+        obj.obs["donor"] = obj.obs["sample"].astype(str)
+        obj.write_h5ad(path.parent / "input.h5ad")
+    path.write_text(json.dumps(spec))
+    legacy = interactive_project()
+    spec["design_branch"] = {"id": branch, "version": 1}
+    path.write_text(json.dumps(spec))
+    explicit = interactive_project()
+    pd.testing.assert_frame_equal(explicit["effects"], legacy["effects"])
+    explicit["plot_q1"] = lambda *args: []
+    exec(section(EXPORT), explicit)
+    exec(section(RECORD), explicit)
+    record = json.loads((output / "run.json").read_text())
+    assert record["design_branch"] == {**spec["design_branch"], "declaration": "explicit"}
+    assert json.loads((output / "specification.json").read_text()) == spec
+    assert branch in (output / "figure_legends.txt").read_text()
 
 
 def test_interactive_rebuild_cannot_export_previous_effects(project):
