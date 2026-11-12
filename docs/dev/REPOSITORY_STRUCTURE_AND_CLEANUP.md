@@ -2,8 +2,8 @@
 
 This note defines where active code, examples, tests, and validation assets
 belong. It is intentionally practical: when a file no longer fits one of these
-roles, archive or remove it instead of leaving another parallel workflow in the
-root tree.
+roles, consolidate or remove it instead of leaving another parallel workflow in
+the root tree. Age or a filename alone is not a deletion criterion.
 
 ## Top-Level Roles
 
@@ -11,12 +11,12 @@ root tree.
 |---|---|---|
 | `src/` | Package source code and public/private implementation modules. | Keep only maintained implementation code. Deprecated compatibility shims need tests and a removal note. |
 | `data/` | Local real-data fixtures and benchmark dataset manifests. | Keep manifests and small checked-in fixtures. Large downloaded/generated files stay ignored. |
-| `docs/` | User docs, API docs, design governance, roadmap, and archived provenance. | Current docs should point to one source of truth. Historical drafts belong in `docs/archive/`. |
+| `docs/` | User docs, API docs, design governance, roadmap, and retained provenance. | Remove superseded drafts after checking replacements/references; retain unique scientific and resource evidence. |
 | `examples/` | User-facing usage examples and notebooks. | Keep examples aligned with public APIs and current workflow contracts. |
 | `scripts/` | Maintained developer/user entrypoints that are not package APIs. | Keep only reusable entrypoints. One-off validation scripts should move into `validation/` or be removed. |
 | `tests/` | Unit, contract, integration, and smoke tests for current behavior. | Do not delete by age alone. Remove tests only when the protected behavior or compatibility promise is removed. |
 | `validation/` | Executable scientific benchmark runners and dataset registries. | This is the formal evidence layer. Keep runners current; generated outputs do not live here. |
-| `validation_outputs/` | Generated benchmark outputs. | Ignored by git. Keep only intentionally retained evidence packages; clean older rerun directories when superseded. |
+| `validation_outputs/` | Generated benchmark outputs. | Ignored does not mean disposable. Protect source-bound runs, negative results and claim/release dependencies; review references before any cleanup. |
 
 ## Scripts
 
@@ -58,11 +58,12 @@ the executable benchmark families that support scLucid's scientific claims:
 - preprocess layer-contract, HVG preservation, batch diagnostic, and graph
   stability evidence;
 - analysis annotation, pseudobulk DE, and proportion consistency evidence.
+- tumor program discovery, projection, handoff and stability pilots under
+  `validation/tumor/`.
 
-Generated result directories such as `validation_outputs/qc_threshold_benchmark_v2/`
-should be periodically consolidated. Keep the latest evidence package and any
-named manuscript/source-data package; remove superseded rerun directories after
-their results have been summarized in docs or source-data tables.
+Generated results are retained according to dependencies and reproducibility,
+not newest timestamp. A summary table alone does not replace source artifacts,
+configuration or failure/sensitivity evidence needed to support a claim.
 
 ## Generated Files
 
@@ -88,6 +89,9 @@ python scripts/clean_workspace.py --include-outputs
 ```
 
 ## P0.5 Repository Consolidation Audit (2026-08-14)
+
+Historical snapshot: paths and counts below describe that cleanup, not current
+retention decisions. See the 2026-11-12 section for the latest scoped cleanup.
 
 This section is the evidence log for the bounded P0.5 cleanup. It does not
 replace the strategic plan or create a parallel backlog.
@@ -177,3 +181,49 @@ Core-import smoke checks, strict MkDocs, generated-API consistency, Python
 compilation, targeted Ruff checks, and `git diff --check` also passed. These
 checks preserve the P0 scientific behavior while tightening repository and
 optional-dependency boundaries.
+
+## Positioning-aligned cleanup (2026-11-12)
+
+The user authorized module/document cleanup and direct deletion of obsolete files.
+The pre-existing dirty tree was treated as the baseline; unrelated edits, raw
+data, run artifacts and marker curation sources were retained. No scientific
+benchmark or public release was performed.
+
+| Action | Evidence / maintained replacement |
+| --- | --- |
+| Delete 37 obsolete documentation files | Nine explicitly superseded design notes, 27 retired Sphinx files (including its empty static placeholder) and the completed migration checklist; maintained Markdown/API/strategy/roadmap replacements exist, and tracked history is recoverable in Git |
+| Move six program validation runners from `scripts/` to `validation/tumor/` | These are N1–N5 scientific/engineering evidence producers, not general package maintenance tools; current imports, CLI documentation and source-hash references move together |
+| Consolidate proportion configuration | `analysis.config.ProportionConfig` owns fields/validators; `analysis.proportion.config.ProportionConfig` is a thin direct-entry profile preserving its historical plot list; old import paths remain |
+| Remove dead import fallback and duplicate exposure | The maintained DE package replaces the nonexistent `de_enrichment` fallback; `analysis.ProportionConfig` is listed once, retaining its existing direct profile and lightweight fallback |
+| Update navigation and current guidance | Research entries/tasks, shared modules and evaluation layers are separated; stale pending-application language and archived-document pointers are replaced |
+| Repair documentation rendering | Literal storage paths and examples are formatted as code; local-only unpublished validation specifications are identified as repository paths |
+
+Historical run manifests and dated phase records retain the original script
+paths/hashes. Relocation is not evidence of a fresh scientific run. Exact-source
+replay of old manifests may require the recorded original source snapshot; do not
+rewrite hashes or declare a new pass to hide source/path drift. The current
+runner names are unchanged under `validation/tumor/`.
+
+Testing responsibilities remain distinct:
+
+1. Components: schema/identity, numerical behavior, error paths and provenance.
+2. Q branch: explicit task/version/design/input/use, source tables, uncertainty,
+   coverage and non-estimable outputs; engineering success is separate from
+   statistical performance and independent scientific evaluation.
+3. Research scenario: task selection, inter-task feature/unit/denominator handoff,
+   discovery/evaluation separation, interpretation, valid-result retention and
+   user effort. Same-cohort exploratory discovery is permitted when labeled;
+   it is not independent validation.
+
+Verification: 208 focused/configuration/Q1/program/import tests passed with two
+skips (optional cNMF backend and insufficient marker genes in a smoke fixture); 29 additional
+contract/configuration/lightweight integration checks passed. All six relocated
+CLIs accept `--help`; existing analysis export names and pre-existing default
+values match the captured baseline. Package/test/runner syntax, API inventory
+consistency and focused Ruff checks pass. Strict MkDocs originally failed with
+23 warnings; the corrected documentation builds with no warnings. These are
+engineering/documentation checks, not new scientific acceptance evidence.
+
+The full-tree Ruff check still reports 302 diagnostics in package/test files
+untouched by this round. All edited package/test files pass their scoped Ruff
+check; this cleanup does not claim a clean full-repository lint gate.
