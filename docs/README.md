@@ -45,6 +45,12 @@ cleanup rules, read:
 
 ## Current Documents
 
+The [method competition and benchmark contract](roadmap/METHOD_COMPETITION_AND_BENCHMARK.md)
+records candidate adoption/maintenance evidence, independent accuracy criteria,
+frozen evaluation rules and failure/NA handling. Real Monocle3/Slingshot execution
+and a limited signal/null comparison are documented in the
+[research reference](api/research.md); no default winner is selected.
+
 ### Start Here
 
 | File | Purpose |
@@ -69,7 +75,8 @@ cleanup rules, read:
 
 | File | Purpose |
 |------|---------|
-| `CLAIM_EVIDENCE_MAP.md` | Research entries R01–R06, detailed R01/R02 design cards and shared evidence checks; composable tasks Q1–Q9 (Q7–Q9 planned), risk scenarios S1–S15, candidate C1–C3 contributions and validation/figure roles. |
+| `research_catalog.md` | Generated current R/Q/function catalog; check against code with `scripts/sync_research_catalog.py --check`. |
+| `CLAIM_EVIDENCE_MAP.md` | Current 8R + custom / 18Q design cards, explicit historical 6R/9Q mappings, evidence boundaries and candidate paper contributions. |
 | `SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md` | Current strategic architecture, priorities, guardrails, support layers, and long-term roadmap. |
 | `M0_LITERATURE_PARADIGM_MATRIX_20261110.md` | Supporting primary-study design/figure matrix, access depth, existing-method comparison and candidate-data reconnaissance; task decisions remain in the claim map. |
 | `roadmap/index.md` | Canonical M0–M4 schedule, including bounded entry-card case/reuse evaluation: dataset audit, Q1/Q2 prototypes, independent evaluation, and supported release/manuscript scope. Numbered phases are topic plans, not sequential prerequisites. |
@@ -86,6 +93,11 @@ cleanup rules, read:
 | `archive/marker_curation/` | Historical marker curation batches kept for provenance. |
 
 ### Engineering and Extension
+
+The [research execution reference](api/research.md) is the maintained v0.2 guide
+for capability discovery, task composition, artifact lineage, feedback revisions
+and the runnable synthetic example. Exact support is also available through
+`python -m scLucid.research catalog`.
 
 | File | Purpose |
 |------|---------|

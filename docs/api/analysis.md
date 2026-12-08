@@ -1,5 +1,129 @@
 # Analysis API
 
+## Preaggregated sample counts
+
+`run_pseudobulk_de_from_counts` accepts real specimen-by-gene raw sums and sample
+metadata including `n_cells`, condition and biological unit. It uses the same
+logCPM inference engine as cell-input `run_pseudobulk_de`, retains actual coverage
+and returns a table/design pair for Q04→Q07. See the
+[input contract and example](research.md#pseudobulk-differential-expression-to-gene-set-interpretation).
+
+::: scLucid.analysis.pseudobulk_counts
+    options:
+      show_root_heading: true
+
+## Frozen binary prediction and independent evaluation
+
+Q18 exposes three functions with no model fitting:
+
+```python
+from scLucid.analysis import (
+    prepare_prediction_features,
+    predict_frozen_logistic,
+    evaluate_frozen_binary,
+)
+
+prepared = prepare_prediction_features(measurements, roster, **feature_parameters)
+predicted = predict_frozen_logistic(prepared["predictors"], prepared["audit"], model)
+evaluated = evaluate_frozen_binary(
+    predicted["predictions"], predicted["model"], predicted["audit"], outcomes,
+    evaluation_plan=evaluation_plan,
+)
+```
+
+The exact roster has `unit_id,index_sample_id`; outcomes have `unit_id,outcome`
+for that complete roster, with numeric 0/1 or missing values. Measurements contain
+only declared identifier/feature columns and `eligible,n_cells`. All features
+must have a fixed external definition and be known at the index specimen.
+Missing specimens, features and outcomes remain explicit in coverage and
+participant tables. Prediction does not receive outcomes.
+
+The portable `frozen_logistic_v1` JSON records feature order, coefficients,
+centers/scales, intercept, baseline incidence in [0,1], endpoint/window,
+measurement identity and seven development roles with unit identifiers.
+Known overlap with any evaluation-roster unit is rejected before exclusions;
+unknown development provenance prevents independent evaluation. No feature
+selection, imputation, threshold tuning or recalibration occurs.
+
+Evaluation returns `metrics`, `thresholds`, `calibration`, `participants`,
+`bootstrap` and `audit`. Model and baseline share the same matched patients;
+the fixed plan specifies thresholds, bin edges, support and iid patient bootstrap.
+ROC AUC, average precision, Brier, log loss and calibration summaries have
+separate meanings and retain undefined values. Intervals condition on the frozen
+model; no winning model or clinical validity is inferred.
+
+See the [exact Q18 contract](research.md#frozen-binary-prediction-and-evaluation-q18)
+and complete runnable `examples/02_key_api/research_prediction.py`. This branch
+does not implement training, frozen-program transport, continuous or survival
+prediction evaluation. Scientific validation remains `NOT_EVALUATED`.
+
+::: scLucid.analysis.prediction
+    options:
+      show_root_heading: true
+
+::: scLucid.analysis.prediction_evaluation
+    options:
+      show_root_heading: true
+
+## Baseline patient-level outcome association
+
+`prepare_outcome_cohort` and `analyze_outcomes` separate measurement selection
+from fitting. The first consumes sample features and a clinical table with an
+explicit index sample per unique patient. It returns cohort, selection, coverage
+and audit records without pooling repeated visits. Missing populations/scores
+remain missing. The second fits one prespecified numeric feature at a time with
+the declared numeric and reference-coded categorical covariates.
+
+Supported models are OLS with HC3 covariance, binary logistic regression and
+static-baseline right-censored Cox PH with Efron/Breslow ties. Effects refer to
+explicit positive increments; all 95% intervals use normal Wald inference.
+Logistic separation and Cox monotone likelihood are checked using linear
+feasibility over outcome margins and event-risk-set contrasts respectively;
+nonconvergence, missing risk-set information and rank deficiency retain NA
+inference with reasons. Cox risk-set checks currently build a dense contrast
+matrix and are not optimized for very large clinical cohorts.
+
+All declared features remain in the BH family, including failed fits. Per-feature
+complete-case participation is reported separately from source sample selection.
+See the [complete Q17 contract](research.md#patient-level-clinical-outcome-association-q17)
+for exact required fields, timing declarations and the source-bound scheduler.
+Direct functions return plain tables/audits; the research layer owns storage,
+reuse, provenance and R/Q feedback. The legacy bulk clinical correlation helper
+remains an exploratory unadjusted component; it does not implement this contract.
+
+The statistical backend is documented by statsmodels:
+[HC3 covariance](https://www.statsmodels.org/v0.14.6/generated/statsmodels.regression.linear_model.OLSResults.HC3_se.html),
+[PHReg right-censored models](https://www.statsmodels.org/v0.14.6/generated/statsmodels.duration.hazard_regression.PHReg.html)
+and [rank/convergence limitations](https://www.statsmodels.org/v0.14.6/pitfalls.html).
+Separation and monotone likelihood are described by
+[Albert and Anderson (1984)](https://doi.org/10.1093/biomet/71.1.1) and
+[Heinze and Schemper (2001)](https://doi.org/10.1111/j.0006-341X.2001.00114.x).
+No penalized fallback is applied. Timing, model assumptions, censoring and
+outcome-free feature selection are not independently validated. Association
+results do not establish prediction performance, causality or clinical utility;
+scientific validation remains `NOT_EVALUATED`.
+
+## Applying annotation evidence
+
+`apply_final_annotation` returns the original AnnData;
+`build_annotation_consensus` returns the supplied review table and updates
+AnnData metadata. These mutation APIs require an owned AnnData rather than a
+view, so updating labels does not silently materialize expression matrices.
+Partial reviews remain supported: omitted clusters, empty
+labels or absent review status yield `Unknown`/`needs_review`. Status values must
+be actual booleans, not strings or 0/1. Duplicate or extra clusters, ambiguous
+columns and malformed result namespaces fail before any update.
+
+Reapplication clears omitted confidence/lineage/subtype/state fields for the
+same output key and invalidates its stale consensus metadata; consensus refreshes
+the requested lineage alias. Confidence must be real numeric values or missing;
+complex and date/time values are rejected. Stored review-table fields must be
+serializable scalar values. Explicit
+`needs_review=False` retains the legacy `accepted` label as a caller declaration,
+recorded as `DECLARED_NOT_INDEPENDENTLY_VERIFIED` and `NOT_EVALUATED`. For the
+strict complete-review contract and source-bound scheduler handoff, use
+`apply_annotation_review` and the research `identity_review` adapter.
+
 ## Proportion configuration profiles
 
 `scLucid.analysis.config.ProportionConfig` owns the shared fields and validators.
@@ -20,6 +144,27 @@ included for clustering review, annotation, differential expression, proportion
 analysis, and analysis review contracts.
 
 ## Workflow
+
+### Experimental research orchestration
+
+`scLucid.research.plan_research/run_research` provide versioned typed task graphs
+and retain the original coupled Q03/Q06 pilot. `get_catalog()` exposes exact
+supported adapters and remaining component-only routes; `InputRegistry`,
+`ArtifactStore`, `read_task_output` and `revise_research` provide source lineage,
+verified outputs and explicit feedback revisions. See the maintained
+[research execution reference](research.md) for scope and examples.
+
+### Evidence tables
+
+`summarize_target_coverage` reports RNA coverage by sample/population with
+missing genes and low-coverage groups retained. `overrepresentation_table`
+performs offline ORA against an explicit measured background and preserves all
+eligible terms and the declared multiplicity family. Both are available from
+`scLucid.analysis`; the scheduler uses the same functions.
+
+::: scLucid.analysis.evidence_tables
+    options:
+      show_root_heading: true
 
 ::: scLucid.analysis.workflow
     options:
@@ -206,6 +351,17 @@ requires a requested layer/raw to exist. `annotate_clusters` accepts `layer`;
 its positive-evidence and margin rules apply to every selection method. Only
 scores belonging to the current marker manager compete. Exact ties yield
 Unknown. Existing scaled-X callers must select a valid log-expression source.
+`lineage_marker_config` selects the same local marker resource for scoring and
+candidate assignment in the flat and hierarchical workflows. A missing explicit
+file fails rather than loading the built-in registry. The default Scanpy scorer
+requires at least three measured markers per scored type.
+
+Standard-workflow marker discovery forwards `AnalysisWorkflowConfig.de.layer`
+and `.de.use_raw` into `find_markers`; `marker_method` still chooses its method.
+Select a valid log-expression layer or full-gene raw when X has been scaled.
+Conflicting layer/raw selections and missing explicitly selected sources fail
+before Scanpy writes a partial ranking result.
+
 In `run_lineage_state_annotation`, subtype candidates require
 `AnnotationConfig(subtype_parent_map={"CD4_T": "T", "B_memory": "B"})`,
 `parent_lineage` metadata, or ancestry in the marker tree. An explicit mapping

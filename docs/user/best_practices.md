@@ -35,6 +35,16 @@ rpy2 execution branches are not part of the recommended default path.
 
 ## Project Decision Contract
 
+For repeated research comparisons on already reviewed cells and fixed scores,
+the experimental [research pilot](scientific_reasoning_contracts.md#executable-research-pilot-research-v01)
+records an explicit question, eligibility declarations, function dependencies and
+immutable results. Reuse its store after parameter changes rather than adding
+multiple copies of expression layers to AnnData. Its current Q03/Q06 route starts
+from a reviewed input; it does not replace the QC/preprocess decision workflow
+below. Inspect all estimate statuses and design limitations before interpreting
+the report. Store inventory is a disk-usage/cleanup preview, not a deletion API
+or a live RAM measurement.
+
 For a new dataset, start with:
 
 ```python

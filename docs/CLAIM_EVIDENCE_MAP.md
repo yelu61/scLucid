@@ -1,6 +1,6 @@
 # scLucid Claim–Evidence Map
 
-**Updated**: 2026-11-12 (entry/task responsibilities, conditional mapping and synthesis back to the research question; Q1–Q9 identities and implementation/validation status preserved).
+**Updated**: 2026-12-03 (36 bounded adapters across 17 Q families; full-gene Q04→Q07 development case added; Q16 remains a separate pilot without public adapter or scientific promotion; historical task IDs preserved).
 **Status**: current task and candidate-claim design; no new performance result.
 **Purpose**: connect research questions, decision scenarios, implementation,
 validation and figure roles. Strategy lives in
@@ -18,6 +18,220 @@ current-source technical-control replay, and assumption-matched estimator checks
 Q2 has limited prototype/synthetic evidence. Neither has completed independent
 scientific validation. See the
 [roadmap](roadmap/index.md) for current artifact availability and delivery scope.
+
+## R/Q convergence and executable boundary (2026-11-17)
+
+The design target is **R → candidate Q selection → per-Q Eligibility → shared
+Functions → evidence returned to R**. Eligibility is not a single global switch.
+The logical scheduler translates an explicit research specification into a plan;
+the run/artifact manager binds its execution to inputs, parameters, code and outputs.
+These are different responsibilities, even where one small pilot implements both.
+
+`rq-v2-draft` names the converged **design catalog** below. As of 2026-12-03,
+`research-v0.2` provides a typed task graph for any explicitly declared R entry,
+with thirty-six bounded adapters covering branches of seventeen questions:
+Q01/Q02/Q03/Q04/Q05/Q06/Q07/Q08/Q09/Q10/Q11/Q12/Q13/Q14/Q15/Q17/Q18. File/directory registration and immutable
+feedback revisions preserve input and result lineage. This supersedes the
+historical fourteen-adapter snapshot from 2026-11-23. The program route
+executes discovery, freezing, projection, sample-level measurement/comparison and
+annotation, checking actual definition bindings and discovery/evaluation roles.
+The [execution reference](api/research.md)
+and `scLucid.research.get_catalog()` own exact supported branches and remaining
+gaps. The `research-v0.1` coupled Q03/Q06 legacy-Q1 route remains compatible.
+Not all 18 catalog questions have executable branches; automatic free-text
+translation remains outside the implementation.
+Definitions, execution, observed applications and scientific evaluation remain
+separate evidence dimensions; new engineering work does not supply scientific validation.
+
+Q09's real R Monocle3/Slingshot routes preserve native models, root mappings,
+lineage coverage and missingness. Their external backend identities bind reuse
+and their safe failed workspaces remain auditable. The limited shared-
+representation signal/null example does not establish trajectory existence,
+biological direction or method superiority. Tool adoption and maintenance are
+candidate-selection evidence, separate from the independent accuracy criteria in
+the [method competition contract](roadmap/METHOD_COMPETITION_AND_BENCHMARK.md).
+
+The Q01/Q02 manual-review branches apply complete supplied reviews, with new
+output columns, explicit evidence and retained uncertain states. They do not
+generate identity candidates, establish malignancy or independently approve a
+review. Typed annotation artifacts bind the original H5AD hash/size and exact
+cell identifiers. Downstream tasks explicitly select label/status/evidence
+columns, preserve existing observations and share metadata without an H5AD copy;
+the handoff does not automatically remove uncertain cells.
+
+Q08 now provides actual decoupler ULM/MLM activity on the arithmetic mean
+log-expression profile for each sample/population, with a declared signed prior
+and all measured genes retained. This estimand differs from mean per-cell
+activity and from scoring a differential-expression contrast. The complete
+sample/TF grid and prior/measured target counts remain visible. Native gene-model
+P fields have method-specific multiplicity and do not establish patient-level
+differences. An explicit Q06 paired-unit comparison is a separate task. Published
+method adoption, arithmetic checks and same-prior method competition do not
+establish TF truth, new regulatory edges, causal drivers or biological superiority.
+Independent perturbation truth is unavailable in the example, so accuracy stays
+NA and no winner is selected.
+
+The separate Q01 `marker_candidates` branch now executes native offline marker
+evidence with a versioned resource and declared expression provenance. Candidate
+and gene-level tables retain missing markers and require review; they have no
+typed reviewed-annotation output. Source and resource revisions participate in
+artifact identity. This is engineering execution of descriptive evidence, not
+independent annotation accuracy or biological validation.
+
+The Q02 `malignancy_candidates` branch likewise produces review-required tables
+and audits, never reviewed cell annotations. It executes the owning native
+interpretation function with a versioned tumor-context resource and explicit
+expression/CNV/signature selections. Q01 reviewed identity can feed this branch;
+resource revisions preserve unchanged ancestors and recompute affected evidence.
+Missing requested evidence remains unresolved. Generated CNV/signature evidence
+is currently human-only; externally supplied score provenance is declared and
+unverified. Full tumor-workflow default sources are bound to the current
+preprocessing run, with explicit user selections retained.
+
+Standalone Q03 uses the full observed sample × population universe, zero counts,
+declared denominator/pseudocount and biological-unit CLR comparisons. It has no
+Q06 score dependency and corrects composition tests as one BH family; the legacy
+coupled abundance/state family remains separate and unchanged. Q04 → Q07 uses
+the actual pseudobulk table and design, explicit adjusted-P/effect selection and
+the finite tested-gene universe. Task-produced table/design pairs must bind the
+same pseudobulk parent. Empty selections yield non-estimable enrichment and
+source inference/claim levels are retained. External pair origins remain
+researcher provenance/review declarations, not independently verified lineage.
+All these branches retain `scientific_validation=NOT_EVALUATED`.
+
+The Q12 `spatial_organization` branch estimates Moran/Geary statistics separately
+within declared sample/section coordinate frames, under an explicit random-label
+null. It retains feature missingness and non-estimable sections, reports a fixed
+section-by-feature testing family and counts support by independent unit. It does
+not combine section P values, compare patients/conditions, discover niches or
+establish spatial contact, signalling or causation. Coordinate registration,
+feature meaning and within-section exchangeability remain review assumptions.
+
+Q17 now binds an explicit index-sample cohort to prespecified adjusted continuous,
+binary or baseline right-censored survival association. Program measurements
+retain exact upstream coverage/definition provenance and evaluation roles.
+Missing data, separation, monotone likelihood and other non-estimable cases
+remain visible. Timing, selection and model assumptions are declared; neither
+finite estimates nor engineering checks establish prediction, causation or
+clinical validity. Q18 now separately executes frozen binary prediction and
+evaluation with outcome-free external-fixed measurements, full patient rosters,
+all-role development overlap checks, a fixed incidence baseline and paired iid
+patient bootstrap. Discrimination, probability error and fixed-bin calibration
+are separate outputs. Its synthetic competition verifies arithmetic and handoffs;
+it does not establish clinical accuracy, identity/provenance completeness or
+superiority. Continuous/survival evaluation and frozen-program transport remain
+unimplemented; the current Q17 association is not independent Q18 evidence.
+
+The [Q16 Kang pilot](roadmap/Q16_KANG_DEVELOPMENT_PILOT.md) now executes one
+known-stimulus, held-out-donor development scenario with a source-pinned scGen
+backend and two baselines. All eight CD4 folds completed and saved-model
+predictions replayed exactly. The fixed configuration did not improve mean
+response RMSE over the training-donor mean on either prespecified gene panel.
+This adds source-bound execution evidence, not a public Q16 adapter, an
+independent benchmark, unseen-drug prediction or an ADC claim.
+
+### Research entries: synthesis and research decisions
+
+R entries can overlap. Each instantiated R, including custom, has seven fields:
+**(1)** concrete question/population/intended use; **(2)** minimum observations and
+design; **(3)** bounded subquestions; **(4)** conditional Q/evidence mapping;
+**(5)** alternatives; **(6)** stop/narrow criteria; **(7)** synthesis, unresolved
+claims and next evidence needed. The compact catalog below is a common card
+skeleton, not a claim that eight full clinical decision guides are completed.
+
+| ID / research entry | Question and intended decision | Minimum design / subquestions / conditional Q | Alternatives and stop/narrow rule | Synthesis returned to R |
+| --- | --- | --- | --- | --- |
+| R01 · 图谱、身份与恶性界定 | Which cells/states are present, and which labels are sufficiently supported for this use? | Representative sampling; marker/reference evidence Q01; malignancy evidence Q02 only where needed | Technical mixture, doublets, normal analogues; preserve uncertain labels when evidence conflicts | Reviewed identities, coverage, uncertainty and permitted downstream populations |
+| R02 · 肿瘤与微环境异质性 | Which reproducible differences characterize tumors/patients and their environments? | Patient/sample structure; composition Q03, expression Q04, discovery Q05, fixed features Q06, interpretation Q07; Q11 when co-variation is relevant | Site, patient and capture effects; describe only when independent comparisons are unavailable | Complementary axes of variation and limits of generality |
+| R03 · 发生、进展与转移 | Which changes accompany disease context or dissemination beyond organ/reference differences? | Explicit site/stage/therapy and eligible normal references; Q03/Q04/Q06, optional Q05/Q07/Q10/Q14 | Organ background, different treatment and sampling; do not assign a metastasis effect when site and disease are inseparable | Context-qualified differences and unresolved progression/organ explanations |
+| R04 · 治疗响应、残留与复发 | Which changes accompany treatment and distinguish response courses? | Patient, lesion, visit, treatment and response; Q03/Q04/Q06, optional Q05/Q07/Q08/Q09/Q10/Q13 | Sampling/recovery, composition, baseline imbalance; two-condition paired change cannot answer response-by-time interaction | Associated changes, residual phenotypes and evidence still needed for response mechanisms |
+| R05 · 状态可塑性与调控 | Which state structures and candidate regulators merit longitudinal or perturbation tests? | Q05/Q06/Q08/Q09; Q10 only with eligible clone/lineage evidence; Q04/Q07 for complementary contrasts | Selection versus transition, stress, cell cycle; no lineage direction from static geometry alone | State structure and regulator candidates with explicit temporal/causal gaps |
+| R06 · 生态组织与互作 | Which cellular relationships have evidence at sample, spatial or signaling levels? | Q11 needs independent samples; Q12 spatial coordinates/section hierarchy; Q13 expression and interaction prior; Q03/Q06 for covariates | Composition, shared exposures, distance and library bias; do not substitute one evidence type for another | Separate association, neighborhood and candidate communication evidence, including disagreement |
+| R07 · 靶点、干预与实验优先级 | Which candidates warrant which experiment, for which population? | Combine Q02/Q04/Q06/Q08/Q13/Q15, Q16 where models are applicable, plus external perturbation/normal-tissue evidence | Expression versus dependency, normal-tissue risk, model mismatch; withhold efficacy/safety conclusions without corresponding evidence | Evidence-linked candidate and experiment priorities, not a single ranking as an answer |
+| R08 · 临床测量与患者分层 | Can a defined measurement support the specified clinical use? | Frozen feature/assay Q14; association Q17; held-out predictive evaluation Q18; upstream discovery separately recorded | Leakage, cohort/platform shift, clinical confounding; no predictive/clinical claim from training-cohort association | Measurement feasibility, use-specific evidence and remaining validation |
+| R-custom | A project question outside or across these entry families | Same seven fields; compose eligible existing tasks and explicit external/manual evidence | Unsupported branches stay visible; custom does not bypass gates | A bounded answer and an explicit list of unanswered components |
+
+### Analysis tasks: bounded questions and evidence outputs
+
+Groups below are navigation only; they do not introduce another dispatch layer.
+Q definitions are method-independent. Functions implement methods and may be
+shared by several Qs; one Q may require several functions.
+
+| Group | ID | Bounded analytical question | Evidence output / key boundary |
+| --- | --- | --- | --- |
+| 基础界定 | Q01 | What identities or states distinguish these cells? | Marker/reference support, labels, uncertainty; marker discovery is not a condition-effect test |
+| 基础界定 | Q02 | Which cells have evidence of malignancy? | Integrated evidence and unresolved labels; negative CNV alone does not establish normal identity |
+| 分布与差异 | Q03 | Do captured population abundances differ under the declared design? | Fixed denominator, sample-level estimates and uncertainty; not absolute tissue abundance |
+| 分布与差异 | Q04 | Which genes differ within a defined population across conditions? | Gene effects/ranks and design/replicate support; descriptive cell contrasts and sample-level inference are explicit different branches |
+| 分布与差异 | Q05 | Which expression programs can be discovered and how stable are their definitions? | Program weights/gene sets, recurrence, stability, discovery provenance and frozen definition |
+| 分布与差异 | Q06 | How do predefined features vary or differ across samples/conditions? | Fixed feature measurements, coverage, sample-level contrasts; gene set may be external or previously frozen with discovery/evaluation roles recorded |
+| 分布与差异 | Q07 | Which functions are represented in this defined gene set or ranking? | ORA/GSEA interpretation with source role, tested universe/rank coverage, direction and database version |
+| 动态与调控 | Q08 | Which regulators/networks are associated with a defined state? | Candidate regulatory relations and activity; expression-derived networks are not causal drivers |
+| 动态与调控 | Q09 | What continuous state structure is supported by these observations? | Geometry/ordering, uncertainty and sensitivity; not elapsed time, lineage or observed transition |
+| 动态与调控 | Q10 | How are measured clones/lineages related to states? | Clone/state association and coverage; requires relevant clone/lineage evidence |
+| 生态与互作 | Q11 | Which sample-level cellular features co-vary? | Independent-unit associations, covariates and sensitivity; not spatial contact or signaling |
+| 生态与互作 | Q12 | Which spatial neighborhoods/organizations are supported? | Spatial unit and null-model-specific evidence; needs coordinates and section/sample hierarchy |
+| 生态与互作 | Q13 | Which ligand–receptor interactions are plausible or differ? | Prior-supported expression candidates and comparative support; not confirmed communication |
+| 迁移与转化 | Q14 | Can a frozen measurement transfer across cohorts/platforms/systems? | Coverage, calibration/comparability and shift; cell identity reference mapping belongs to Q01, with Q14 only for transfer evaluation |
+| 迁移与转化 | Q15 | Where is a candidate target covered and what normal-tissue evidence exists? | Tumor/state/patient coverage and normal-reference gaps; not efficacy or safety |
+| 迁移与转化 | Q16 | What perturbation response does an applicable model predict? | Model-bound predictions, uncertainty and applicability; needs experimental validation |
+| 迁移与转化 | Q17 | Is a defined feature associated with a clinical outcome? | Design-adjusted association where supported; not prediction performance |
+| 迁移与转化 | Q18 | How well does a frozen predictor perform for its intended use? | Independent evaluation, calibration and discrimination; feature/model fitting must stay outside evaluation data |
+
+Q05 and Q06 remain separate: defining a program changes the object measured;
+scoring/comparing a fixed program uses that definition. Splitting the IDs does
+**not** itself prevent double-dipping: discovery cohort, frozen definition and
+evaluation role must be bound to actual artifacts and enforced by each branch.
+
+Q07 is a **dependent evidence transformation**, not an unconditioned new biological
+comparison. It may consume frozen Q01 markers, Q04 contrasts, Q05 weights or
+qualified external inputs; restricting it to two source IDs would exclude valid
+descriptive uses. Marker enrichment remains marker characterization. It cannot
+upgrade descriptive markers to patient-level condition effects. Q06 directly
+compares sample measurements; Q04 → Q07 interprets a gene-level contrast.
+
+### Eligibility and implementation boundaries
+
+- **Scientific design:** units, pairing/site/time, reference comparability,
+  feature discovery/evaluation roles and intended inference. Cross-organ,
+  adjacent/healthy and atlas comparisons explicitly review tissue/site, collection,
+  assay/platform and residual confounding. Missing data can narrow the claim;
+  they cannot be repaired by a successful function call.
+- **Input readiness:** required metadata, counts/normalization, score definitions,
+  reviewed identity and (only for relevant branches) malignancy evidence, with
+  provenance. Reuse Q01/Q02 artifacts when suitable; do not recursively run R01.
+- **Implementation support:** exact task/design/version, installed method support
+  and permitted output contract. An eligible unimplemented design is distinct
+  from a non-identifiable comparison. The pilot reports review declarations as
+  `DECLARED_NOT_INDEPENDENTLY_VERIFIED`, never as independent scientific approval.
+
+### Migration bridge (explicit versions, no historical relabeling)
+
+| Historical ID | Design-catalog destination | Migration rule |
+| --- | --- | --- |
+| Q1 | Q03 + Q06 | Executable coupled evidence views; preserve the original joint BH family |
+| Q2 | Q11 | Existing sample covariation prototype only; Q12/Q13 need separate implementations |
+| Q3 | Reference-design branches of Q03/Q04/Q06 and Eligibility | Preserve organ/reference review explicitly |
+| Q4 | Q05; frozen measurements can feed Q06 | Explicit NMF/cNMF discovery, freeze and fixed-measurement adapters; recurrence and independent scientific validation remain separate |
+| Q5 | Q10 | Q09 is a separate state-geometry task, not a substitute for clone evidence |
+| Q6 | Q14 | Model/measurement transfer scope must be checked per method |
+| Q7 | Q15 | Current bounded RNA-coverage evidence; does not establish target efficacy or safety |
+| Q8 | Q16 | Separate development pilot; no public scheduler adapter |
+| Q9 | Q14 + Q17 + Q18 | Separate measurement transfer, association and predictive evaluation |
+
+Historical R01→new R02; R02→R04 (with R05 when relevant); R03→R06;
+R04→R03; R05→R07; R06→R08. New R01/R05 add explicit entry coordinates.
+
+Existing example filenames, tests, N1–N5 records and `run.json` values retain
+their historical IDs. Research specifications declare `catalog_version` and
+`schema_version`. The v0.1 run record retains `legacy_task_id="Q1"`; v0.2 tasks
+declare exact versioned `question_ids`. Unversioned new IDs are not accepted.
+Before promoting v2 to the sole public catalog, switch
+README/navigation/examples together and retain historical aliases only in
+compatibility/provenance sections. This bounded pilot is not that global switch.
+
+The remaining sections document the **legacy Q1–Q9/R01–R06 implementation and
+evidence contracts**. Their numeric IDs are not interchangeable with v2 IDs.
 
 ## 1. Claim-specific evidence requirements
 
@@ -43,6 +257,11 @@ own claimed improvement. Own-project incidents are valuable product evidence,
 not a necessary condition for every scientific claim.
 
 ## Research-entry cards
+
+**Historical v1 cards below:** R01–R06 here retain the old meanings. Current
+entries are R01–R08 + R-custom in the [generated catalog](research_catalog.md).
+In particular, historical R01 maps to current R02, and historical R02 maps to
+current R04. These cards are design history, not current adapter-availability tables.
 
 **Status: documentation design, version 0.1, 2026-11-11.** These entries connect
 researcher intent to eligible Q tasks. They are not implemented routing APIs or
@@ -283,6 +502,10 @@ checks from the discussion support the following bounded distinctions:
   requirement derived from that data use, not a new reported result of the paper.
 
 ## 2. Research-task catalog
+
+**Historical Q1–Q9 catalog below:** these IDs are not the zero-padded current
+Q01–Q18 IDs. Use the [migration map](research_catalog.md#historical-identifiers)
+and current executable catalog for new specifications; preserve historical runs.
 
 Implementation update (2026-09-18): sample-level abundance/state tables, two-visit change comparisons, leave-one-unit sensitivity, and frozen-pair ecosystem validation now have callable APIs and synthetic regression checks. See [implementation scope and evidence](sample_research_tasks_20260918.md). This does not establish real-cohort performance or complete Q1/Q2 scientific validation.
 

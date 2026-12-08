@@ -1,5 +1,209 @@
 # Tumor API
 
+## Malignancy candidate evidence and review
+
+`run_malignancy_interpretation` updates cell-level candidate evidence in AnnData
+and returns a group-level **review DataFrame**. The tumor workflow retains the
+AnnData and records the review separately. Both stay heuristic with
+`scientific_validation=NOT_EVALUATED`; more evidence sources do not establish
+validation. All candidate calls, including `non_malignant`, require review.
+
+Expression selection is explicit: `layer=None, use_raw=False` selects X;
+a requested `layer` or `raw` must exist and contain finite, nonnegative log1p
+expression. CNV generation has a separate `cnv_layer` selector for counts.
+Existing scores are consumed only when explicitly selected with `cnv_score_key`
+or `precomputed_signature_key`. `malignancy_score_key` names a generated signature
+output and no longer implicitly selects a pre-existing score. Disabling generation
+does not authorize discovery of old `cnv_score`, `malignancy` or generated fields.
+
+Annotation and tumor-marker evidence are required sources. Explicitly requested
+CNV/signature sources join the fixed weighted combination. If a requested source
+is missing for a cell, its combined score remains NaN and its call is unresolved;
+weights are not redistributed across whatever evidence happens to be present.
+Unmeasured marker resources and missing signature families remain unavailable.
+Annotation alone cannot produce a malignant/suspect call. Scores and confidence
+are uncalibrated heuristics, and the compatibility `tumor_purity_estimate` is only
+a candidate-cell fraction, not measured tissue purity.
+
+The result namespace retains `malignancy_interpretation_evidence` (per-cell
+source scores and completeness), `malignancy_interpretation_sources` (source
+availability and reasons), and the group review table/summary. Incomplete or
+unresolved evidence sets `purity_assessment_status=insufficient_evidence`; a
+zero candidate fraction then does not trigger a low-purity interpretation.
+
+Both `TumorAnalysisConfig` and the deprecated standard-analysis route expose
+`malignancy_expression_layer`, `malignancy_use_raw`, `malignancy_cnv_layer`,
+`malignancy_precomputed_signature_key`, `malignancy_cnv_score_key`,
+`malignancy_reference_labels` and `run_malignancy_score`.
+These selectors are independent of annotation-step expression configuration.
+Apply a complete explicit manual decision table through `apply_malignancy_review`
+or the research `malignancy_review` adapter; generating evidence does not apply
+that review.
+
+## Full-workflow expression handoff
+
+The complete `run_tumor_analysis` workflow deep-copies caller configuration before
+resolving defaults. When a source was not explicitly selected, annotation,
+marker discovery and malignancy expression use this preprocessing run's log1p
+`raw`, retaining genes outside the HVG set. `TumorAnalysisConfig.cnv_layer`
+selects the separate CNV step's counts; its unspecified default follows the
+preprocessing layer contract. Explicit `None` and `False` remain explicit
+choices, including after recommendations. Missing or invalid sources fail;
+the workflow does not search other layers after failure.
+
+Automatic interpretation reuse accepts only the successful CNV step's score
+from the current run. Failed producers cannot supply stale obs scores, and an
+explicit `malignancy_cnv_score_key=None` disables this automatic selection.
+The execution trace records resolved expression sources and CNV producer
+provenance. Legacy signature scoring receives an isolated metadata view of
+the selected log-expression matrix, preserving scaled X. All resulting
+malignancy calls still need review and remain `NOT_EVALUATED` scientifically.
+
+TME compartment proportions persist as a scalar mapping in
+`uns["tme_proportions"]` (or the selected output prefix), so the complete result
+can be saved and reloaded as H5AD. The direct `TMEProfiler.proportions_` and
+infiltration/content accessors retain their pandas Series API. Unknown/unmapped
+labels and the annotation-derived composition claim are retained.
+
+## Measured clone/state relations
+
+`summarize_clone_states` consumes fixed measured clone assignments and reviewed
+categorical states; `compare_clone_states` compares explicitly named samples from
+one independent unit. Both are directly callable and have separate Q10 adapters
+in the [research scheduler](research.md#measured-clonestate-summaries-and-comparisons-q10).
+They use observation metadata only and leave input objects unchanged.
+
+```python
+from scLucid.tumor import summarize_clone_states, compare_clone_states
+
+summary = summarize_clone_states(
+    adata, samples, clone_inventory,
+    sample_key="sample_id", unit_key="patient_id",
+    clone_key="clone", clone_status_key="clone_status", clone_evidence_key="clone_evidence",
+    state_key="state", state_status_key="state_status", state_evidence_key="state_evidence",
+    states=["A", "B", "C"], min_clone_cells=5, min_joint_cells=10,
+    clone_provenance={
+        "definition": "Supplied barcode clone catalogue v1", "method": "barcode assignment",
+        "version": "1", "source": "Study barcode manifest", "evidence_type": "lineage_barcode",
+        "namespace": "unit_local", "cross_sample_identity": "Fixed barcode-to-clone mapping within patient",
+    },
+    state_provenance={
+        "definition": "Reviewed state catalogue v1", "method": "manual review",
+        "version": "1", "source": "Study state review", "origin": "external_fixed",
+    },
+)
+comparison = compare_clone_states(
+    summary["table"], summary["samples"], summary["audit"],
+    contrasts=[{"contrast_id": "paired_specimens", "sample_from": "s1", "sample_to": "s2"}],
+    contrast_provenance={
+        "definition": "Prespecified within-patient comparison", "source": "Study design",
+        "rationale": "Describe sampled clone/state differences",
+    },
+)
+```
+
+The example identifiers and source declarations must match the supplied study;
+they do not establish that the labels are biologically correct. The eight metadata
+selectors must be distinct. Both status columns explicitly use `accepted` or
+`uncertain`, and both evidence columns require nonempty text. Accepted labels
+must belong to the declared inventory/universe; uncertain labels are preserved
+but do not enter the accepted-label counts. There is no implicit acceptance or
+conversion of an unknown label into a biological clone/state.
+
+`samples` has exactly `sample_id,unit_id,visit_id,status`; `status` is `observed`
+or `missing`. Sample IDs are unique and every cell maps to its roster unit.
+`clone_inventory` has exactly `unit_id,clone_id`, with at least one declared
+clone per roster unit. Clone names are unit-local; `cross_sample_identity` records
+how one unit's labels are matched across specimens. The permitted source types
+are `dna_genotype`, `mitochondrial_variant`, `lineage_barcode` and `vdj_clonotype`.
+RNA-CNV proxy labels are not accepted by this measured-clone interface.
+State origin is `external_fixed`, `frozen_discovery` or `same_data_derived`.
+Neither source declaration nor accepted label status is independent validation.
+
+The summary returns six outputs:
+
+| Output | Preserved information |
+| --- | --- |
+| `table` | Complete sample × unit-local clone × state counts, assigned-clone fractions, conditional state probabilities and separate abundance/state eligibility |
+| `samples` | Full roster, total/accepted/joint/uncertain counts and coverage status; original design status is `sample_status` |
+| `association` | One sample-local Cramer's V or explicit non-estimability per declared sample |
+| `cells` | Original selected labels, statuses, evidence and inclusion decisions by cell ID |
+| `clones` | Complete declared unit-local clone inventory |
+| `audit` | Parameters, source definitions, selected metadata/roster/inventory identities, output content bindings and numerical implementation |
+
+`assigned_clone_fraction` divides accepted cells of that clone by **all captured
+cells**. `clone_fraction_among_assigned` separately divides by accepted clone calls.
+`state_given_clone` divides clone×state joint calls by jointly accepted cells in
+that clone, requiring explicit `min_clone_cells`; unknown states stay visible in
+counts. Missing samples have NA counts. Empty observed samples have zero counts
+and NA proportions. An unobserved clone in a sample with accepted clone calls has
+assigned abundance zero and conditional state distribution NA. No accepted clone
+calls gives NA abundance, rather than interpreting all-unknown labels as absence.
+
+The association uses [SciPy's Cramer's V implementation](https://docs.scipy.org/doc/scipy-1.16.2/reference/generated/scipy.stats.contingency.association.html)
+with `correction=False`. It requires `min_joint_cells` and at least two positive
+clone rows and state columns. Zero margins are removed only for this calculation;
+the full original table remains intact. Cramer's V is a descriptive, sample-local
+association statistic, sensitive to sampling and label granularity. No cell-level
+chi-square P value or independent-patient effect is returned.
+
+Comparison requires matching content-bound summary tables and audit. Each
+contrast explicitly supplies `contrast_id,sample_from,sample_to`; endpoints must
+be distinct samples of the same unit. Visit labels never supply implicit ordering
+or authorize pooling. The outputs `table,clones,contrasts,audit` preserve all
+declared comparisons, original endpoint measurements and their coverage.
+Conditional-state differences and [Jensen–Shannon distance](https://docs.scipy.org/doc/scipy-1.16.2/reference/generated/scipy.spatial.distance.jensenshannon.html)
+use the complete fixed state universe, with base-2 logarithms. The distance is
+the square root of divergence. Both endpoint distributions must be evaluable;
+an unavailable distribution is never replaced by zeros, a uniform vector or a
+renormalized intersection. Assigned-abundance differences have separate eligibility.
+No pseudocount, cross-patient clone matching, significance test, selection flag,
+ancestry or causal state transition is inferred.
+
+## Clone-distance trees and longitudinal frequency coverage
+
+`build_phylogenetic_tree` and `PhylogenyBuilder.build_phylogenetic_tree` build
+descriptive NJ or UPGMA trees from supplied clone means. NJ active-matrix indexing
+and UPGMA retained-cluster distances are corrected. The public wrapper exposes
+`use_variants`, `variant_key` and `distance_metric`; requesting a missing variant
+matrix fails instead of falling back to expression. Without variants, the
+explicit source is X. Clone IDs must belong to one coherent namespace.
+The tree audit records its source and a display root, not a measured ancestor.
+Expression/variant similarity alone does not establish lineage or progression.
+
+`detect_clonal_sweep` now requires `experimental_unit_col`. It returns a long
+unit × that unit's observed clone × declared time table. Clone names are local
+to each unit, so different patients' `clone_1` labels are not pooled.
+`time_order` fixes the complete visit schedule; only finite numeric times may
+default to the sorted observed union. Entirely unobserved planned visits must be
+declared explicitly. Missing unit visits retain missing counts/frequency; a clone
+absent from an observed visit has a real zero. Missing clone labels fail rather
+than being silently removed from the denominator.
+
+The descriptive sweep rule is evaluated only for complete schedules with at
+least two visits: initial frequency below 0.2, and final frequency above both
+the chosen threshold and the initial frequency. Otherwise `is_sweep` remains
+missing. Zero baseline has no finite fold change and receives no pseudocount.
+These are relative sampled-cell frequencies, not absolute expansion, selection
+or causal treatment effects. The result attributes retain the denominator,
+schedule, rule and `scientific_validation="NOT_EVALUATED"`; preserve them separately
+when exporting plain tables. This changes the former pooled summary schema.
+
+## Descriptive ligand–receptor expression support
+
+`InteractionAnalyzer.analyze_interactions` and `find_dominant_interactions`
+retain a stable empty table when no requested ligand/receptor pair is measured.
+Attributes record requested/measured pairs and missing genes. An explicitly
+empty resource stays empty. Invalid methods, incomplete labels, duplicate IDs
+or nonfinite/negative X fail before replacing previous analyzer results.
+
+These functions pool cells by sender/receiver labels. Their score can be positive
+even when expression is supported in different patients. Results explicitly
+record `aggregation="pooled_cell_groups"` and
+`independent_unit_support="not_assessed"`; they provide no patient support test,
+physical-contact evidence or signaling inference. This scoped repair does not
+validate every legacy immune-interaction heuristic or implement Q13 scheduling.
+
 ## Malignant-cell transcriptional ITH
 
 ```python
@@ -533,6 +737,48 @@ new gene panel, patient budget, preferred backend or clinical program.
     options:
       members:
         - build_program_sample_features
+
+## Therapy-expression evidence: corrected legacy contracts
+
+The legacy therapy/resistance/target names describe exploratory expression
+evidence, not perturbation response, clinical treatment benefit or validated
+patient stratification. The December 2026 contract repair preserves this scope:
+
+- Resistance/signature means use measured genes in explicit `X`, retain requested,
+  measured and missing gene coverage, and return NA when none are measured. A
+  partial gene mean is not a calibrated score. Dense and CSR inputs follow the
+  same arithmetic; finite nonnegative expression and unique IDs are required.
+- Target discovery retains every declared target. Missing genes, absent comparison
+  groups and zero nonmalignant reference means have explicit NA/status rows.
+  They no longer create a zero reference or artificially large specificity.
+  The legacy `fold_change` column is a ratio of input-scale means, and
+  `priority_score` is an unvalidated expression-ranking heuristic, not an effect
+  size, dependency or therapeutic index. `groupby` is explicitly unsupported
+  rather than silently ignored; define and select groups before the call.
+- `ResponsePredictor.stratify_patients` recomputes signature scores for the supplied
+  cells. It returns a **cell-level** descriptive quantile category under this
+  legacy name; missing/tied evidence retains NA. It does not construct patient
+  groups or reuse predictions from another input object. Missing one side of a
+  required signed therapy signature still raises an explicit error.
+- ML `fit` output is labeled in-sample training diagnostics; it is not a held-out
+  therapy prediction. Hybrid fitting is not implemented and raises
+  `NotImplementedError`, avoiding overwriting signature outputs with an unrelated
+  classifier. `find_drug_combinations` likewise raises `NotImplementedError`:
+  the former single-drug target-overlap list did not implement the requested
+  number of drugs, combination response or synergy.
+- `compare_resistance_between_groups` now defaults to descriptive means,
+  differences, cell/support counts and status. It returns no `statistic` or
+  `pvalue` from pooled cells. Legacy `t-test`/`mann-whitney` arguments issue a
+  deprecation warning and return this descriptive table. Independent-unit
+  inference requires a separately specified sample/unit design.
+
+These are deliberate compatibility corrections to misleading missingness,
+ignored parameters and unsupported inference. Empty candidate/comparison outputs
+retain a defined schema. Static drug–target and biomarker lookups remain resource
+declarations, not evidence of drug activity. The record under
+`validation_outputs/work/therapy_contract_20261202/` contains the reproducible
+arithmetic/NA and H5AD roundtrip checks. No applicable Q16 perturbation model,
+weights or independent response validation are supplied by these repairs.
 
 ## Generated API
 

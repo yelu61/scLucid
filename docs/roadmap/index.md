@@ -1,10 +1,14 @@
 # Roadmap
 
-**Updated**: 2026-11-12 (development operating logic recorded; schedule and acceptance states unchanged).
+**Updated 2026-12-03.** The frozen binary prediction checkpoint includes a
+current-source replay. Q16 now has an executed eight-donor CD4 development pilot:
+adapted scGen plus two frozen baselines, without a public task adapter or
+scientific maturity promotion.
 This is the canonical execution schedule.
 [Strategy](../SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md) defines scope;
-[Claim–Evidence Map](../CLAIM_EVIDENCE_MAP.md) defines Q1–Q9 and candidate claims;
-Q7–Q9 are planned translational questions, with no implemented task promotion.
+[Claim–Evidence Map](../CLAIM_EVIDENCE_MAP.md) defines the current R/Q catalog and
+preserves the legacy Q1–Q9 numbering. Historical task status does not override
+the bounded execution scope documented below.
 The existing numbered phase files are topic work plans, not eight sequential
 prerequisites or eight mandatory chapters of a paper.
 
@@ -16,6 +20,172 @@ separate work. It does not restart completed QC/preprocess or Q1 preview stages.
 The [development operating logic](#development-operating-logic-2026-11-12) is the
 default working contract for scoping, executing and closing work under this
 schedule; every work item below is read through it.
+
+## Current increment: core research chains (2026-12-03)
+
+The [core-chain record](CORE_RESEARCH_CHAINS.md) connects the synchronized catalog,
+R/Q execution, source-linked review drafts and two frozen real-data applications.
+Lee CRC exercises coupled Q03/Q06 with its historical joint testing family;
+GSE236581 keeps composition and prespecified state families separate. Repeat and
+coverage-revision runs retain prior history and selective reuse. The mechanism
+branch now has a separate full-gene Q04→Q07 extension using the same GSE236581
+cohort: 30 real sample aggregates, 18,966 tested genes, 24 up / 38 down selected
+genes, and no Hallmark term passing the prespecified corrected threshold.
+The new sample-count adapter shares the cell-input model engine. Source-bound
+volcano/enrichment panels and explicit nondetection assessments return this
+bounded result to R review. Q08 and mechanism validation remain unassessed.
+
+## R/Q execution and function contracts (2026-12-01)
+
+The [implementation plan](RQ_EXECUTION_IMPLEMENTATION.md) and maintained
+[execution reference](../api/research.md) extend the original pilot with a
+machine-readable 8R + custom / 18Q capability catalog, typed task DAG, thirty-six
+bounded adapters, upstream file/directory registration and explicit feedback revisions.
+Direct module additions are sample-level RNA target coverage and
+explicit-background ORA. Correctness fixes cover spatial Geary C, non-self and
+section-isolated neighbors, and the boundary between CNV input completeness and
+scientific validation. The original v0.1 runner remains compatible.
+
+Supported scheduler branches cover Q01/Q02/Q03/Q04/Q05/Q06/Q07/Q08/Q09/Q10/Q11/Q12/Q13/Q14/Q15/Q17/Q18.
+Actual NMF/cNMF discovery→freeze→measurement, reviewed identity/malignancy→
+composition and DE→gene-set interpretation now have explicit handoffs.
+Source-bound cell annotations avoid copying the expression matrix and preserve
+uncertainty; review declarations remain the researcher's responsibility.
+Q01 native marker candidates now preserve explicit expression/resource provenance,
+missing-marker coverage and mandatory review, separate from reviewed annotations.
+Q02 now generates native malignancy candidates from source-bound Q01 reviewed
+identity and explicit versioned resources. Its seven evidence ports retain
+missingness and mandatory review; repeat/revision runs exercise verified reuse
+and unresolved feedback. Full tumor-workflow source handoffs preserve explicit
+choices and bind default expression/count sources to the current preprocessing
+run. The implementation record separates this increment from earlier skipped
+whole-workflow checks.
+Q12 now executes section-specific feature autocorrelation with explicit geometry,
+missingness, null model and independent-unit support. A prespecified graph
+revision can return non-estimable feedback without discarding sections. Metadata
+loading reads only requested arrays and rejects dependencies outside the input
+hash. Patient-level spatial contrasts and interaction/niche branches remain open.
+Q17 now executes explicit index-sample cohort preparation and adjusted patient
+outcome association. Its fixed-score and frozen-program handoffs preserve actual
+measurement provenance, participant exclusions and non-estimable features.
+Clinical timing and model assumptions still need separate review, and no Q18
+prediction performance is inferred.
+Q09 now has real Monocle3 and Slingshot adapters with native saved models,
+backend content identities, explicit roots and full lineage/NA coverage. The
+limited synthetic comparison uses shared Monocle3-derived coordinates and
+separate reference truth; it does not establish a default winner. Candidate
+selection and independent evaluation follow the
+[method competition contract](METHOD_COMPETITION_AND_BENCHMARK.md).
+The numeric competition API now freezes candidates/reference, preserves separate
+failed runs, shares computation caches and evaluates frozen tables without
+refitting or selecting a winner. Its coverage-policy example and exact schema
+are documented in the [implementation contract](METHOD_COMPETITION_IMPLEMENTATION.md).
+Multi-dataset accuracy benchmarks and nonnumeric endpoints remain unfinished.
+Q13 now runs the installed LIANA implementations of CellPhoneDB and Connectome
+per sample. Six outputs preserve the full declared coverage, native diagnostics,
+expression/resource identity and repeated-specimen unit support. A prespecified
+two-method example exercises exact-repeat reuse and a one-method coverage revision;
+unknown communication truth remains NA and no winner is selected. Competition
+execution freezes external backend identities before fitting and verifies each
+returned run against them. Original external CLIs and patient-level interaction
+contrasts remain outside this addition.
+Q10 now separates metadata-only measured-clone/state summaries from explicit
+within-unit sample comparisons. Full sample/clone/state rosters retain uncertain
+assignments, missing visits and empty samples. Both stages bind source definitions
+and exact output content; changing the comparison can reuse the summary, while
+changed reviewed labels invalidate affected descendants. The descriptive association
+and distribution differences do not establish lineage, selection or state causality.
+Q08 separates sample/population mean-log-expression preparation from real
+decoupler ULM/MLM activity on a frozen signed prior. Shared profile inputs retain
+all measured genes and sample/TF coverage, and downstream Q06 compares explicit
+independent units. Native gene-model P values remain separate from unit-level
+comparison; no independent TF truth or de novo GRN validation is claimed.
+Q18 separates fixed feature preparation, portable frozen logistic prediction and
+independent binary evaluation. All declared patients and development roles remain
+visible; a fixed incidence baseline shares the same matched cohort. Prespecified
+thresholds, probability bins and paired iid-patient bootstrap report support and
+undefined values. The synthetic two-candidate example is an arithmetic and
+execution check, not clinical accuracy. Continuous/survival evaluation remains open.
+Therapy helpers now retain missing evidence and target denominators and reject
+unsupported hybrid prediction/combinations explicitly; they do not implement Q16.
+Other component-only routes need their own task adapters, resource
+contracts and tests; Q16 needs an applicable perturbation model/data/weights.
+The catalog reports these gaps explicitly. The bounded development pilot below
+does not add public task support or change biological/clinical validation status.
+
+The [Q18 engineering checkpoint](RQ_EXECUTION_IMPLEMENTATION.md#frozen-binary-prediction-checkpoint-2026-12-03)
+records the 1,186-test replay and the public example's repeat and threshold-only
+revisions. The [Q16 input check](RQ_EXECUTION_IMPLEMENTATION.md#q16-input-feasibility-2026-12-03)
+identifies which Kang captures support donor-held-out development. The subsequent
+[Q16 pilot](Q16_KANG_DEVELOPMENT_PILOT.md) freezes all eight folds and compares
+no change, training-donor mean response and a source-pinned scGen backend with
+a tested compatibility bridge. scGen reduces RMSE relative to no change but
+does not beat the mean-response baseline on either prespecified panel's mean
+RMSE. Its whole-panel MAE and rank correlation improve, so this is no blanket
+method ranking. Capture confounding, known-dataset development and overlapping
+training folds limit interpretation. Next: audit an independent eligible
+perturbation dataset and demonstrate reuse before extracting a general Q16 API;
+do not tune on these scored donor responses and relabel that as fresh evaluation.
+
+## Research orchestration vertical slice (2026-11-17)
+
+The immediate goal is a reviewable path from an explicit research question to
+existing computations and source-bound evidence, before adding more task catalog
+entries. The [converged catalog](../CLAIM_EVIDENCE_MAP.md#rq-convergence-and-executable-boundary-2026-11-17)
+keeps design coverage separate from executable support.
+
+| Deliverable / owning files | Implemented boundary | Observable verification |
+| --- | --- | --- |
+| Versioned R/Q definitions and migration in `CLAIM_EVIDENCE_MAP.md` | 8R + custom / 18Q design target; no global historical renumbering | Explicit per-task evidence boundary, reference review and legacy bridge |
+| `src/scLucid/research/contracts.py`, legacy Q1 example | Shared existing Q1 validation, unchanged numerical methods | Legacy example regression checks |
+| `src/scLucid/research/runner.py`, `examples/02_key_api/research_run.py` | R-custom, declared reviews, input/support checks, coupled Q03/Q06, evidence report | Unsupported/missing inputs blocked; numerical parity and visible failures |
+| `src/scLucid/research/store.py` | Content-addressed tables, code/input/parameter binding, reuse, immutable runs, disk inventory | Dependency invalidation, corruption detection, partial failure, direct/transitive reference protection |
+| `validation/analysis/run_research_lee_pilot.py` | Frozen paired CRC input, baseline/repeat/parameter-change runs | Five tables match old output; selective recomputation; inputs/history preserved |
+
+The first local pilot used 39,197 cells, 20 specimens and 10 paired patients.
+It starts from the frozen reviewed score input, **not** from raw/QC counts. It
+does not rerun annotation, authenticate author matrices independently, infer
+malignancy or validate treatment response. The full existing Q1 denominator and
+joint multiplicity family are preserved, including non-estimable state rows.
+
+The run is a development integration/replay result. Independent scientific
+performance remains `NOT_EVALUATED`. Generated specs, three run records, reports,
+dependency inventory and verification are local under
+`validation_outputs/work/research_vertical_slice_20261117_v1/`; later final-source
+replays are recorded below. Artifacts are not committed datasets.
+
+**Final-source verification:**
+`validation_outputs/work/research_vertical_slice_20261117_verified/verification.json`
+records PASS for the bounded replay. Its `research_spec.json` is the concrete
+editable entrypoint; `store/runs/20261117T142329Z-b0101a7dbe59/report.md` is the
+baseline report. Three runs share five unique computed nodes (140,516 bytes,
+including node manifests; excludes run records and existing input). All five
+legacy tables match within `rtol=1e-10, atol=1e-12`. There are 7 estimable and 5
+non-estimable effect rows; none were dropped. The latter reflect the intentionally
+T-cell-only fixed score, not five silently successful state comparisons.
+
+The focused research/legacy-example suite passed **35 tests**. Repository
+lightweight gates passed **101 tests, 1 skipped** (smoke, core/config and integration).
+Source compile and focused fatal-error lint checks passed. These checks establish
+the scoped engineering behavior only; the old scientific release gates are unchanged.
+The final-source manifest matches the installed working-tree package. CLI plan
+and inventory checks passed; MkDocs built successfully without link/anchor warnings.
+
+Historical next steps at the end of the v0.1 pilot (the current execution scope
+above supersedes their implementation status):
+
+1. Register existing QC/preprocess persisted evidence and reviewed identity as
+   immutable upstream references. Verify count/representation/annotation lineage
+   on a real project before calling this a counts-to-R full-chain application.
+2. Adapt a frozen Q05 program result into a Q06 measurement contract, preserving
+   program definition, discovery cohort and evaluation role. Do not rerun NMF just
+   to demonstrate dispatch or label N1–N5 as an implemented research adapter.
+3. Add standalone Q03/Q06 branches and Q04 with explicit multiplicity/design
+   contracts; only then broaden scheduling. Add interaction models separately.
+4. Expand inventory to upstream AnnData/cluster artifacts and external manuscript
+   pins before implementing deletion. Current inventory is disk usage, not RAM.
+5. Switch public catalog/navigation once adapters and compatibility checks support
+   the change; retain old IDs in historical provenance, not as a competing live UI.
 
 ## Current starting point
 

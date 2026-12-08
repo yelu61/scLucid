@@ -1,98 +1,53 @@
-# scLucid Documentation
+# scLucid
 
-scLucid starts from tumor single-cell data and connects biological and clinical
-questions to study design, reusable tasks and reviewable patient/animal-level
-evidence. Its intended contribution is question translation, evidence design and
-the alignment of relevant data sources around one research question.
+**A question-driven framework for tumor single-cell research.**
 
-The [research-entry cards](CLAIM_EVIDENCE_MAP.md#research-entry-cards) add
-researcher-facing contexts above Q1–Q9. A design/data eligibility review connects
-the two levels: instantiate the research question, identify testable subquestions,
-then select the evidence each Q can supply. The relationship is conditional and
-many-to-many; task outputs return to the original question for synthesis, rather
-than task completion implying a complete answer. See the
-[entry/task boundary and mapping](CLAIM_EVIDENCE_MAP.md#entry-to-task-mapping).
-R01 patient heterogeneity and R02 treatment-associated states
-have detailed documentation cards; R03–R06 are overview entries. These are
-documentation-guided choices, not an implemented automatic router or a complete
-multimodal workflow. The
-[study-design catalog](CLAIM_EVIDENCE_MAP.md#study-design-and-figure-map-2026-11-10)
-distinguishes intended task branches from current executable support.
-Planned Q7–Q9 make target prioritization, perturbation-response prediction and
-clinical-cohort evaluation explicit. Virtual-cell models are candidate Q8
-methods; these catalog entries do not add executable capabilities.
+Start with a biological or clinical question, declare the study design, combine
+compatible analysis tasks, and return reviewable evidence to the original question.
+The current local development catalog is **rq-v2-draft: 8 R entries + R-custom,
+18 Q families**. The [generated catalog](research_catalog.md) is synchronized to
+the code and lists executable branches separately from scientific validation.
+Historical Q1–Q9 and R01–R06 keep their original meanings; use the
+[migration map](research_catalog.md#historical-identifiers) when reading old examples.
 
-Current workflows provide QC/preprocessing review and execution plus analysis
-and tumor components. Q1 has an executable project example, a non-tumor
-technical control and a completed paired CRC application with full count-input
-verification, separate composition/state estimates and sensitivity checks.
-The unchanged Q1 entrypoint also has a distinct-project tumor/adjacent-normal
-replay, and its paired estimator has assumption-matched null/edge checks. These
-do not establish superiority or replicate a treatment result. Q2 has a limited
-prototype; independent scientific evaluation remains unfinished.
-Scope and completion criteria live
-in the [Roadmap](roadmap/index.md) and [Claim–Evidence Map](CLAIM_EVIDENCE_MAP.md).
-
-## Start Here
-
-- [Start From a Tumor Research Question](CLAIM_EVIDENCE_MAP.md#research-entry-cards)
-- [Bounded Entry-to-Evidence Plan](roadmap/index.md#research-entry-plan)
-- [Installation](user/installation.md)
-- [Quickstart](user/quickstart.md)
-- [Project Context](user/project_context.md)
-- [Reviewing Results](user/reviewing_results.md)
-- [Parameter Profiles](user/parameter_profiles.md)
-- [Scientific Reasoning Contracts](user/scientific_reasoning_contracts.md)
-- [Usage Layers](user/usage_layers.md)
-- [Module Features And Stage Plan](user/module_features_and_plan.md)
-
-## Current Documentation Contract
-
-Use these layers in order when documents disagree:
-
-1. Code, tests, and executed notebooks define what is implemented.
-2. API pages and maintained workflow guides define the public user-facing
-   contract.
-3. [Module Features And Stage Plan](user/module_features_and_plan.md) and
-   [Current Implementation Policy](CURRENT_IMPLEMENTATION_AND_DOCS_POLICY.md)
-   summarize the current module design.
-4. `docs/roadmap/` contains phase plans and submission-oriented execution
-   goals.
-5. `docs/dev/` and `docs/archive/` preserve audit history and provenance.
-
-## Main Workflow Spine
-
-```text
-ProjectContext -> analysis plan -> QC -> preprocess -> analysis -> tumor -> unified run review
+```mermaid
+flowchart TD
+    R[Research question] --> D[Design and data eligibility]
+    D --> Q[Selected Q tasks]
+    Q --> F[Functions and tool adapters]
+    F --> E[Estimates, coverage and figures]
+    E --> V[Answer, limits and next evidence]
+    V -->|Explicit revision| D
+    S[Input lineage and artifact store] --> F
+    E --> S
 ```
 
-The core layer contract for preprocessing is:
+R entries organize research contexts; Q tasks define bounded analytical
+questions; module functions own computation. The scheduler manages dependencies,
+provenance and reuse. Research review assesses the actual evidence and unresolved
+alternatives. It does not infer scientific success from execution completion.
 
-```text
-counts -> normalized -> raw -> HVG -> scaled -> PCA -> graph
-```
+## Start here
 
-Every mature workflow module should expose reviewer-facing summaries that make
-recommendations, applied choices, confidence, review requirements, and
-biological risks explicit.
+- [Current R/Q/function catalog](research_catalog.md)
+- [Research design and claim boundaries](CLAIM_EVIDENCE_MAP.md)
+- [Executable task graphs and review exports](api/research.md)
+- [Two real-data chains and remaining gaps](roadmap/CORE_RESEARCH_CHAINS.md)
+- [Installation](user/installation.md) and [quickstart](user/quickstart.md)
+- [Project context](user/project_context.md) and [reviewing results](user/reviewing_results.md)
+- [Roadmap](roadmap/index.md)
 
-## Vision To Roadmap
+## Current scope
 
-The stable user contract remains the current workflow spine above. The roadmap
-connects existing modules through two bounded research tasks:
+QC and preprocessing retain their existing review and scientific acceptance
+gates. The research layer composes bounded task branches with explicit input,
+measurement and biological-unit declarations. Completed computations and real-data
+replay do not establish independent biological validation, causality or clinical utility.
 
-- Q1: composition and within-population changes during treatment or progression
-- Q2: malignant-state and microenvironment relationships across biological samples
+Q16 has a separate development pilot, with no public scheduler adapter. Unsupported
+branches remain visible in the catalog and research review. Planned reasoning
+contracts are documented separately from actual public APIs.
 
-Both require explicit designs, source-linked figures, sensitivity checks and
-claim-specific validation. The existing QC/preprocess release gates remain in
-force while bounded task prototypes expose the most relevant implementation gaps.
-The [initial usable preview](roadmap/index.md#initial-usable-preview) has a
-smaller delivery scope than the full scientific release and manuscript program.
-
-The documentation-only
-[Scientific Reasoning Contracts](user/scientific_reasoning_contracts.md)
-define the planned `ReasoningBrief -> WorkflowReview -> RunEvidence` handoff
-and keep optional expert-perspective skills upstream of the scLucid product.
-They do not change the current Python API. The existing QC/preprocess
-`RunEvidence` is narrower than the proposed research-wide handoff.
+Read [implementation policy](CURRENT_IMPLEMENTATION_AND_DOCS_POLICY.md) for the
+source-of-truth order: code/tests, maintained API guides, implementation snapshots,
+plans, then historical audits. Published packages may differ from this development checkout.

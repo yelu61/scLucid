@@ -62,14 +62,22 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight
   - pymdownx.inlinehilite
 
 nav:
   - Home: index.md
   - Research Questions:
+      - Current R/Q Catalog: research_catalog.md
+      - Real-Data Research Chains: roadmap/CORE_RESEARCH_CHAINS.md
       - Research Entries And Q Tasks: CLAIM_EVIDENCE_MAP.md
+      - Executable Research Workflows: api/research.md
+      - Method Competition And Benchmarks: roadmap/METHOD_COMPETITION_AND_BENCHMARK.md
       - Positioning And Scope: SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md
       - Execution And Evaluation Plan: roadmap/index.md
   - Start Here:
@@ -122,6 +130,7 @@ nav:
       - Repository Structure And Cleanup: dev/REPOSITORY_STRUCTURE_AND_CLEANUP.md
       - M0 Literature And Study Designs: M0_LITERATURE_PARADIGM_MATRIX_20261110.md
       - Roadmap:
+          - Q16 Kang Development Pilot: roadmap/Q16_KANG_DEVELOPMENT_PILOT.md
           - Phase 1 — Core API And Contracts: roadmap/PHASE_1_CORE_API_AND_CONTRACTS.md
           - Phase 2 — QC Evidence Benchmark: roadmap/PHASE_2_QC_EVIDENCE_BENCHMARK.md
           - Phase 3 — Preprocess Analysis Validation: roadmap/PHASE_3_PREPROCESS_ANALYSIS_VALIDATION.md

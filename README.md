@@ -18,125 +18,88 @@ when their measurement and study designs are compatible.
 
 **中文定位：** scLucid 是以单细胞数据为起点、面向肿瘤研究问题的分析与证据组织框架。它旨在帮助研究者将生物学或临床现象转化为可检验问题，判断数据与设计能回答什么，组合分析任务，并形成可追溯、可复核且解释边界明确的患者／动物级证据。
 
-This is the product direction. Research-entry cards and cross-source evidence
-rules are currently documentation-guided; they are not an automated question
-translator or a completed multimodal workflow.
+The current local development catalog is **`rq-v2-draft`: R01–R08 plus
+R-custom, and Q01–Q18**. Executable branches are declared separately from
+scientific validation. Published packages and remote snapshots may differ from
+this local checkout; this page is not a release announcement.
 
-> **Development status:** this page presents the current framework direction
-> and local development progress. The published GitHub code and detailed docs
-> are an earlier snapshot. The Q1 example, Q2/Q4 additions and revised task
-> cards described below have not yet been synchronized to GitHub; cloning this
-> repository does not currently provide those additions. This README update
-> is not a code release or a scientific-validation milestone.
+```mermaid
+flowchart TD
+    R[Research question and alternatives] --> D[Design and data eligibility]
+    D --> Q[Selected Q tasks]
+    Q --> F[Module functions and tool adapters]
+    F --> E[Estimates, coverage and figures]
+    E --> V[Answer, limits and next evidence]
+    V -->|Explicit revision| D
+    S[Versioned inputs and artifact store] --> F
+    E --> S
+```
 
-[![scLucid overview: research questions and study design connect to reusable tasks, shared analysis capabilities and evidence-linked outputs. Q7–Q9 are planned.](docs/assets/sclucid_question_driven_framework.png)](docs/assets/sclucid_question_driven_framework.png)
+The diagram describes the current relationship between layers. The
+[historical v7 concept figure](docs/assets/sclucid_question_driven_framework.svg)
+uses the older 6R/9Q vocabulary and is retained as design history.
+**Historical Q1 is not current Q01, and historical R02 is not current R02.**
+See the [explicit migration map](docs/research_catalog.md#historical-identifiers).
 
-*Framework map: tasks are selected and combined for the study; they are not a
-mandatory Q1-to-Q9 pipeline. The map includes intended capabilities as well as
-bounded implementations. All plotted values are schematic. See
-[Research questions](#research-questions) for the scope of each task. Click the
-image to view it at full resolution.*
-
-**[Get started](#get-started)** · **[Research questions](#research-questions)** ·
-**[Worked Q1 example](#run-a-research-task)** · **[Documentation](docs/README.md)** ·
+**[Get started](#get-started)** · **[Current catalog](docs/research_catalog.md)** ·
+**[Research execution](docs/api/research.md)** · **[Two real-data chains](docs/roadmap/CORE_RESEARCH_CHAINS.md)** ·
 **[Roadmap](docs/roadmap/index.md)**
 
 ## Research questions
 
-Researchers can start from patient heterogeneity; treatment response, residual
-disease and recurrence; ecosystem/spatial organization; progression and
-metastasis; intervention priorities; or clinical measurement and stratification.
-The [research-entry cards](docs/CLAIM_EVIDENCE_MAP.md#research-entry-cards)
-translate these overlapping contexts into design requirements and task choices.
-The first two cards cover patient heterogeneity and treatment-associated change.
+| Entry | Research context |
+| --- | --- |
+| R01 | 图谱、身份与恶性界定 |
+| R02 | 肿瘤与微环境异质性 |
+| R03 | 发生、进展与转移 |
+| R04 | 治疗响应、残留与复发 |
+| R05 | 状态可塑性与调控 |
+| R06 | 生态组织与互作 |
+| R07 | 靶点、干预与实验优先级 |
+| R08 | 临床测量与患者分层 |
+| R-custom | 跨入口或自定义研究问题 |
 
-**Research question → testable subquestions and design eligibility → selected Q
-tasks → evidence synthesis answering the original question.** Q1–Q9 retain their
-IDs as reusable analytical tasks. Their outputs return to the research entry
-for interpretation, including unanswered parts and next validation.
-The overview image above shows the existing task layer; the entry cards add
-the researcher-facing layer without changing implementation maturity.
+Research entries define the question, intended use, competing explanations and
+required evidence. Q tasks provide bounded analytical evidence under declared
+designs. Functions own the computations; the scheduler handles dependencies,
+provenance and reuse. A completed task does not establish that the research
+question is answered. Researcher review connects evidence back to R.
 
-### Research entries and Q tasks have different responsibilities
-
-| Layer | What it specifies | What counts as a useful result |
-| --- | --- | --- |
-| **Research entry (R01–R06)** | A biological/clinical concern, population, intended use, competing explanations and the evidence needed to answer it | An evidence-backed answer to the instantiated research question, with unresolved alternatives and a next step |
-| **Analysis task (Q1–Q9)** | A bounded analytical question, eligible design/input, reusable methods, output meaning and interpretation limits | Correct, reviewable estimates or summaries for the specified task/version/design branch; unsupported or non-estimable results remain visible |
-
-**中文边界：研究入口定义“在什么研究情境下，要回答什么、需要哪些证据”；Q 任务定义“在明确的数据与设计条件下，能够产出哪一种分析证据”。** Q 是分析任务的组织与验证单元；研究场景是选择、组合和评价这些任务的情境。场景中的研究问题仍须具体化，不能用一个场景名称替代研究设计。
-
-The relationship is **conditional and many-to-many**. One entry may use one or
-several Q tasks; the same Q can support several entries. A task is not one
-algorithm, and an entry is not a second implementation of the tasks. Passing
-each selected Q does not establish that the original research question is
-answered. “Clinical/scenario layer” refers to R entries here; C1–C3 are reserved
-for candidate paper contributions, not entry IDs.
-
-For example, **“Which states are associated with residual disease or differences
-in treatment response?”** must first be decomposed:
-
-| Testable subquestion | Task choice and condition | Boundary |
-| --- | --- | --- |
-| Do captured-cell composition or fixed within-population scores differ between eligible conditions? | Q1; the local example supports independent or genuine paired two-condition designs | A pre/post difference alone does not identify a treatment effect or resistance mechanism |
-| Are new program definitions needed, and do candidate programs recur across patients? | Q4 prototype only when discovery is needed; otherwise reuse suitable frozen features | Discovery patients are not independent validation patients |
-| Do the measured state and microenvironment features co-vary across samples? | Optional Q2 prototype with compatible unit/feature definitions | Sample association does not establish spatial contact or signaling |
-| Are state differences related to genetic clones or lineage labels? | Conditional Q5 with appropriate evidence; not a complete executable task | Expression snapshots alone do not establish state conversion |
-
-Without response labels, the response-association part remains unanswered;
-without valid pairing, a within-patient change claim is unavailable. The final
-review states which parts were supported, contradicted or not assessed, rather
-than reporting only a list of completed tasks. Full design branches and maturity
-are maintained in the [entry-to-task mapping](docs/CLAIM_EVIDENCE_MAP.md#entry-to-task-mapping).
+The relationship is conditional and many-to-many. For example, R04 may combine
+Q03 composition and Q06 fixed-state comparisons; add Q05 when program discovery
+is needed, Q04/Q07 for an eligible gene-level contrast and interpretation, or
+Q10 when measured clone/lineage evidence exists. Without appropriate response
+labels, response association remains unanswered. A pre/post difference does
+not by itself establish treatment causality or a resistance mechanism.
 
 ### Reusable Q task catalog
 
-| Task | Question it is designed to address |
+| Task families | Questions |
 | --- | --- |
-| **Q1 · Composition and state change** | Do conditions or real follow-up visits differ in cellular composition, within-population programs, or both? |
-| **Q2 · Ecosystem relationships** | Which tumor and microenvironment features co-vary across samples, and which relationships replicate? |
-| **Q3 · Tissue references** | How do tumor, adjacent and healthy tissue differ under a compatible reference design? |
-| **Q4 · Recurrent programs** | Which expression programs recur across patients and independent studies? |
-| **Q5 · Clone–state relationships** | How do genetic clones, receptor clonotypes or lineage labels relate to expression states? |
-| **Q6 · Model fidelity and transport** | Which human disease features are represented in a model, and which model findings transfer to humans? |
-| **Q7 · Target prioritization** | Which targets merit experiments given patient coverage and normal-tissue expression risk? |
-| **Q8 · Perturbation response** | How might a specified intervention affect a defined population, and which predictions merit experimental testing? |
-| **Q9 · Clinical feature transport** | Do frozen single-cell features transfer to independent clinical cohorts and retain their intended outcome relevance? |
+| Q01–Q02 | Identity evidence; malignancy evidence |
+| Q03–Q07 | Composition; differential expression; program discovery; fixed features; gene-set interpretation |
+| Q08–Q10 | Regulators; continuous state structure; measured clone–state relationships |
+| Q11–Q13 | Sample covariation; spatial organization; candidate ligand–receptor interactions |
+| Q14–Q18 | Measurement transfer; RNA target coverage; perturbation prediction; outcome association; frozen predictor evaluation |
 
-**Current scope at a glance — this catalog does not imply nine completed workflows:**
-
-- **Q1 · Worked example in local development:** independent or genuinely paired two-condition
-  comparisons, with scoped CRC application and reuse evidence.
-- **Q2 / Q4 · Bounded local prototypes:** ecosystem relationships and recurrent
-  programs, respectively; independent scientific validation remains unfinished.
-- **Q3 / Q5 / Q6 · Later or external-evidence tasks:** reference comparisons,
-  clone–state relationships and model fidelity require further task development.
-- **Q7–Q9 · Planned:** no complete executable tasks declared. Virtual-cell
-  models are candidate methods within Q8, subject to context-specific evaluation.
-
-Detailed maturity, supported branches and stop rules are maintained in the
-local task cards pending publication. Q1's scoped execution and reuse also
-remain distinct from independent scientific validation.
+The [generated catalog](docs/research_catalog.md) lists exact function names,
+adapters and limits from the running code. Q16 remains outside the public
+scheduler despite its separate development pilot. Bounded execution support
+never implies that all methods/designs in a Q family are implemented or that
+scientific validation has been completed.
 
 ## How the framework works
 
-1. **Define the research question and its subquestions.** State the intended
-   use, competing explanations and required evidence. Declare biological units,
-   specimens, conditions, real pairing/time and the identifiable comparison.
-2. **Prepare eligible inputs.** Review counts, QC, expression representations
-   and cell identities. Preserve provenance when using externally prepared data.
-3. **Select and combine tasks.** Reuse methods appropriate to the design. For
-   example, Q4 can define program features for Q1, while Q2 can examine their
-   sample-level relationships with the microenvironment.
-4. **Return the evidence to the research question.** Read effects, uncertainty, coverage, sensitivity
-   and non-estimable results alongside linked source tables and figures.
-   State the supported answer, unresolved alternatives and missing evidence.
-   Add independent functional, spatial or clinical evidence where required.
-
-Tasks share QC, preprocessing, annotation, statistical analysis, tumor-program
-and visualization capabilities. Mature ecosystem tools can supply optional
-methods and evidence. Task composition depends on compatible inputs and
-measurement definitions; it does not require every task or modality.
+1. Define the research question, biological units, specimens, conditions,
+   pairing, intended use and alternative explanations.
+2. Review counts, QC, expression representations, labels and provenance;
+   declare which tasks the design and available data support.
+3. Compose explicit Q tasks and execute the owning module functions. The
+   runtime retains input hashes, parameters, result lineage and verified reuse.
+4. Export source-linked estimates and figures, draft answers to each subquestion,
+   and state what remains unassessed or non-estimable.
+5. Review the evidence and use an explicit revision to change the design,
+   inputs or tasks while retaining previous runs.
 
 ## What scLucid brings to a project
 
@@ -182,7 +145,7 @@ Uncommitted local work is available only in its local editable checkout, and
 published packages may differ from the current development documentation.
 
 The `velocity` extra supports optional RNA-velocity methods. Their possible
-role in candidate state-transition analyses combining Q1/Q4/Q5
+role in candidate state-transition analyses combining Q05/Q06/Q09/Q10
 is a design direction, not a validated transition workflow. Velocity or
 pseudotime alone does not establish lineage, reversibility or resistance.
 
@@ -237,68 +200,41 @@ See the [review/apply workflow](docs/user/evidence_calibrated_workflow.md) and
 
 ### Run a research task
 
-**Local development preview:** this example and its task card are not yet in
-the published GitHub snapshot. The command and output layout below describe
-the development checkout containing `examples/02_key_api/q1_composition_state.py`.
-
-The Q1 worked example separates
-captured-cell composition from fixed within-population score changes. It is a
-stepwise Python script driven by a JSON study specification; the command below
-runs those same steps from the terminal.
-
-To continue from `pp_result.adata`, first review the cell-population annotations
-and compute the prespecified program scores using an appropriate expression
-representation. Store the population labels and per-cell scores in the prepared object’s
-`.obs`, then save that annotated object as H5AD. In the JSON specification, point
-`input_path` to this file, map the metadata and score columns, and record the
-score definitions and provenance. Preprocessing alone does not supply these
-annotations or scores, and the Q1 script does not infer them.
-
-In that development checkout, read the Q1 task card in
-`docs/CLAIM_EVIDENCE_MAP.md` before creating the project specification.
-Set `SCLUCID_Q1_OUT` to a new or empty
-directory; existing results are protected from overwrite.
+Inspect capabilities, validate a declared graph, then run it:
 
 ```bash
-SCLUCID_Q1_SPEC=/path/to/q1_spec.json \
-SCLUCID_Q1_OUT=/path/to/new_results \
-python examples/02_key_api/q1_composition_state.py
+python -m scLucid.research catalog
+python -m scLucid.research plan /path/to/research_spec.json
+python -m scLucid.research run /path/to/research_spec.json --store /path/to/project_runs
 ```
 
-A completed run writes the following linked outputs directly to
-`SCLUCID_Q1_OUT`:
+The specification declares `schema_version="research-v0.2"`,
+`catalog_version="rq-v2-draft"`, R question, input references, Q tasks, parameters
+and review declarations. It does not guess sample roles, biological thresholds
+or score definitions. Start with the
+[runnable synthetic example](examples/02_key_api/research_workflow.py) and the
+[execution reference](docs/api/research.md).
 
-```text
-new_results/
-├── sample_design.csv               # Specimens, biological units and conditions
-├── population_features.csv         # Sample/population abundance, scores and eligibility
-├── abundance_state_effects.csv     # Separate abundance/state rows, intervals and test status
-├── sensitivity_full.csv            # Full-data comparison for the sensitivity analysis
-├── sensitivity_omissions.csv       # Every leave-one-unit-out result, including failures
-├── sensitivity_summary.csv         # Effect shifts and influential omissions
-├── specification.json              # Study specification used for this run
-├── figure_legends.txt              # Design, denominators and interpretation limits
-├── sample_observations_*.{pdf,svg,png}
-├── effects_*.{pdf,svg,png}
-└── run.json                        # Execution record, provenance and output hashes
+```python
+from scLucid.research import export_research_review, read_task_output
+
+effects = read_task_output("project_runs", run_id, "effects", "table")
+export_research_review(
+    "project_runs", run_id, "review_draft", author="Analyst name",
+    findings=findings, figures=figure_recipes,
+)
 ```
 
-Here `*` denotes a contrast/population/score page identifier; each figure page
-is saved in all three formats. Abundance and state estimates are separate rows
-in one effects table. Coverage and eligibility are retained in the source
-tables and figure-page records. `run.json` records execution completion
-separately from scientific performance (`NOT_EVALUATED`).
+Review exports contain draft answers, exact table-row bindings, source tables,
+SVG/PDF/PNG figures and a verifiable manifest. They retain missing evidence and
+need researcher review. Use `revise_research` for a traceable follow-up run;
+exporting a report does not rerun analysis or change previous evidence.
+See the [two real-data cases](docs/roadmap/CORE_RESEARCH_CHAINS.md).
 
-The current entrypoint supports
-independent or genuinely paired two-condition comparisons. Adjusted,
-multi-visit and treatment-benefit models are outside that entrypoint's scope.
-For composition alone, use the proportion/comparison APIs without inventing a
-state score.
-
-For the currently published interactive examples, see the
-[notebook guide](docs/user/notebooks.md). Existing plan/pipeline
-and stage APIs remain available with their own execution contracts; see
-[usage layers](docs/user/usage_layers.md).
+The historical [Q1 example](examples/02_key_api/q1_composition_state.py) and
+`research-v0.1` runner remain compatibility paths for coupled Q03/Q06 analyses.
+Their original identifiers and joint multiplicity families are preserved.
+Current Q03-only and Q06-only adapters support separate prespecified families.
 
 ## Evidence and development boundaries
 
@@ -334,7 +270,7 @@ above and will be synchronized with the corresponding code.
 | Start here | Reference |
 | --- | --- |
 | Learn the framework | [Documentation home](docs/README.md) · [Positioning and design](docs/SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md) |
-| Choose a question | [Q1–Q9 overview and scope](#research-questions) |
+| Choose a question | [Current R/Q catalog and scope](docs/research_catalog.md) |
 | Prepare and inspect data | [Quickstart](docs/user/quickstart.md) · [Project context](docs/user/project_context.md) · [Reviewing results](docs/user/reviewing_results.md) |
 | Work through an analysis | [Examples](docs/user/examples.md) · [Notebooks](docs/user/notebooks.md) · [Best practices](docs/user/best_practices.md) |
 | Use specific functions | [API reference](docs/api/) · [Data contracts](docs/user/data_contracts.md) |

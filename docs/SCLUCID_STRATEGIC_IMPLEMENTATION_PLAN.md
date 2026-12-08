@@ -1,6 +1,6 @@
 # scLucid Strategic Implementation Plan
 
-**Updated**: 2026-11-12 (research-entry/task boundary, conditional mapping and figure communication; implementation and validation status unchanged).
+**Updated**: 2026-12-03 (36 registered adapters across 17 Q families; full-gene Q04→Q07 extension, sample-count input and source-bound research figures; scientific validation unchanged).
 **Status**: current design and development direction; implemented prototypes and scientific validation have distinct status in the claim map.
 **Execution order**: [Roadmap](roadmap/index.md).
 **Claims and scenarios**: [Claim–Evidence Map](CLAIM_EVIDENCE_MAP.md).
@@ -33,7 +33,117 @@ module in a project. A research module can use several methods, and the same
 method can support several research modules. Existing Python package modules
 remain the shared implementation layer.
 
+### Executable convergence (2026-12-03)
+
+The [execution reference](api/research.md) now documents `research-v0.2`: a
+machine-readable R/Q/function capability catalog, explicit typed task DAG,
+per-task eligibility declarations, thirty-six bounded adapters, no-copy upstream
+file/directory references, verified result reuse and linked review revisions.
+Seventeen questions have supported branches: Q01–Q15, Q17 and Q18.
+Q16 has a separate development pilot but no public scheduler adapter. The remaining catalog routes retain their explicit component-only
+or unimplemented status. Standard R entries
+and R-custom share the scheduler without automatic scientific synthesis.
+
+Q09 now executes actual R Monocle3 and Slingshot with explicit source/root
+contracts, native model artifacts, full lineage/NA outputs and content-bound
+backend identities. Reuse and failure diagnostics share the cross-module run
+layer. The [method competition contract](roadmap/METHOD_COMPETITION_AND_BENCHMARK.md)
+separates adoption/maintenance, numerical correctness and independent accuracy.
+The first signal/null comparison is a bounded shared-representation example,
+not a method ranking or an independent scientific acceptance.
+
+The strict Q01/Q02 adapters apply supplied manual identity and three-state
+malignancy reviews; they neither generate candidates nor approve biological
+interpretations. They require new output columns and retain uncertain labels.
+Their typed annotations bind the original H5AD hash/size and exact cell IDs;
+downstream H5AD tasks select annotation columns explicitly, preserve existing
+observation fields and avoid copying the expression matrix into annotation
+artifacts. Standalone Q03 counts complete sample × population combinations,
+including zeros, and compares CLR values with declared biological units. It
+requires no Q06 scores and keeps a composition-only BH family; the legacy
+coupled Q03/Q06 family is unchanged.
+
+The separate Q01 `marker_candidates` adapter executes native AUROC/detection
+evidence with an explicit expression source and versioned local resource. It
+retains all marker coverage, including unmeasured genes, and requires review.
+It outputs tables and audit records, never reviewed cell annotations. Changing
+the resource version changes the computation identity even when marker lists
+are unchanged.
+
+Q02 `malignancy_candidates` adds native review-required evidence generation with
+a versioned tumor-context resource and explicit expression/CNV/signature sources.
+Q01 reviewed annotations can feed it through the same source-bound overlay.
+Repeat runs reuse verified artifacts; a resource revision recomputes Q02 while
+retaining Q01, and unavailable evidence returns unresolved feedback. Generated
+CNV/signature evidence currently supports human inputs only. The full tumor
+workflow now carries this run's preprocessing sources into downstream consumers,
+preserves explicit selections and binds automatic CNV reuse to a successful
+producer from the same run. These contracts do not validate heuristic labels.
+
+The Q04 → Q07 `de_enrichment` handoff selects a declared contrast using recorded
+adjusted P values and effects, retains the complete finite tested-gene universe,
+and preserves source inference/claim levels. Task-produced DE tables and design
+audits must come from the same pseudobulk node. Empty selections stay
+non-estimable for enrichment; thresholds are not relaxed. External table/design
+origins remain review declarations rather than independently verified evidence.
+
+The [implementation record](roadmap/RQ_EXECUTION_IMPLEMENTATION.md) defines this
+engineering scope. The Q05 discovery→freeze→Q06/Q14 projection→measurement→comparison
+chain now executes actual NMF/cNMF functions and can feed Q07 annotation. It binds
+directory outputs, frozen definitions, assays and discovery/evaluation unit roles;
+repeated runs reuse verified outputs and review revisions recompute affected descendants.
+The remaining task-specific adapters still need their own source, unit, assay,
+measurement and scientific-review contracts. The original pilot below remains compatible.
+The fourteen-adapter snapshot from 2026-11-23 is a historical increment, superseded
+by this execution scope. All current runs retain `scientific_validation=NOT_EVALUATED`;
+execution coverage does not establish scientific readiness for all eighteen Qs.
+
+Q12 adds within-section organization of prespecified obs features, with geometry
+edges, complete section-by-feature results and patient/animal support counts.
+Missingness uses an induced subgraph, and every non-estimable row is retained.
+Each sample/section is a distinct coordinate frame; the method does not pool
+fields of view as independent patients. Graph-sensitivity revisions produce new
+auditable runs. Metadata-only execution reads just obs and declared coordinates,
+while rejecting file-external HDF5 dependencies not covered by source lineage.
+
+Q17 now separates index-sample cohort preparation from patient-level adjusted
+outcome association. Fixed Q06 scores and frozen program measurements have
+distinct bound handoffs; neither repeated visits nor missing populations inflate
+the patient denominator. OLS(HC3), logistic and baseline right-censored Cox
+models retain non-estimability and the full declared feature family. This adds
+association evidence only; Q18 prediction evaluation remains unimplemented.
+
+### Original vertical slice (2026-11-17)
+
+The [versioned R/Q catalog](CLAIM_EVIDENCE_MAP.md#rq-convergence-and-executable-boundary-2026-11-17)
+defines the 8R + custom / 18Q design target. Two cross-module responsibilities
+are now prototyped separately under `scLucid.research`:
+
+1. `runner.plan_research/run_research`: explicit research declaration, per-domain
+   eligibility, a bounded function plan, task-to-evidence bindings and a report
+   returning evidence/limits to the original question.
+2. `store.ArtifactStore`: input/parameter/code/environment keys, shared artifacts,
+   verified reuse, immutable completed run records and dependency-aware storage
+   inventory. It never copies the H5AD input or deletes historical results.
+
+The first implemented route is `R-custom → Q03/Q06`, using existing Q1 functions
+and its unchanged joint multiplicity family. The runnable example is
+`examples/02_key_api/research_run.py`; the local real-data pilot is
+`validation/analysis/run_research_lee_pilot.py`. Contracts and use are documented
+in [scientific reasoning contracts](user/scientific_reasoning_contracts.md#executable-research-pilot-research-v01).
+
+This is the first R-to-evidence vertical slice, **not** a generic 18-Q scheduler,
+a replacement for QC/preprocess `RunEvidence`, or a complete data lifecycle manager.
+The then-planned upstream artifact registration and Q05 frozen-program adapter
+are implemented in the v0.2 increment above. Each additional adapter still needs
+its own input, dependency and evaluation contract before being marked executable. Broad cleanup,
+automatic re-execution after arbitrary notebook edits, concurrent writers, and
+live AnnData RAM accounting remain outside this pilot.
+
 ### Research entry, design and task composition (2026-11-11)
+
+This subsection retains the historical v1 catalog names; the versioned v2
+design and executable bridge above supersede its documentation-only boundary.
 
 The researcher-facing surface has two levels: tumor/clinical research entries
 (R01–R06) and composable analytical questions (Q1–Q9). A visible design and data
