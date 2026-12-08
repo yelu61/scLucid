@@ -80,6 +80,7 @@ nav:
       - Method Competition And Benchmarks: roadmap/METHOD_COMPETITION_AND_BENCHMARK.md
       - Positioning And Scope: SCLUCID_STRATEGIC_IMPLEMENTATION_PLAN.md
       - Execution And Evaluation Plan: roadmap/index.md
+      - R04 Sprint M0 Lock: roadmap/M0_R04_SPRINT_LOCK.md
   - Start Here:
       - Installation: user/installation.md
       - Quickstart: user/quickstart.md

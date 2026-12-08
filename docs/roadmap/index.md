@@ -1,7 +1,8 @@
 # Roadmap
 
-**Updated 2026-12-03.** The frozen binary prediction checkpoint includes a
-current-source replay. Q16 now has an executed eight-donor CD4 development pilot:
+**Updated 2026-12-08.** `G0` baseline freeze (`sprint-r04-baseline`, `852d1d0`)
+and `M0-Lock` for the focused R04 treatment-response sprint are complete.
+The frozen binary prediction checkpoint includes a current-source replay. Q16 now has an executed eight-donor CD4 development pilot:
 adapted scGen plus two frozen baselines, without a public task adapter or
 scientific maturity promotion.
 This is the canonical execution schedule.
@@ -20,6 +21,24 @@ separate work. It does not restart completed QC/preprocess or Q1 preview stages.
 The [development operating logic](#development-operating-logic-2026-11-12) is the
 default working contract for scoping, executing and closing work under this
 schedule; every work item below is read through it.
+
+## Active sprint: R04 M0-Lock (2026-12-08)
+
+The [R04 sprint lock memo](M0_R04_SPRINT_LOCK.md) narrows near-term execution
+from broad horizontal expansion to a single 6-week vertical spine (`R04`:
+`Q03` + `Q06` + multi-backend `Q04` competition + `Q07` + `R` review export):
+
+- **Baseline & freeze list:** Anchored at `sprint-r04-baseline` (`852d1d0`).
+  New Q adapters (including Q16), other Q-family expansions, legacy 83 QC/PP
+  gate backfills, and non-chain `API_TRIAGE.md` items remain frozen until `M3b`
+  completes.
+- **Locked Q04 comparators:** `linear_model_logcpm`, paired `pydeseq2` (`0.5.3`),
+  R `edgeR-QLF` (`4.10.1`), and R `limma-voom` (`3.68.4`).
+- **Untouched independent cohort (`M0-Lock`):** `GSE123813` (Yost 2019 BCC
+  anti-PD-1, `11` complete pre/post pairs, `33,106` T cells, all `11/11` pairs
+  `>= 91` T cells per specimen) audited from **metadata only**
+  (`METADATA_ONLY_UNTOUCHED`); expression counts remain untouched until the
+  post-Week-3 protocol freeze. `scientific_validation` remains `NOT_EVALUATED`.
 
 ## Current increment: core research chains (2026-12-03)
 
