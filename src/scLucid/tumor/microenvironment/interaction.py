@@ -6,12 +6,60 @@ tumor cells and microenvironment components.
 """
 
 import logging
+from copy import deepcopy
+from numbers import Integral, Real
 from typing import Dict, List, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 from anndata import AnnData
+from scipy import sparse
 
 log = logging.getLogger(__name__)
+
+_SCORE_COLUMNS = [
+    "category",
+    "ligand",
+    "receptor",
+    "sender",
+    "receiver",
+    "interaction_score",
+    "ligand_expression",
+    "receptor_expression",
+]
+
+
+def _validate_interaction_inputs(adata, sender_key, receiver_key, method):
+    if method not in {"product", "mean"}:
+        raise ValueError(f"Unknown interaction scoring method: {method!r}")
+    if (
+        not isinstance(adata, AnnData)
+        or not adata.obs_names.is_unique
+        or not adata.var_names.is_unique
+    ):
+        raise ValueError("Interaction scoring requires unique cell and gene identifiers")
+    for key in (sender_key, receiver_key):
+        if not isinstance(key, str) or key not in adata.obs:
+            raise ValueError(f"Missing cell-label column: {key!r}")
+        values = adata.obs[key]
+        if values.isna().any() or any(
+            isinstance(value, (bool, np.bool_))
+            or not isinstance(value, (str, Real))
+            or (isinstance(value, str) and not value.strip())
+            or (isinstance(value, Real) and not np.isfinite(value))
+            for value in values
+        ):
+            raise ValueError("Sender and receiver labels must be complete nonempty scalar IDs")
+    if adata.X is None:
+        raise ValueError("Interaction scoring requires explicit expression in X")
+    values = adata.X.data if sparse.issparse(adata.X) else np.asarray(adata.X)
+    if (
+        not np.issubdtype(values.dtype, np.number)
+        or np.iscomplexobj(values)
+        or not np.isfinite(values).all()
+        or (values < 0).any()
+    ):
+        raise ValueError("Interaction scoring requires finite nonnegative real expression in X")
 
 
 # Ligand-receptor pairs relevant to tumor microenvironment
@@ -73,7 +121,29 @@ class InteractionAnalyzer:
         self,
         lr_pairs: Optional[Dict[str, List[Tuple[str, str]]]] = None,
     ):
-        self.lr_pairs = lr_pairs or TME_INTERACTION_PAIRS
+        pairs = TME_INTERACTION_PAIRS if lr_pairs is None else lr_pairs
+        if not isinstance(pairs, dict):
+            raise ValueError("lr_pairs must map categories to explicit ligand/receptor pairs")
+        for category, entries in pairs.items():
+            if (
+                not isinstance(category, str)
+                or not category.strip()
+                or not isinstance(entries, list)
+            ):
+                raise ValueError("Each interaction category requires a nonempty name and pair list")
+            seen = set()
+            for pair in entries:
+                if (
+                    not isinstance(pair, (tuple, list))
+                    or len(pair) != 2
+                    or any(not isinstance(gene, str) or not gene.strip() for gene in pair)
+                    or tuple(pair) in seen
+                ):
+                    raise ValueError(
+                        "Ligand/receptor pairs must be unique nonempty gene-name pairs"
+                    )
+                seen.add(tuple(pair))
+        self.lr_pairs = deepcopy(pairs)
         self.interaction_scores_: Optional[pd.DataFrame] = None
 
     def analyze_interactions(
@@ -84,7 +154,11 @@ class InteractionAnalyzer:
         method: str = "product",
     ) -> pd.DataFrame:
         """
-        Analyze interactions between sender and receiver cell types.
+        Describe pooled expression support for supplied sender/receptor pairs.
+
+        Scores pool cells in this input. They do not estimate independent-patient
+        support, physical contact or signaling. Resource coverage and the exact
+        aggregation scope remain in result attrs, including for an empty result.
 
         Parameters
         ----------
@@ -102,7 +176,9 @@ class InteractionAnalyzer:
         pd.DataFrame
             Interaction scores
         """
-        results = []
+        _validate_interaction_inputs(adata, sender_key, receiver_key, method)
+        results, missing_pairs = [], []
+        measured_pairs = 0
 
         sender_types = adata.obs[sender_key].unique()
         receiver_types = adata.obs[receiver_key].unique()
@@ -111,7 +187,18 @@ class InteractionAnalyzer:
             for ligand, receptor in pairs:
                 # Check if genes exist
                 if ligand not in adata.var_names or receptor not in adata.var_names:
+                    missing_pairs.append(
+                        {
+                            "category": category,
+                            "ligand": ligand,
+                            "receptor": receptor,
+                            "missing_genes": sorted(
+                                {gene for gene in (ligand, receptor) if gene not in adata.var_names}
+                            ),
+                        }
+                    )
                     continue
+                measured_pairs += 1
 
                 # Get expression
                 ligand_expr = adata[:, ligand].X
@@ -154,7 +241,20 @@ class InteractionAnalyzer:
                             }
                         )
 
-        self.interaction_scores_ = pd.DataFrame(results)
+        result = pd.DataFrame(results, columns=_SCORE_COLUMNS)
+        result.attrs = {
+            "expression_source": "X",
+            "method": method,
+            "aggregation": "pooled_cell_groups",
+            "independent_unit_support": "not_assessed",
+            "n_cells": adata.n_obs,
+            "requested_lr_pairs": sum(len(pairs) for pairs in self.lr_pairs.values()),
+            "measured_lr_pairs": measured_pairs,
+            "missing_lr_pairs": missing_pairs,
+            "scientific_validation": "NOT_EVALUATED",
+            "claim_boundary": "Descriptive pooled expression support; not patient-level inference, contact or confirmed communication.",
+        }
+        self.interaction_scores_ = result
         return self.interaction_scores_
 
     def find_significant_interactions(
@@ -231,8 +331,12 @@ def find_dominant_interactions(
     pd.DataFrame
         Top interactions per cell type
     """
+    if isinstance(top_n, (bool, np.bool_)) or not isinstance(top_n, Integral) or top_n < 1:
+        raise ValueError("top_n must be a positive integer")
     analyzer = InteractionAnalyzer()
     scores = analyzer.analyze_interactions(adata, groupby, groupby)
+    if scores.empty:
+        return scores.copy()
 
     # Group by sender and get top interactions
     top_interactions = []
@@ -241,7 +345,9 @@ def find_dominant_interactions(
         top = sender_scores.nlargest(top_n, "interaction_score")
         top_interactions.append(top)
 
-    return pd.concat(top_interactions, ignore_index=True)
+    result = pd.concat(top_interactions, ignore_index=True)
+    result.attrs = deepcopy(scores.attrs)
+    return result
 
 
 def score_immune_interactions(

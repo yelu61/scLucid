@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..analysis.scoring import summarize_sample_scores
+from ..utils import _table_io
 from .program_annotation import _digest, _read_analysis, _save, load_program_reference
 from .programs import _file_hash, _integer, _write_json
 
@@ -44,6 +45,8 @@ def build_program_sample_features(
     A repeated-region/time-point patient is not automatically pooled here.
     ``feature_definition`` versions the entire basis and projection/summary
     rules; combining columns from independently fitted dictionaries is invalid.
+    Query/reference assay identities and the declared transfer policy also enter
+    the feature definition; equal numbers do not make distinct assays equivalent.
     """
     ref = load_program_reference(reference_dir)
     projection = _read_analysis(projection_dir)
@@ -137,9 +140,15 @@ def build_program_sample_features(
     rules = dict(
         definition_id=cfg["definition_id"],
         summary_source_sha256=_file_hash(__file__),
+        table_io_source_sha256=_file_hash(_table_io.__file__),
         projection_source_sha256=projection["manifest"]["source_sha256"],
         species=cfg["species"],
         assay=cfg["assay"],
+        reference_assay=pcfg.get("reference_assay", cfg["assay"]),
+        query_assay=pcfg.get("query_assay", pcfg["assay"]),
+        cross_assay_projection=pcfg.get("cross_assay_projection", pcfg["assay"] != cfg["assay"]),
+        allow_assay_mismatch=pcfg.get("allow_assay_mismatch", False),
+        assay_transfer_reason=pcfg.get("assay_transfer_reason"),
         malignant_key=pcfg["malignant_key"],
         malignant_labels=pcfg["malignant_labels"],
         layer=pcfg["layer"],

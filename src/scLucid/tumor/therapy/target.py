@@ -1,8 +1,8 @@
 """
-Therapeutic target discovery and prioritization.
+Descriptive expression evidence for declared candidate targets.
 
-This module provides tools for discovering and prioritizing
-druggable targets in tumor cells.
+Static drug-target associations and expression do not establish treatment
+efficacy, clinical eligibility, causal dependency or combination synergy.
 """
 
 import logging
@@ -11,6 +11,8 @@ from typing import Dict, List, Optional
 import numpy as np
 import pandas as pd
 from anndata import AnnData
+
+from ._evidence import evidence_attrs, gene_score, validate_expression
 
 log = logging.getLogger(__name__)
 
@@ -391,7 +393,9 @@ class TargetDiscovery:
         self,
         druggable_categories: Optional[Dict] = None,
     ):
-        self.druggable_categories = druggable_categories or DRUGGABLE_CATEGORIES
+        self.druggable_categories = (
+            DRUGGABLE_CATEGORIES if druggable_categories is None else druggable_categories
+        )
         self.targets_: Optional[pd.DataFrame] = None
 
     def discover_targets(
@@ -402,7 +406,11 @@ class TargetDiscovery:
         min_expression: float = 0.1,
     ) -> pd.DataFrame:
         """
-        Discover therapeutic targets in tumor cells.
+        Describe candidate expression with complete gene and comparator coverage.
+
+        Missing genes/comparator cells and zero reference means do not create
+        numeric specificity. ``fold_change`` is a legacy label for a ratio of
+        input-scale means; ``priority_score`` is an unvalidated ranking heuristic.
 
         Parameters
         ----------
@@ -420,67 +428,138 @@ class TargetDiscovery:
         pd.DataFrame
             Discovered targets with scores
         """
-        targets = []
-
-        # Get all druggable genes
-        all_druggable = []
-        for category, info in self.druggable_categories.items():
-            all_druggable.extend(info["genes"])
-        all_druggable = list(set(all_druggable))
-
-        # Filter to available genes
-        available = [g for g in all_druggable if g in adata.var_names]
-
-        log.info(f"Evaluating {len(available)} druggable genes")
-
-        # Calculate expression metrics
-        for gene in available:
-            gene_data = {
-                "gene": gene,
-                "category": self._get_gene_category(gene),
-            }
-
-            if malignant_key in adata.obs.columns:
-                # Compare malignant vs non-malignant
-                malignant_mask = adata.obs[malignant_key]
-
-                mal_expr = adata[malignant_mask, gene].X
-                if hasattr(mal_expr, "toarray"):
-                    mal_expr = mal_expr.toarray().flatten()
-
-                normal_expr = (
-                    adata[~malignant_mask, gene].X if (~malignant_mask).sum() > 0 else np.array([0])
-                )
-                if hasattr(normal_expr, "toarray"):
-                    normal_expr = normal_expr.toarray().flatten()
-
-                gene_data["malignant_mean"] = np.mean(mal_expr)
-                gene_data["normal_mean"] = np.mean(normal_expr)
-                gene_data["fold_change"] = gene_data["malignant_mean"] / (
-                    gene_data["normal_mean"] + 1e-6
-                )
-                gene_data["pct_expressed_malignant"] = np.mean(mal_expr > min_expression)
-            else:
-                # Overall expression
-                expr = adata[:, gene].X
-                if hasattr(expr, "toarray"):
-                    expr = expr.toarray().flatten()
-
-                gene_data["mean_expression"] = np.mean(expr)
-                gene_data["pct_expressed"] = np.mean(expr > min_expression)
-
-            targets.append(gene_data)
-
-        self.targets_ = pd.DataFrame(targets)
-
-        # Calculate priority score
-        if malignant_key in adata.obs.columns and "fold_change" in self.targets_.columns:
-            self.targets_["priority_score"] = (
-                np.log1p(self.targets_["fold_change"]) * self.targets_["pct_expressed_malignant"]
+        validate_expression(adata)
+        if groupby is not None:
+            raise NotImplementedError(
+                "Grouped target evidence is not implemented; split the explicitly declared groups before calling"
             )
-            self.targets_ = self.targets_.sort_values("priority_score", ascending=False)
-
-        return self.targets_
+        if (
+            not isinstance(min_expression, (int, float, np.integer, np.floating))
+            or isinstance(min_expression, (bool, np.bool_))
+            or not np.isfinite(min_expression)
+            or min_expression < 0
+        ):
+            raise ValueError("min_expression must be finite and nonnegative")
+        all_druggable = sorted(
+            {g for info in self.druggable_categories.values() for g in info["genes"]}
+        )
+        malignant = None
+        if malignant_key in adata.obs:
+            values = adata.obs[malignant_key].tolist()
+            if any(not isinstance(v, (bool, np.bool_)) for v in values):
+                raise ValueError(
+                    "Malignant mask must contain explicit nonmissing boolean decisions"
+                )
+            malignant = np.asarray(values, dtype=bool)
+        n_malignant = int(malignant.sum()) if malignant is not None else np.nan
+        n_normal = int((~malignant).sum()) if malignant is not None else np.nan
+        columns = [
+            "gene",
+            "category",
+            "n_cells",
+            "measured",
+            "n_malignant",
+            "n_normal",
+            "malignant_mean",
+            "normal_mean",
+            "mean_expression",
+            "pct_expressed_malignant",
+            "pct_expressed",
+            "fold_change",
+            "priority_score",
+            "eligible",
+            "source_status",
+            "source_reason",
+        ]
+        rows = []
+        for gene in all_druggable:
+            expr, coverage = gene_score(adata, [gene])
+            measured = bool(coverage["n_measured"])
+            row = dict.fromkeys(columns, np.nan)
+            row.update(
+                gene=gene,
+                category=self._get_gene_category(gene),
+                n_cells=int(adata.n_obs),
+                measured=measured,
+                n_malignant=n_malignant,
+                n_normal=n_normal,
+                eligible=False,
+                source_status="missing_gene",
+                source_reason="Requested target gene is not measured",
+            )
+            if measured and adata.n_obs:
+                row.update(
+                    mean_expression=float(expr.mean()),
+                    pct_expressed=float(np.mean(expr > min_expression)),
+                )
+                if malignant is None:
+                    row.update(
+                        source_status="missing_comparison",
+                        source_reason="No explicit malignant comparison mask",
+                    )
+                else:
+                    if n_malignant:
+                        row.update(
+                            malignant_mean=float(expr[malignant].mean()),
+                            pct_expressed_malignant=float(
+                                np.mean(expr[malignant] > min_expression)
+                            ),
+                        )
+                    if n_normal:
+                        row["normal_mean"] = float(expr[~malignant].mean())
+                    if not n_malignant or not n_normal:
+                        row.update(
+                            source_status="missing_comparison",
+                            source_reason="Both malignant and nonmalignant cells are required; absent comparison is not zero",
+                        )
+                    elif row["normal_mean"] == 0:
+                        row.update(
+                            source_status="zero_reference_mean",
+                            source_reason="Observed nonmalignant mean is zero; expression ratio is undefined",
+                        )
+                    else:
+                        ratio = row["malignant_mean"] / row["normal_mean"]
+                        if np.isfinite(ratio):
+                            row.update(
+                                fold_change=ratio,
+                                priority_score=float(
+                                    np.log1p(ratio) * row["pct_expressed_malignant"]
+                                ),
+                                eligible=True,
+                                source_status="measured",
+                                source_reason=None,
+                            )
+                        else:
+                            row.update(
+                                source_status="numeric_out_of_range",
+                                source_reason="Expression ratio is not representable",
+                            )
+            elif measured:
+                row.update(source_status="empty_input", source_reason="No observed cells")
+            rows.append(row)
+        result = (
+            pd.DataFrame(rows, columns=columns)
+            .sort_values("priority_score", ascending=False, kind="stable", na_position="last")
+            .reset_index(drop=True)
+        )
+        result.attrs.update(
+            evidence_attrs(
+                "Expression target candidates and a descriptive ranking heuristic; not therapeutic efficacy, safety or treatment recommendations"
+            )
+        )
+        result.attrs.update(
+            coverage={
+                "n_requested": len(all_druggable),
+                "n_measured": sum(g in adata.var_names for g in all_druggable),
+                "requested_genes": all_druggable,
+                "missing_genes": [g for g in all_druggable if g not in adata.var_names],
+            },
+            fold_change_semantics="Legacy column name for ratio of input-scale expression means, not a fitted differential-expression fold change",
+            priority_score_definition="log1p(input-scale mean ratio) * fraction of malignant cells above min_expression",
+            min_expression=float(min_expression),
+        )
+        self.targets_ = result
+        return result
 
     def _get_gene_category(self, gene: str) -> List[str]:
         """Get category for a gene."""
@@ -513,8 +592,7 @@ class TargetDiscovery:
         pd.DataFrame
             Prioritized genes
         """
-        if self.targets_ is None:
-            self.discover_targets(adata)
+        self.discover_targets(adata)
 
         targets = self.targets_.copy()
 
@@ -530,7 +608,7 @@ class TargetDiscovery:
         n_drugs: int = 3,
     ) -> pd.DataFrame:
         """
-        Find drug combinations to overcome resistance.
+        Unsupported: no model of drug combinations or synergy is implemented.
 
         Parameters
         ----------
@@ -546,23 +624,9 @@ class TargetDiscovery:
         pd.DataFrame
             Suggested drug combinations
         """
-        combinations = []
-
-        # Find drugs targeting resistance mechanisms
-        for drug_name, drug_info in DRUG_TARGETS.items():
-            overlap = set(drug_info["targets"]) & set(resistance_genes)
-            if len(overlap) > 0:
-                combinations.append(
-                    {
-                        "drug": drug_name,
-                        "targets": ",".join(drug_info["targets"]),
-                        "category": drug_info["category"],
-                        "overlap_with_resistance": len(overlap),
-                        "resistance_targets": ",".join(overlap),
-                    }
-                )
-
-        return pd.DataFrame(combinations).sort_values("overlap_with_resistance", ascending=False)
+        raise NotImplementedError(
+            "Drug combination prediction is not implemented; single-drug target overlap does not establish a combination, synergy or ability to overcome resistance"
+        )
 
 
 def discover_therapeutic_targets(
@@ -636,7 +700,10 @@ def suggest_targeted_therapies(
     indication: Optional[str] = None,
 ) -> pd.DataFrame:
     """
-    Suggest targeted therapies based on molecular profile.
+    Return descriptive target-expression matches to a legacy drug lookup.
+
+    Missing target genes remain NA with coverage. This is not a treatment
+    recommendation, and indication strings are unverified legacy annotations.
 
     Parameters
     ----------
@@ -652,6 +719,9 @@ def suggest_targeted_therapies(
     pd.DataFrame
         Suggested therapies
     """
+    validate_expression(adata)
+    if groupby is not None:
+        raise NotImplementedError("Grouped target expression summaries are not implemented")
     suggestions = []
 
     for drug_name, drug_info in DRUG_TARGETS.items():
@@ -661,15 +731,8 @@ def suggest_targeted_therapies(
 
         # Check target expression
         targets = drug_info["targets"]
-        available_targets = [t for t in targets if t in adata.var_names]
-
-        if len(available_targets) == 0:
-            continue
-
-        # Calculate mean expression of targets
-        expr = adata[:, available_targets].X.mean(axis=1)
-        if hasattr(expr, "toarray"):
-            expr = expr.toarray().flatten()
+        expr, coverage = gene_score(adata, targets)
+        eligible = bool(coverage["n_measured"] and adata.n_obs)
 
         suggestions.append(
             {
@@ -677,14 +740,48 @@ def suggest_targeted_therapies(
                 "targets": ",".join(targets),
                 "category": drug_info["category"],
                 "indications": ",".join(drug_info["indications"]),
-                "mean_target_expression": np.mean(expr),
-                "pct_cells_with_expression": np.mean(expr > 0.1),
+                "mean_target_expression": float(np.mean(expr)) if eligible else np.nan,
+                "pct_cells_with_expression": float(np.mean(expr > 0.1)) if eligible else np.nan,
+                "n_targets_prior": coverage["n_requested"],
+                "n_targets_measured": coverage["n_measured"],
+                "missing_targets": ",".join(coverage["missing_genes"]),
+                "n_cells": int(adata.n_obs),
+                "eligible": eligible,
+                "source_status": (
+                    "measured"
+                    if eligible
+                    else "missing_genes" if not coverage["n_measured"] else "empty_input"
+                ),
             }
         )
 
-    suggestions_df = pd.DataFrame(suggestions)
+    suggestions_df = pd.DataFrame(
+        suggestions,
+        columns=[
+            "drug",
+            "targets",
+            "category",
+            "indications",
+            "mean_target_expression",
+            "pct_cells_with_expression",
+            "n_targets_prior",
+            "n_targets_measured",
+            "missing_targets",
+            "n_cells",
+            "eligible",
+            "source_status",
+        ],
+    )
 
     if len(suggestions_df) > 0:
         suggestions_df = suggestions_df.sort_values("mean_target_expression", ascending=False)
 
+    suggestions_df.attrs.update(
+        evidence_attrs(
+            "Expression of targets in a static drug-target lookup; not drug response, clinical eligibility or a treatment recommendation"
+        )
+    )
+    suggestions_df.attrs["resource_validation"] = (
+        "Legacy built-in associations; not an independently verified clinical resource"
+    )
     return suggestions_df

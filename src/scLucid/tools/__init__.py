@@ -55,6 +55,8 @@ def _export(
 
 
 # Python-native tools
+_export("regulators", ["prepare_regulator_profiles", "run_regulator_activity"])
+
 _export(
     "bulk",
     [
@@ -88,6 +90,7 @@ _export(
         "summarize_cellphonedb",
     ],
 )
+_export("liana", ["run_liana_sample_interactions"])
 _export(
     "spatial",
     [
@@ -123,6 +126,17 @@ _export(
         "run_scenic",
         "run_scenic_batch",
         "run_scenic_by_group",
+    ],
+)
+_export(
+    "trajectory",
+    [
+        "run_monocle3_trajectory",
+        "monocle3_parameters",
+        "run_slingshot_trajectory",
+        "slingshot_parameters",
+        "read_trajectory_run",
+        "trajectory_backend_environment",
     ],
 )
 _export(

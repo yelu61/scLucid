@@ -18,6 +18,7 @@ from scipy import sparse
 from sklearn.decomposition import non_negative_factorization
 from sklearn.exceptions import ConvergenceWarning
 
+from ..utils import _table_io
 from ..utils.helpers import _matrix_fingerprint, assert_raw_counts
 from .programs import (
     _feature_divisors,
@@ -84,7 +85,7 @@ def _save_tables(root, tables, settings, parents):
     names = {}
     for key, table in tables.items():
         name = f"{key}.json"
-        table.to_json(root / name, orient="table", double_precision=15)
+        _table_io.write_table(root / name, table)
         names[key] = name
     record = {
         "settings": settings,
@@ -92,6 +93,7 @@ def _save_tables(root, tables, settings, parents):
         "tables": names,
         "artifacts": {name: _file_hash(root / name) for name in names.values()},
         "source_sha256": _file_hash(__file__),
+        "table_io_source_sha256": _file_hash(_table_io.__file__),
     }
     _write_json(root / "analysis.json", record)
     return record
@@ -107,6 +109,8 @@ def project_malignant_programs(
     species: str,
     assay: str,
     output_dir: str | Path,
+    allow_assay_mismatch: bool = False,
+    assay_transfer_reason: str | None = None,
     malignant_labels: list[str] | None = None,
     layer: str = "counts",
     min_gene_coverage: float = 1.0,
@@ -128,6 +132,12 @@ def project_malignant_programs(
     NaN usages. Optional residual rejection preserves fitted values and flags
     out-of-scope cells; summaries exclude those flagged cells. No universal
     residual cutoff or probability of program presence is inferred.
+
+    Cross-assay projection is rejected by default. Exploratory transfer (for
+    example scRNA to snRNA) requires allow_assay_mismatch=True and a nonempty
+    assay_transfer_reason. This does not relax species or coverage checks and
+    does not calibrate assay-specific depth, detection bias or transfer accuracy.
+    Both assay identities and the declared rationale are recorded in settings.
     """
     model_root = Path(model_dir)
     model_manifest = model_root / "manifest.json"
@@ -159,8 +169,23 @@ def project_malignant_programs(
     if fit["manifest"]["status"] != "complete" or fit["spectra"].empty:
         raise ValueError("Projection requires an estimable fitted model")
     config = fit["manifest"]["config"]
-    if (species, assay) != (config["species"], config["assay"]):
-        raise ValueError("Species/assay differs from the frozen model")
+    if not isinstance(allow_assay_mismatch, bool):
+        raise ValueError("allow_assay_mismatch must be a boolean")
+    if not isinstance(assay, str) or not assay.strip():
+        raise ValueError("Query assay must be a nonempty string")
+    if species != config["species"]:
+        raise ValueError(
+            "Species/assay differs from the frozen model: species cannot be overridden"
+        )
+    cross_assay = assay != config["assay"]
+    if cross_assay and not allow_assay_mismatch:
+        raise ValueError(
+            "Species/assay differs from the frozen model; cross-assay transfer requires explicit opt-in"
+        )
+    if allow_assay_mismatch and (
+        not isinstance(assay_transfer_reason, str) or not assay_transfer_reason.strip()
+    ):
+        raise ValueError("Explicit assay transfer requires a nonempty assay_transfer_reason")
     if not 0 < min_gene_coverage <= 1 or not 0 < min_spectrum_coverage <= 1:
         raise ValueError("Coverage thresholds must be in (0, 1]")
     if max_relative_error is not None and (
@@ -263,6 +288,11 @@ def project_malignant_programs(
     settings = dict(
         species=species,
         assay=assay,
+        reference_assay=config["assay"],
+        query_assay=assay,
+        cross_assay_projection=cross_assay,
+        allow_assay_mismatch=allow_assay_mismatch,
+        assay_transfer_reason=assay_transfer_reason,
         layer=layer,
         sample_key=sample_key,
         patient_key=patient_key,
@@ -280,7 +310,11 @@ def project_malignant_programs(
         n_iter=int(iterations),
         convergence_warnings=convergence,
         counts_sha256=_matrix_fingerprint(counts),
-        scope="frozen_basis_projection; no recurrence or clinical validation",
+        scope=(
+            "frozen_basis_projection; cross_assay_exploratory; no recurrence or clinical validation"
+            if cross_assay
+            else "frozen_basis_projection; no recurrence or clinical validation"
+        ),
         reference_definition_id=reference_id,
         representation=representation,
     )

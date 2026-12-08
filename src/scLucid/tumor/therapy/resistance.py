@@ -1,15 +1,17 @@
 """
-Drug resistance mechanism identification and scoring.
+Descriptive expression of declared resistance-associated gene sets.
 
-This module provides tools for identifying and quantifying
-drug resistance mechanisms in tumor cells.
+Expression alone does not establish a resistance mechanism or treatment effect.
 """
 
 import logging
+import warnings
 from typing import Dict, List, Optional
 
 import pandas as pd
 from anndata import AnnData
+
+from ._evidence import evidence_attrs, gene_score, validate_expression
 
 log = logging.getLogger(__name__)
 
@@ -108,7 +110,7 @@ class ResistanceAnalyzer:
     resistance_signatures : dict
         Dictionary of resistance gene signatures
     method : str
-        Scoring method ("mean", "sum", "weighted")
+        Only descriptive mean expression is implemented.
 
     Attributes:
     ----------
@@ -121,7 +123,11 @@ class ResistanceAnalyzer:
         resistance_signatures: Optional[Dict] = None,
         method: str = "mean",
     ):
-        self.resistance_signatures = resistance_signatures or RESISTANCE_SIGNATURES
+        if method != "mean":
+            raise NotImplementedError("Only descriptive mean signature expression is implemented")
+        self.resistance_signatures = (
+            RESISTANCE_SIGNATURES if resistance_signatures is None else resistance_signatures
+        )
         self.method = method
         self.resistance_scores_: Optional[pd.DataFrame] = None
         self.drug_scores_: Optional[pd.DataFrame] = None
@@ -142,28 +148,25 @@ class ResistanceAnalyzer:
         ResistanceAnalyzer
             Fitted analyzer
         """
-        scores = {}
+        validate_expression(adata)
+        if groupby is not None and groupby not in adata.obs:
+            raise ValueError(f"Declared groupby is missing: {groupby}")
+        scores, coverage = {}, {}
 
         # Calculate scores for each resistance mechanism
         for drug_class, mechanisms in self.resistance_signatures.items():
             for mechanism, genes in mechanisms.items():
                 score_name = f"{drug_class}_{mechanism}"
 
-                # Get available genes
-                available = [g for g in genes if g in adata.var_names]
-
-                if len(available) == 0:
-                    log.warning(f"No genes found for {score_name}")
-                    continue
-
-                # Calculate score
-                expr = adata[:, available].X.mean(axis=1)
-                if hasattr(expr, "toarray"):
-                    expr = expr.toarray().flatten()
-
-                scores[score_name] = expr
+                scores[score_name], coverage[score_name] = gene_score(adata, genes)
 
         self.resistance_scores_ = pd.DataFrame(scores, index=adata.obs_names)
+        self.resistance_scores_.attrs.update(
+            evidence_attrs(
+                "Expression of declared resistance-associated gene sets; not demonstrated resistance or a treatment recommendation"
+            )
+        )
+        self.resistance_scores_.attrs["signature_coverage"] = coverage
 
         # Calculate per-group means if requested
         if groupby is not None and groupby in adata.obs.columns:
@@ -194,6 +197,7 @@ class ResistanceAnalyzer:
         pd.Series
             Resistance scores per cell
         """
+        validate_expression(adata)
         if custom_genes is not None:
             genes = custom_genes
         elif drug in DRUG_SPECIFIC_RESISTANCE:
@@ -201,21 +205,18 @@ class ResistanceAnalyzer:
         else:
             raise ValueError(f"Unknown drug: {drug}. Use custom_genes or known drug.")
 
-        # Get available genes
-        available = [g for g in genes if g in adata.var_names]
-
-        if len(available) == 0:
-            log.warning(f"No resistance genes found for {drug}")
-            return pd.Series(0, index=adata.obs_names)
-
-        log.info(f"Calculating {drug} resistance score using {len(available)} genes")
-
-        # Calculate score
-        expr = adata[:, available].X.mean(axis=1)
-        if hasattr(expr, "toarray"):
-            expr = expr.toarray().flatten()
-
-        return pd.Series(expr, index=adata.obs_names, name=f"{drug}_resistance")
+        expr, coverage = gene_score(adata, genes)
+        result = pd.Series(expr, index=adata.obs_names, name=f"{drug}_resistance")
+        result.attrs.update(
+            evidence_attrs(
+                "Expression of declared resistance-associated genes; not a calibrated resistance prediction"
+            )
+        )
+        result.attrs.update(
+            coverage=coverage,
+            source_status="measured" if coverage["n_measured"] else "missing_genes",
+        )
+        return result
 
     def identify_resistance_clones(
         self,
@@ -354,10 +355,14 @@ def compare_resistance_between_groups(
     adata: AnnData,
     groupby: str,
     drug: str,
-    method: str = "t-test",
+    method: str = "descriptive",
 ) -> pd.DataFrame:
     """
-    Compare drug resistance between cell groups.
+    Describe signature-expression differences between cell groups.
+
+    No inferential P value is returned. The legacy test names issue a warning
+    and select the same descriptive output; patient inference requires an
+    independently specified sample/unit design elsewhere.
 
     Parameters
     ----------
@@ -368,14 +373,23 @@ def compare_resistance_between_groups(
     drug : str
         Drug name
     method : str
-        Statistical test method
+        "descriptive"; legacy test names are deprecated compatibility inputs.
 
     Returns:
     -------
     pd.DataFrame
         Comparison results
     """
-    from scipy import stats
+    if method in {"t-test", "mann-whitney"}:
+        warnings.warn(
+            "Cell-level tests are no longer returned; this function describes cell-group means, not patient inference.",
+            FutureWarning,
+            stacklevel=2,
+        )
+    elif method != "descriptive":
+        raise ValueError(f"Unknown descriptive comparison method: {method}")
+    if groupby not in adata.obs:
+        raise ValueError(f"Declared groupby is missing: {groupby}")
 
     # Calculate resistance scores
     analyzer = ResistanceAnalyzer()
@@ -395,13 +409,6 @@ def compare_resistance_between_groups(
             scores1 = scores[mask1]
             scores2 = scores[mask2]
 
-            if method == "t-test":
-                stat, pval = stats.ttest_ind(scores1, scores2)
-            elif method == "mann-whitney":
-                stat, pval = stats.mannwhitneyu(scores1, scores2)
-            else:
-                raise ValueError(f"Unknown method: {method}")
-
             results.append(
                 {
                     "group1": g1,
@@ -409,9 +416,37 @@ def compare_resistance_between_groups(
                     "mean1": scores1.mean(),
                     "mean2": scores2.mean(),
                     "diff": scores1.mean() - scores2.mean(),
-                    "statistic": stat,
-                    "pvalue": pval,
+                    "n_cells1": len(scores1),
+                    "n_cells2": len(scores2),
+                    "n_measured1": int(scores1.notna().sum()),
+                    "n_measured2": int(scores2.notna().sum()),
+                    "source_status": (
+                        "measured"
+                        if scores1.notna().any() and scores2.notna().any()
+                        else "missing_evidence"
+                    ),
                 }
             )
 
-    return pd.DataFrame(results)
+    result = pd.DataFrame(
+        results,
+        columns=[
+            "group1",
+            "group2",
+            "mean1",
+            "mean2",
+            "diff",
+            "n_cells1",
+            "n_cells2",
+            "n_measured1",
+            "n_measured2",
+            "source_status",
+        ],
+    )
+    result.attrs.update(
+        evidence_attrs(
+            "Descriptive differences between cell groups; no patient-level inference or inferential P values"
+        )
+    )
+    result.attrs["coverage"] = scores.attrs["coverage"]
+    return result

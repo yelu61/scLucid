@@ -168,9 +168,9 @@ class MalignancyScorer:
         if len(available_genes) == 0:
             return np.zeros(adata.n_obs)
 
-        expr = adata[:, available_genes].X.mean(axis=1)
-        if hasattr(expr, "toarray"):
-            expr = expr.toarray().flatten()
+        # Sparse means are (n_cells, 1) matrices; reduce before converting so
+        # only the per-cell vector is materialized and broadcasting stays aligned.
+        expr = np.asarray(adata[:, available_genes].X.mean(axis=1)).reshape(-1)
 
         # Normalize to 0-1
         expr = (expr - expr.min()) / (expr.max() - expr.min() + 1e-10)

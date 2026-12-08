@@ -176,6 +176,15 @@ def find_markers(
     groupby = active_config.groupby
     key_added = active_config.key_added or "rank_genes_groups"
 
+    # Reject invalid explicit selectors before Scanpy creates a partial result
+    # namespace. A requested expression source must never fall back to X.
+    if active_config.layer is not None and active_config.use_raw:
+        raise ValueError("Choose either a marker layer or use_raw=True, not both")
+    if active_config.layer is not None and active_config.layer not in adata.layers:
+        raise KeyError(f"Requested marker layer '{active_config.layer}' is missing")
+    if active_config.use_raw and adata.raw is None:
+        raise ValueError("Marker use_raw=True requires adata.raw")
+
     if active_config.verbose:
         log.info(f"Finding markers: groupby='{groupby}', method='{active_config.method}'")
 
@@ -1771,15 +1780,26 @@ def run_pseudobulk_de(
             {**config.model_dump(), **kwargs}
         )
 
+    results, design, params = _run_pseudobulk_de(adata, active_config)
+    root = adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("de", {})
+    root[active_config.key_added] = results
+    root[f"{active_config.key_added}_design"] = sanitize_for_hdf5(design)
+    root[f"{active_config.key_added}_params"] = sanitize_for_hdf5(params)
+    return results
+
+
+def _run_pseudobulk_de(adata, active_config, *, aggregated=None):
+    """Shared inference engine for cells or validated, single-population sample counts."""
+    obs = adata.obs if aggregated is None else aggregated[1]
     groupby = active_config.groupby
-    if groupby is not None and groupby not in adata.obs:
+    if groupby is not None and groupby not in obs:
         raise KeyError(f"Column '{groupby}' not found in adata.obs")
     for required_col in (active_config.sample_col, active_config.condition_key):
-        if required_col not in adata.obs:
+        if required_col not in obs:
             raise KeyError(f"Column '{required_col}' not found in adata.obs")
 
     observed_conditions = set(
-        adata.obs[active_config.condition_key].dropna().astype(str).unique().tolist()
+        obs[active_config.condition_key].dropna().astype(str).unique().tolist()
     )
     for condition1, condition2 in active_config.contrasts:
         missing_levels = sorted({condition1, condition2} - observed_conditions)
@@ -1795,7 +1815,7 @@ def run_pseudobulk_de(
     elif active_config.group_names is not None:
         group_names = list(active_config.group_names)
     else:
-        group_names = list(pd.unique(adata.obs[groupby].astype(str)))
+        group_names = list(pd.unique(obs[groupby].astype(str)))
 
     tasks: List[Tuple[Optional[str], str, str]] = [
         (group_name, condition1, condition2)
@@ -1837,15 +1857,20 @@ def run_pseudobulk_de(
             adata_sub = adata[adata.obs[groupby].astype(str) == str(group_name)].copy()
             group_label = str(group_name)
 
-        counts, meta = _aggregate_counts_by_sample(
-            adata_sub,
-            sample_col=active_config.sample_col,
-            condition_key=active_config.condition_key,
-            layer=active_config.layer,
-            use_raw=active_config.use_raw,
-            min_cells_per_sample=active_config.min_cells_per_sample,
-            covariate_cols=aggregation_metadata_cols,
-        )
+        if aggregated is None:
+            counts, meta = _aggregate_counts_by_sample(
+                adata_sub,
+                sample_col=active_config.sample_col,
+                condition_key=active_config.condition_key,
+                layer=active_config.layer,
+                use_raw=active_config.use_raw,
+                min_cells_per_sample=active_config.min_cells_per_sample,
+                covariate_cols=aggregation_metadata_cols,
+            )
+        else:
+            counts, meta = aggregated
+            eligible = meta["n_cells"] >= active_config.min_cells_per_sample
+            counts, meta = counts.loc[eligible].copy(), meta.loc[eligible].copy()
         if active_config.block_col and active_config.block_col in meta:
             # A numeric donor/block identifier is still a categorical fixed effect.
             meta[active_config.block_col] = meta[active_config.block_col].astype("category")
@@ -1866,6 +1891,18 @@ def run_pseudobulk_de(
         selected = meta[
             meta[active_config.condition_key].astype(str).isin([condition1, condition2])
         ]
+        if active_config.method in {"welch_logcpm", "linear_model_logcpm"}:
+            # These backends filter genes before computing library denominators.
+            # Do not silently drop empty libraries after counting experimental units.
+            contrast_counts = counts.loc[selected.index]
+            retained = contrast_counts.loc[
+                :, contrast_counts.sum(axis=0) >= active_config.min_counts
+            ]
+            if len(retained.columns) and retained.sum(axis=1).le(0).any():
+                raise ValueError(
+                    "A pseudobulk specimen has no counts after gene filtering; "
+                    "review the input/filter before inferring replicate-level effects."
+                )
         n1 = int((selected[active_config.condition_key].astype(str) == condition1).sum())
         n2 = int((selected[active_config.condition_key].astype(str) == condition2).sum())
         contrast_design = _audit_pseudobulk_contrast_design(
@@ -2195,18 +2232,14 @@ def run_pseudobulk_de(
             global_method="benjamini_yekutieli",
         )
 
-    root = adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("de", {})
-    root[active_config.key_added] = results
-    root[f"{active_config.key_added}_design"] = sanitize_for_hdf5(
-        {
-            "sample_col": active_config.sample_col,
-            "condition_key": active_config.condition_key,
-            "experimental_unit_col": experimental_unit_col,
-            "block_col": active_config.block_col,
-            "design_covariates": design_covariates,
-            "contrasts": design_audits,
-        }
-    )
+    design = {
+        "sample_col": active_config.sample_col,
+        "condition_key": active_config.condition_key,
+        "experimental_unit_col": experimental_unit_col,
+        "block_col": active_config.block_col,
+        "design_covariates": design_covariates,
+        "contrasts": design_audits,
+    }
     params = active_config.to_dict()
     params["recommended_primary_method"] = "sample_level_pseudobulk"
     params["cell_level_fallback_policy"] = "exploratory_only"
@@ -2215,8 +2248,7 @@ def run_pseudobulk_de(
         if not results.empty and results["valid_for_publication_inference"].all()
         else "review_required_condition_inference"
     )
-    root[f"{active_config.key_added}_params"] = sanitize_for_hdf5(params)
-    return results
+    return results, design, params
 
 
 def run_mixedlm_de(

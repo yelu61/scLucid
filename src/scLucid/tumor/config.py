@@ -7,7 +7,10 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import ConfigDict, Field, field_validator
 
+from ..analysis.config import AnalysisWorkflowConfig
 from ..base_config import SclucidBaseConfig, WorkflowConfigBase
+from ..preprocess.config import WorkflowConfig as PreprocessWorkflowConfig
+from ..qc.config import QCWorkflowConfig
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +38,26 @@ class TumorAnalysisConfig(SclucidBaseConfig):
             "If None, the workflow tries cell_type_auto then cell_type."
         ),
     )
+    malignancy_expression_layer: Optional[str] = Field(
+        default=None,
+        description="Log1p expression layer for marker/signature evidence; None selects X.",
+    )
+    malignancy_use_raw: bool = Field(default=False)
+    malignancy_cnv_layer: Optional[str] = Field(
+        default=None, description="Separate count layer for requested CNV generation."
+    )
+    malignancy_precomputed_signature_key: Optional[str] = Field(
+        default=None,
+        description="Explicit existing signature score; old scores are not discovered automatically.",
+    )
+    malignancy_cnv_score_key: Optional[str] = Field(
+        default=None, description="Explicit existing CNV score for interpretation."
+    )
+    malignancy_reference_labels: Optional[List[str]] = Field(default=None)
+    run_malignancy_score: bool = Field(
+        default=True,
+        description="Generate signature evidence when no precomputed signature is explicitly selected.",
+    )
 
     # TME analysis
     run_tme: bool = Field(default=True, description="Run tumor microenvironment deconvolution.")
@@ -47,6 +70,10 @@ class TumorAnalysisConfig(SclucidBaseConfig):
     run_cnv: bool = Field(
         default=True,
         description="Run CNV inference based on expression patterns.",
+    )
+    cnv_layer: Optional[str] = Field(
+        default=None,
+        description="Explicit count layer for the CNV step; the full workflow binds its preprocessing count layer when omitted.",
     )
     cnv_reference_key: Optional[str] = Field(
         default=None,
@@ -77,14 +104,14 @@ class TumorWorkflowConfig(WorkflowConfigBase):
     model_config = ConfigDict(extra="ignore")
 
     # Sub-stage configs (expert override layer)
-    # Forward references avoid a runtime import dependency on qc/preprocess/analysis.
-    qc_config: Optional["QCWorkflowConfig"] = Field(
+    # Concrete config types support direct construction and serialized round trips.
+    qc_config: Optional[QCWorkflowConfig] = Field(
         default=None, description="Optional QCWorkflowConfig override."
     )
-    preprocess_config: Optional["PreprocessWorkflowConfig"] = Field(
+    preprocess_config: Optional[PreprocessWorkflowConfig] = Field(
         default=None, description="Optional PreprocessingWorkflowConfig override."
     )
-    analysis_config: Optional["AnalysisWorkflowConfig"] = Field(
+    analysis_config: Optional[AnalysisWorkflowConfig] = Field(
         default=None, description="Optional AnalysisWorkflowConfig override."
     )
     tumor_config: Optional[TumorAnalysisConfig] = Field(
@@ -126,8 +153,21 @@ class TumorWorkflowConfig(WorkflowConfigBase):
             "run_malignancy": ("tumor_config", "run_malignancy"),
             "malignancy_method": ("tumor_config", "malignancy_method"),
             "malignancy_annotation_key": ("tumor_config", "malignancy_annotation_key"),
+            **{
+                name: ("tumor_config", name)
+                for name in (
+                    "malignancy_expression_layer",
+                    "malignancy_use_raw",
+                    "malignancy_cnv_layer",
+                    "malignancy_precomputed_signature_key",
+                    "malignancy_cnv_score_key",
+                    "malignancy_reference_labels",
+                    "run_malignancy_score",
+                )
+            },
             "run_tme": ("tumor_config", "run_tme"),
             "run_cnv": ("tumor_config", "run_cnv"),
+            "cnv_layer": ("tumor_config", "cnv_layer"),
             "run_therapy": ("tumor_config", "run_therapy"),
         }
 

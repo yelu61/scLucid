@@ -795,6 +795,8 @@ def run_standard_analysis(
                 marker_config = DifferentialConfig(
                     groupby=active_cluster_key,
                     method=config.marker_method if hasattr(config, "marker_method") else "wilcoxon",
+                    layer=config.de.layer,
+                    use_raw=config.de.use_raw,
                 )
                 markers_df = find_markers(adata, marker_config)
                 log.info(f"  Found {len(markers_df)} marker rows")
@@ -1021,12 +1023,16 @@ def run_standard_analysis(
                 malignancy_table = run_malignancy_interpretation(
                     adata,
                     annotation_key=annotation_config.key_added,
-                    cluster_key=active_cluster_key
-                    if active_cluster_key in adata.obs.columns
-                    else None,
+                    cluster_key=(
+                        active_cluster_key if active_cluster_key in adata.obs.columns else None
+                    ),
                     species=annotation_config.marker_species,
                     cancer_type=getattr(config, "malignancy_cancer_type", None),
                     run_cnv=getattr(config, "run_cnv_for_malignancy", False),
+                    layer=config.malignancy_expression_layer,
+                    use_raw=config.malignancy_use_raw,
+                    cnv_layer=config.malignancy_cnv_layer,
+                    precomputed_signature_key=config.malignancy_precomputed_signature_key,
                     cnv_score_key=getattr(config, "malignancy_cnv_score_key", None),
                     reference_labels=getattr(config, "malignancy_reference_labels", None),
                     run_malignancy_score=getattr(config, "run_malignancy_score", True),

@@ -1,11 +1,13 @@
 """
-Therapy response and resistance analysis module.
+Exploratory therapy-associated expression evidence.
 
 Provides tools for:
-- Drug resistance mechanism identification
-- Therapy response prediction
-- Therapeutic target discovery
-- Patient stratification
+- Descriptive resistance-associated signature expression
+- Therapy-associated signature differences
+- Candidate target-expression evidence
+- Cell-expression quantile descriptions under a legacy stratification alias
+
+These functions do not implement perturbation or clinical response prediction.
 """
 
 from .prediction import (

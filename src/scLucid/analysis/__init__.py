@@ -49,6 +49,7 @@ _export(
     ],
 )
 _export("clustering", ["run_clustering_review", "cluster_cells", "merge_clusters"])
+_export("evidence_tables", ["summarize_target_coverage", "overrepresentation_table"])
 _export(
     "annotation",
     [
@@ -70,6 +71,7 @@ _export(
         "merge_annotation_evidence",
         "build_annotation_consensus",
         "apply_final_annotation",
+        "apply_annotation_review",
         "run_lineage_state_annotation",
         "filter_marker_table_for_annotation",
         "flag_suspect_clusters",
@@ -244,5 +246,19 @@ _export(
     optional=True,
 )
 
-_export("sample_features", ["build_population_features", "compare_population_features",
-    "leave_one_unit_out_scores", "compare_paired_changes"])
+_export(
+    "sample_features",
+    [
+        "build_population_features",
+        "compare_population_features",
+        "leave_one_unit_out_scores",
+        "compare_paired_changes",
+    ],
+)
+_export("composition", ["build_composition_features", "compare_composition_features"])
+_export("de_gene_sets", ["select_de_gene_set", "overrepresent_de_genes"])
+_export("pseudobulk_counts", ["run_pseudobulk_de_from_counts"])
+_export("outcome_cohort", ["prepare_outcome_cohort"])
+_export("outcomes", ["analyze_outcomes"])
+_export("prediction", ["prepare_prediction_features", "predict_frozen_logistic"])
+_export("prediction_evaluation", ["evaluate_frozen_binary"])

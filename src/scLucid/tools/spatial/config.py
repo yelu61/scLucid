@@ -39,7 +39,9 @@ class SpatialAutocorrConfig(SclucidBaseConfig):
 
     spatial_key: str = Field(default="spatial")
     mode: Literal["moran", "geary"] = Field(default="moran")
-    n_permutations: int = Field(default=0, ge=0)
+    n_permutations: int = Field(default=0, ge=0, strict=True)
+    random_state: int = Field(default=42, ge=0, strict=True)
+    alternative: Literal["two-sided", "greater", "less"] = Field(default="two-sided")
     key_added: str = Field(default="moran_i")
 
 

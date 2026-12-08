@@ -6,6 +6,7 @@ dynamics over time and treatment response.
 """
 
 import logging
+from numbers import Integral, Real
 from typing import Optional
 
 import numpy as np
@@ -293,52 +294,168 @@ def detect_clonal_sweep(
     time_key: str = "time_point",
     clone_key: str = "clone_id",
     frequency_threshold: float = 0.5,
+    *,
+    experimental_unit_col: Optional[str] = None,
+    time_order: Optional[list] = None,
 ) -> pd.DataFrame:
+    """Return unit-local clone-frequency trajectories and descriptive sweep flags.
+
+    ``experimental_unit_col`` is required: pooling patients is unsupported.
+    Clone IDs are local to each unit. ``time_order`` declares the complete visit
+    schedule; when omitted, only numeric times can use the sorted observed union.
+    Thus entirely unobserved planned visits require an explicit schedule. Cells
+    within each unit/time form the denominator; callers must ensure that pooling
+    any specimens in that observation matches their sampling design.
+
+    All unit/clone/time combinations are retained. A clone absent from an
+    observed visit has frequency zero; an absent visit has missing frequency and
+    counts. Incomplete schedules and single-time observations have no sweep call.
+    For complete schedules, the descriptive flag requires initial frequency
+    below 0.2 and final frequency above both ``frequency_threshold`` and initial.
+    Zero baseline has no finite fold change; no pseudocount is added.
+
+    These are relative sampled-cell frequencies from supplied clone labels,
+    not independently verified lineage, absolute expansion or selective fitness.
+    The input is never changed. No patient-level statistical test is performed.
     """
-    Detect clonal sweeps (expansion of a single clone).
-
-    Parameters
-    ----------
-    adata : AnnData
-        Expression data with multiple time points
-    time_key : str
-        Column containing time points
-    clone_key : str
-        Column containing clone IDs
-    frequency_threshold : float
-        Threshold for detecting sweep
-
-    Returns:
-    -------
-    pd.DataFrame
-        Detected clonal sweeps
-    """
-    results = []
-
-    time_points = sorted(adata.obs[time_key].unique())
-
-    for clone in adata.obs[clone_key].unique():
-        frequencies = []
-
-        for time_point in time_points:
-            mask = adata.obs[time_key] == time_point
-            time_adata = adata[mask]
-
-            clone_freq = (time_adata.obs[clone_key] == clone).mean()
-            frequencies.append(clone_freq)
-
-        frequencies = np.array(frequencies)
-
-        # Detect sweep: initial low frequency -> final high frequency
-        if frequencies[0] < 0.2 and frequencies[-1] > frequency_threshold:
-            results.append(
-                {
-                    "clone": clone,
-                    "initial_freq": frequencies[0],
-                    "final_freq": frequencies[-1],
-                    "fold_change": frequencies[-1] / (frequencies[0] + 1e-6),
-                    "is_sweep": True,
-                }
+    if not isinstance(experimental_unit_col, str) or not experimental_unit_col.strip():
+        raise ValueError("experimental_unit_col is required; pooled clonal sweeps are unsupported")
+    keys = [experimental_unit_col, time_key, clone_key]
+    if len(set(keys)) != 3 or any(not isinstance(key, str) or not key.strip() for key in keys):
+        raise ValueError("Unit, time and clone keys must be distinct nonempty column names")
+    if (
+        isinstance(frequency_threshold, (bool, np.bool_))
+        or not isinstance(frequency_threshold, Real)
+        or not np.isfinite(frequency_threshold)
+        or not 0 <= frequency_threshold <= 1
+    ):
+        raise ValueError("frequency_threshold must be finite in [0, 1]")
+    if not isinstance(adata, AnnData) or not adata.n_obs or not adata.obs.columns.is_unique:
+        raise ValueError("A nonempty AnnData with unique observation columns is required")
+    if not adata.obs_names.is_unique:
+        raise ValueError("Cell identifiers must be unique")
+    absent = set(keys) - set(adata.obs)
+    if absent:
+        raise ValueError(f"Missing clone trajectory columns: {sorted(absent)}")
+    units = _sweep_labels(adata.obs[experimental_unit_col], "experimental unit")
+    observed_times, numeric_time = _sweep_times(adata.obs[time_key])
+    if time_order is None:
+        if not numeric_time:
+            raise ValueError("String time labels require explicit time_order")
+        times = sorted(set(observed_times))
+        order_origin = "sorted_observed_numeric_union"
+    else:
+        if not isinstance(time_order, (list, tuple)) or not time_order:
+            raise ValueError("time_order must be a nonempty explicit sequence")
+        times, numeric_order = _sweep_times(time_order)
+        if numeric_order != numeric_time or len(set(times)) != len(times):
+            raise ValueError("time_order must contain unique values of the observed time type")
+        if set(observed_times) - set(times):
+            raise ValueError("time_order omits observed time labels")
+        order_origin = "explicit_schedule"
+    frame = pd.DataFrame(
+        {"unit": units, "time_point": observed_times, "clone": adata.obs[clone_key].to_numpy()}
+    )
+    rows = []
+    for unit, block in frame.groupby("unit", sort=False):
+        block = block.copy()
+        block["clone"] = _sweep_labels(block["clone"], f"clone in unit {unit}")
+        clones = block["clone"].unique()
+        visits = {time: block.loc[block.time_point.eq(time)] for time in times}
+        complete = len(times) >= 2 and all(len(visit) for visit in visits.values())
+        reason = (
+            ""
+            if complete
+            else ("insufficient_timepoints" if len(times) < 2 else "missing_timepoints")
+        )
+        for clone in clones:
+            frequency = [
+                float(visit.clone.eq(clone).mean()) if len(visit) else np.nan
+                for visit in visits.values()
+            ]
+            initial, final = frequency[0], frequency[-1]
+            is_sweep = (
+                bool(initial < 0.2 and final > frequency_threshold and final > initial)
+                if complete
+                else pd.NA
             )
+            fold_change = final / initial if complete and initial > 0 else np.nan
+            for time, value in zip(times, frequency):
+                visit = visits[time]
+                observed = len(visit) > 0
+                rows.append(
+                    {
+                        "unit": unit,
+                        "clone": clone,
+                        "time_point": time,
+                        "n_cells": len(visit) if observed else pd.NA,
+                        "n_clone_cells": int(visit.clone.eq(clone).sum()) if observed else pd.NA,
+                        "frequency": value,
+                        "time_observed": observed,
+                        "initial_freq": initial,
+                        "final_freq": final,
+                        "fold_change": fold_change,
+                        "is_sweep": is_sweep,
+                        "comparison_status": "ok" if complete else "non_estimable",
+                        "reason": reason,
+                    }
+                )
+    result = pd.DataFrame(rows)
+    for column in ["n_cells", "n_clone_cells"]:
+        result[column] = result[column].astype("Int64")
+    result["is_sweep"] = result["is_sweep"].astype("boolean")
+    result.attrs.update(
+        schema_version="unit_clone_frequency_trajectory_v1",
+        experimental_unit_col=experimental_unit_col,
+        time_key=time_key,
+        clone_key=clone_key,
+        time_order=times,
+        time_order_origin=order_origin,
+        frequency_threshold=float(frequency_threshold),
+        initial_frequency_threshold=0.2,
+        denominator="all cells with complete declared clone labels within each unit/time",
+        missing_visit_policy="missing_frequency_and_counts_no_zero_imputation",
+        clone_namespace="experimental_unit",
+        inference_level="descriptive_clone_frequency_change",
+        scientific_validation="NOT_EVALUATED",
+        clone_provenance_verified=False,
+        claim_boundary="Observed relative clone frequencies; not verified lineage, absolute clonal expansion, selection or causal treatment response",
+    )
+    return result
 
-    return pd.DataFrame(results)
+
+def _sweep_labels(values, name):
+    labels, seen = [], {}
+    for value in values:
+        if (
+            not isinstance(value, (str, Real))
+            or isinstance(value, (bool, np.bool_))
+            or pd.isna(value)
+            or not str(value).strip()
+            or (not isinstance(value, str) and not np.isfinite(value))
+        ):
+            raise ValueError(
+                f"{name} identifiers must be complete nonempty strings or finite numbers"
+            )
+        label = str(value)
+        typed = ("text" if isinstance(value, str) else "number", value)
+        if label in seen and seen[label] != typed:
+            raise ValueError(f"{name} identifiers collide after stringification")
+        seen[label] = typed
+        labels.append(label)
+    return labels
+
+
+def _sweep_times(values):
+    values = list(values)
+    numeric = all(
+        isinstance(value, Real) and not isinstance(value, (bool, np.bool_)) and np.isfinite(value)
+        for value in values
+    )
+    if numeric:
+        return [
+            int(value) if isinstance(value, Integral) else float(value) for value in values
+        ], True
+    if values and all(isinstance(value, str) and value.strip() for value in values):
+        return values, False
+    raise ValueError("Times must be complete finite numbers or nonempty string labels")

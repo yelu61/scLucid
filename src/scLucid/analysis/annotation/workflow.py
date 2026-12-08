@@ -687,11 +687,14 @@ def run_annotation(
     expression = resolve_annotation_expression(
         adata, layer=config.expression_layer, use_raw=use_raw
     )
-    mgr = get_marker_manager(
-        species=config.marker_species,
-        tissue=config.marker_tissue,
-        states=config.marker_states,
-    )
+    if config.lineage_marker_config is not None:
+        mgr = Manager(config.lineage_marker_config, case_sensitive=True)
+    else:
+        mgr = get_marker_manager(
+            species=config.marker_species,
+            tissue=config.marker_tissue,
+            states=config.marker_states,
+        )
     mgr.intersect_with(expression)
 
     if config.run_celltypist or config.final_method in {"celltypist", "hybrid"}:

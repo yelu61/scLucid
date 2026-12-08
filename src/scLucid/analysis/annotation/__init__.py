@@ -38,6 +38,7 @@ from .evidence import (
     run_subset_annotation_refinement,
     standardize_cluster_marker_table,
 )
+from .manual_review import apply_annotation_review
 from .report import (
     build_annotation_evidence_report,
     export_annotation_evidence_report,
@@ -66,6 +67,7 @@ __all__ = [
     "build_annotation_consensus",
     "evaluate_annotation_benchmark",
     "apply_final_annotation",
+    "apply_annotation_review",
     "run_lineage_state_annotation",
     "filter_marker_table_for_annotation",
     "flag_suspect_clusters",

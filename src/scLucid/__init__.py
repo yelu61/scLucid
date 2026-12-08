@@ -43,6 +43,7 @@ analysis = _import_optional("analysis")
 plotting = _import_optional("plotting")
 utils = _import_optional("utils")
 recommendation = _import_optional("recommendation")
+research = _import_optional("research")
 tools = _import_optional(
     "tools",
     hint="Install with 'pip install sclucid[tools]' to use advanced features",
@@ -525,6 +526,7 @@ __all__ = [
     "plotting",
     "utils",
     "recommendation",
+    "research",
     "AnalysisContext",
     "DatasetProfile",
     "ProjectContext",

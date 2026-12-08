@@ -1,8 +1,7 @@
-"""
-Therapy response prediction and patient stratification.
+"""Exploratory therapy-associated expression and cell-level descriptions.
 
-This module provides tools for predicting therapy response
-and stratifying patients based on molecular features.
+Legacy prediction/stratification names do not establish clinical response,
+patient groups, perturbation prediction or independent validation.
 """
 
 import logging
@@ -14,6 +13,8 @@ import pandas as pd
 from anndata import AnnData
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
+
+from ._evidence import evidence_attrs, gene_score, validate_expression
 
 log = logging.getLogger(__name__)
 
@@ -142,7 +143,7 @@ DRUG_BIOMARKERS = {
 
 class ResponsePredictor:
     """
-    Predict therapy response from single-cell data.
+    Score expression signatures; ML fit outputs are training diagnostics only.
 
     Parameters
     ----------
@@ -165,7 +166,7 @@ class ResponsePredictor:
         if method not in {"signature", "ml", "hybrid"}:
             raise ValueError(f"Unknown therapy scoring method: {method!r}")
         self.method = method
-        self.signatures = signatures or RESPONSE_SIGNATURES
+        self.signatures = RESPONSE_SIGNATURES if signatures is None else signatures
         self.predictions_: Optional[pd.DataFrame] = None
         self.model_: Optional[object] = None
 
@@ -200,18 +201,19 @@ class ResponsePredictor:
 
     def _fit_signature(self, adata: AnnData):
         """Fit using signature-based approach."""
-        scores = {}
+        validate_expression(adata)
+        scores, coverage = {}, {}
 
         for signature_name, genes in self.signatures.items():
-            available = [g for g in genes if g in adata.var_names]
-
-            if len(available) == 0:
-                continue
-
-            expr = adata[:, available].X.mean(axis=1)
-            scores[signature_name] = np.asarray(expr).reshape(-1)
+            scores[signature_name], coverage[signature_name] = gene_score(adata, genes)
 
         self.predictions_ = pd.DataFrame(scores, index=adata.obs_names)
+        self.predictions_.attrs.update(
+            evidence_attrs(
+                "Expression signature means; not calibrated therapy response predictions"
+            )
+        )
+        self.predictions_.attrs["signature_coverage"] = coverage
 
     def _fit_ml(self, adata: AnnData, response_labels: pd.Series):
         """Fit using machine learning."""
@@ -238,18 +240,22 @@ class ResponsePredictor:
         self.predictions_ = pd.DataFrame(
             probs, columns=[f"prob_{c}" for c in model.classes_], index=adata.obs_names
         )
+        self.predictions_.attrs.update(
+            evaluation_role="training_diagnostics",
+            scientific_validation="NOT_EVALUATED",
+            claim_boundary="In-sample classifier outputs; not held-out therapy response evidence",
+        )
 
     def _fit_hybrid(self, adata: AnnData, response_labels: Optional[pd.Series] = None):
-        """Fit using hybrid approach."""
-        # Start with signature scores
-        self._fit_signature(adata)
-
-        # Add ML if labels available
-        if response_labels is not None:
-            self._fit_ml(adata, response_labels)
+        """No combined signature/model estimator has been implemented."""
+        raise NotImplementedError(
+            "Hybrid therapy prediction is not implemented; independent signature and training outputs must not be overwritten or represented as a combined model"
+        )
 
     def predict_therapy_response(
-        self, adata: AnnData, therapy_type: str = "chemotherapy",
+        self,
+        adata: AnnData,
+        therapy_type: str = "chemotherapy",
     ) -> pd.DataFrame:
         """Return exploratory scores, never calibrated probabilities or response labels.
 
@@ -268,25 +274,27 @@ class ResponsePredictor:
         }
         if therapy_type not in signature_pairs:
             raise ValueError(f"Unknown therapy_type: {therapy_type!r}")
-        if not adata.obs_names.is_unique or not adata.var_names.is_unique:
-            raise ValueError("Therapy scoring requires unique cell and gene identifiers")
-        values = adata.X.data if hasattr(adata.X, "tocsr") else np.asarray(adata.X)
-        if not np.isfinite(values).all() or (values < 0).any():
-            raise ValueError("Therapy scoring requires finite nonnegative normalized expression")
+        validate_expression(adata)
         positive, negative = signature_pairs[therapy_type]
-        coverage = {name: len(set(self.signatures.get(name, [])) & set(adata.var_names))
-                    for name in (positive, negative)}
+        coverage = {
+            name: len(set(self.signatures.get(name, [])) & set(adata.var_names))
+            for name in (positive, negative)
+        }
         if not all(coverage.values()):
-            raise ValueError("Both therapy signatures need overlapping genes; missing evidence is not zero")
+            raise ValueError(
+                "Both therapy signatures need overlapping genes; missing evidence is not zero"
+            )
         self._fit_signature(adata)
         predictions = pd.DataFrame(index=adata.obs_names)
         predictions["response_score"] = self.predictions_[positive] - self.predictions_[negative]
-        predictions.attrs.update({
-            "evidence_level": "exploratory",
-            "claim_boundary": "Expression signature difference; not a calibrated probability or clinical response prediction",
-            "therapy_type": therapy_type,
-            "signature_gene_counts": coverage,
-        })
+        predictions.attrs.update(
+            {
+                "evidence_level": "exploratory",
+                "claim_boundary": "Expression signature difference; not a calibrated probability or clinical response prediction",
+                "therapy_type": therapy_type,
+                "signature_gene_counts": coverage,
+            }
+        )
         return predictions
 
     def stratify_patients(
@@ -296,7 +304,11 @@ class ResponsePredictor:
         by: str = "resistance",
     ) -> pd.Series:
         """
-        Stratify patients into response groups.
+        Return cell-level quantile bins from freshly computed signature means.
+
+        No patient aggregation or response prediction is performed. Every
+        selected signature must be measured; missing evidence or unresolved
+        quantile ties gives NA rather than a substitute score or arbitrary bin.
 
         Parameters
         ----------
@@ -312,21 +324,35 @@ class ResponsePredictor:
         pd.Series
             Stratum assignments
         """
-        if self.predictions_ is None:
-            self.fit(adata)
+        if self.method != "signature":
+            raise NotImplementedError(
+                "Cell descriptive stratification only supports signature expression, not fitted response predictions"
+            )
+        if (
+            not isinstance(n_strata, (int, np.integer))
+            or isinstance(n_strata, (bool, np.bool_))
+            or n_strata < 2
+        ):
+            raise ValueError("n_strata must be an integer >= 2")
+        if by not in {"resistance", "sensitivity"}:
+            raise ValueError("by must explicitly be resistance or sensitivity")
+        self._fit_signature(adata)
 
         # Calculate composite score
         if by == "resistance":
-            score_cols = [c for c in self.predictions_.columns if "resistant" in c]
+            score_cols = [
+                c for c in self.predictions_.columns if c.endswith(("_resistant", "_nonresponsive"))
+            ]
         else:
             score_cols = [
-                c for c in self.predictions_.columns if "sensitive" in c or "responsive" in c
+                c for c in self.predictions_.columns if c.endswith(("_sensitive", "_responsive"))
             ]
 
-        if len(score_cols) == 0:
-            score_cols = self.predictions_.columns
-
-        composite = self.predictions_[score_cols].mean(axis=1)
+        composite = (
+            self.predictions_[score_cols].mean(axis=1, skipna=False)
+            if score_cols
+            else pd.Series(np.nan, index=adata.obs_names)
+        )
 
         # Stratify
         if n_strata == 2:
@@ -336,8 +362,38 @@ class ResponsePredictor:
         else:
             labels = [f"stratum_{i}" for i in range(n_strata)]
 
-        strata = pd.qcut(composite, q=n_strata, labels=labels)
-
+        strata = pd.Series(
+            pd.Categorical([None] * adata.n_obs, categories=labels, ordered=True),
+            index=adata.obs_names,
+            name="cell_expression_stratum",
+        )
+        finite = composite.notna()
+        status = "missing_genes" if score_cols else "missing_signature_definition"
+        if finite.any():
+            if composite[finite].nunique() < n_strata:
+                status = "insufficient_unique_scores"
+            else:
+                try:
+                    strata.loc[finite] = pd.qcut(
+                        composite[finite], q=n_strata, labels=labels
+                    ).astype(object)
+                    status = "measured"
+                except ValueError:
+                    status = "insufficient_unique_scores"
+        strata.attrs.update(
+            evidence_attrs(
+                "Cell-level expression quantile bins, not patient strata or therapy response groups"
+            )
+        )
+        strata.attrs.update(
+            source_status=status,
+            by=by,
+            n_strata=int(n_strata),
+            signature_columns=score_cols,
+            signature_coverage=self.predictions_.attrs["signature_coverage"],
+            n_cells=int(adata.n_obs),
+            n_assigned=int(strata.notna().sum()),
+        )
         return strata
 
 
@@ -383,7 +439,8 @@ def predict_therapy_response(
     warnings.warn(
         "predict_therapy_response returns exploratory signature scores only; "
         "use score_therapy_signatures. No clinical response labels are produced.",
-        FutureWarning, stacklevel=2,
+        FutureWarning,
+        stacklevel=2,
     )
     if method != "signature":
         raise NotImplementedError("Only exploratory signature scoring is available")
@@ -397,7 +454,11 @@ def stratify_patients(
     key_added: str = "stratum",
 ) -> pd.Series:
     """
-    Stratify patients into response groups.
+    Legacy alias that stores descriptive cell-expression quantile bins.
+
+    This does not aggregate independent patients or predict response. Missing
+    evidence/ties remain categorical NA and the returned attributes retain the
+    cell-level interpretation and coverage.
 
     Parameters
     ----------
@@ -416,8 +477,6 @@ def stratify_patients(
         Stratum assignments
     """
     predictor = ResponsePredictor()
-    predictor.fit(adata)
-
     strata = predictor.stratify_patients(adata, n_strata=n_strata, by=by)
 
     adata.obs[key_added] = strata
@@ -447,9 +506,35 @@ def evaluate_biomarker(
     pd.DataFrame
         Biomarker evaluation results
     """
+    validate_expression(adata)
+    if (
+        not isinstance(expression_threshold, (int, float, np.integer, np.floating))
+        or isinstance(expression_threshold, (bool, np.bool_))
+        or not np.isfinite(expression_threshold)
+        or expression_threshold < 0
+    ):
+        raise ValueError("expression_threshold must be finite and nonnegative")
     if drug not in DRUG_BIOMARKERS:
         log.warning(f"No biomarkers defined for {drug}")
-        return pd.DataFrame()
+        result = pd.DataFrame(
+            {"biomarker_score": np.full(adata.n_obs, np.nan)}, index=adata.obs_names
+        )
+        result.attrs.update(
+            evidence_attrs(
+                "Expression evidence only; no mutation, amplification, TMB, MSI or clinical biomarker status was measured"
+            )
+        )
+        result.attrs.update(
+            coverage={
+                "requested_genes": [],
+                "measured_genes": [],
+                "missing_genes": [],
+                "n_requested": 0,
+                "n_measured": 0,
+            },
+            source_status="unknown_drug",
+        )
+        return result
 
     biomarkers = DRUG_BIOMARKERS[drug]
     genes = biomarkers["genes"]
@@ -457,21 +542,22 @@ def evaluate_biomarker(
     results = pd.DataFrame(index=adata.obs_names)
 
     for gene in genes:
-        if gene in adata.var_names:
-            expr = (
-                adata[:, gene].X.toarray().flatten()
-                if hasattr(adata[:, gene].X, "toarray")
-                else adata[:, gene].X
-            )
-            results[f"{gene}_expression"] = expr
-            results[f"{gene}_positive"] = expr > expression_threshold
+        expr, coverage = gene_score(adata, [gene])
+        results[f"{gene}_expression"] = expr
+        results[f"{gene}_positive"] = (
+            pd.array(expr > expression_threshold, dtype="boolean")
+            if coverage["n_measured"]
+            else pd.array([pd.NA] * adata.n_obs, dtype="boolean")
+        )
 
     # Calculate composite biomarker score
-    available_genes = [g for g in genes if g in adata.var_names]
-    if len(available_genes) > 0:
-        expr_matrix = adata[:, available_genes].X
-        if hasattr(expr_matrix, "toarray"):
-            expr_matrix = expr_matrix.toarray()
-        results["biomarker_score"] = expr_matrix.mean(axis=1)
-
+    results["biomarker_score"], coverage = gene_score(adata, genes)
+    results.attrs.update(
+        evidence_attrs(
+            "Expression evidence only; no mutation, amplification, TMB, MSI or clinical biomarker status was measured"
+        )
+    )
+    results.attrs.update(
+        coverage=coverage, source_status="measured" if coverage["n_measured"] else "missing_genes"
+    )
     return results

@@ -579,6 +579,18 @@ class AnalysisWorkflowConfig(WorkflowConfigBase):
     malignancy_cancer_type: Optional[str] = Field(default=None)
     malignancy_reference_labels: Optional[List[str]] = Field(default=None)
     malignancy_cnv_score_key: Optional[str] = Field(default=None)
+    malignancy_expression_layer: Optional[str] = Field(
+        default=None,
+        description="Log1p expression layer for marker/signature evidence; None selects X.",
+    )
+    malignancy_use_raw: bool = Field(default=False)
+    malignancy_cnv_layer: Optional[str] = Field(
+        default=None, description="Separate count layer for requested CNV generation."
+    )
+    malignancy_precomputed_signature_key: Optional[str] = Field(
+        default=None,
+        description="Explicit existing signature score; old scores are not discovered automatically.",
+    )
     malignancy_key_added: str = Field(default="malignancy_call")
     malignancy_score_key: str = Field(default="malignancy_interpretation_score")
     malignancy_threshold: float = Field(default=0.55, ge=0, le=1)

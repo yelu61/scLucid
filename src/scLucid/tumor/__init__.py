@@ -25,6 +25,8 @@ Example:
 __version__ = "0.1.0"
 __author__ = "scLucid"
 
+from .clone_states import compare_clone_states, summarize_clone_states
+
 # CNV Analysis
 from .cnv import find_tumor, run_cnv_analysis
 from .cnv.clone_analysis import (
@@ -85,22 +87,6 @@ from .malignancy.classification import (
     score_malignancy_potential,
 )
 from .malignancy.interpretation import apply_malignancy_review, run_malignancy_interpretation
-from .steps import (
-    CNVInferenceStep,
-    MalignancyInterpretationStep,
-    MalignancyScoringStep,
-    TMEDeconvolutionStep,
-    TherapyPredictionStep,
-)
-from .trace import (
-    TUMOR_MODULE_MATURITY_SCHEMA_VERSION,
-    TUMOR_REVIEW_SUMMARY_REQUIRED_KEYS,
-    TUMOR_TRACE_SCHEMA_VERSION,
-    enrich_tumor_review_summary,
-    get_tumor_module_contract,
-    validate_tumor_module_completeness,
-    validate_tumor_review_summary,
-)
 
 # Malignancy Analysis
 from .malignancy.scoring import (
@@ -130,6 +116,13 @@ from .microenvironment.interaction import (
     find_dominant_interactions,
     score_immune_interactions,
 )
+from .steps import (
+    CNVInferenceStep,
+    MalignancyInterpretationStep,
+    MalignancyScoringStep,
+    TherapyPredictionStep,
+    TMEDeconvolutionStep,
+)
 from .therapy.prediction import (
     evaluate_biomarker,
     predict_therapy_response,
@@ -148,6 +141,15 @@ from .therapy.target import (
     prioritize_druggable_genes,
     suggest_targeted_therapies,
 )
+from .trace import (
+    TUMOR_MODULE_MATURITY_SCHEMA_VERSION,
+    TUMOR_REVIEW_SUMMARY_REQUIRED_KEYS,
+    TUMOR_TRACE_SCHEMA_VERSION,
+    enrich_tumor_review_summary,
+    get_tumor_module_contract,
+    validate_tumor_module_completeness,
+    validate_tumor_review_summary,
+)
 from .utils.databases import (
     get_drug_targets,
     query_cancer_gene_census,
@@ -165,6 +167,8 @@ from .utils.signatures import (
 )
 
 __all__ = [
+    "summarize_clone_states",
+    "compare_clone_states",
     # CNV
     "infer_cnv",
     "find_tumor_cells",
@@ -253,5 +257,9 @@ __all__ = [
     "get_drug_targets",
 ]
 
-from .microenvironment.covariation import analyze_ecosystem_covariation, validate_ecosystem_covariation
+from .microenvironment.covariation import (
+    analyze_ecosystem_covariation,
+    validate_ecosystem_covariation,
+)
+
 __all__ += ["analyze_ecosystem_covariation", "validate_ecosystem_covariation"]

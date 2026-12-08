@@ -1985,6 +1985,121 @@ def run_annotation_evidence(
     return review
 
 
+def _annotation_application_namespace(adata: AnnData) -> tuple[dict, dict]:
+    """Copy only the namespace path to stage updates without mutating existing state."""
+    updated = dict(adata.uns)
+    namespace = updated
+    for key in ["sclucid", "analysis", "annotation"]:
+        previous = namespace.get(key, {})
+        if not isinstance(previous, dict):
+            raise ValueError("Annotation result namespaces must be dictionaries")
+        namespace[key] = dict(previous)
+        namespace = namespace[key]
+    return updated, namespace
+
+
+def _annotation_output_keys(key_added: str) -> set[str]:
+    """Enumerate this application key's derived observation fields."""
+    if not isinstance(key_added, str) or not key_added.strip():
+        raise ValueError("key_added must be a nonempty string")
+    return {
+        key_added,
+        f"{key_added}_status",
+        f"{key_added}_confidence",
+        *{
+            f"{key_added}_{layer}{suffix}"
+            for layer in ["lineage", "subtype", "state"]
+            for suffix in ["", "_confidence"]
+        },
+    }
+
+
+def _application_labels(values: pd.Series) -> pd.Series:
+    """Normalize absent scalar labels before string conversion."""
+    if any(not pd.api.types.is_scalar(value) for value in values):
+        raise ValueError("Annotation labels must be scalar values or missing")
+    return values.map(
+        lambda value: "Unknown" if pd.isna(value) or not str(value).strip() else str(value)
+    ).astype(object)
+
+
+def _application_confidence(values: pd.Series, name: str) -> pd.Series:
+    """Keep missing confidence, while rejecting invalid values before application."""
+    from datetime import date, timedelta
+
+    if any(isinstance(value, (bool, np.bool_)) for value in values):
+        raise ValueError(f"{name} confidence must be numeric or missing, not boolean")
+    if (
+        pd.api.types.is_complex_dtype(values.dtype)
+        or pd.api.types.is_datetime64_any_dtype(values.dtype)
+        or pd.api.types.is_timedelta64_dtype(values.dtype)
+        or any(
+            isinstance(
+                value, (complex, np.complexfloating, date, timedelta, np.datetime64, np.timedelta64)
+            )
+            for value in values
+            if value is not pd.NaT
+        )
+    ):
+        raise ValueError(f"{name} confidence must contain real numbers or missing values")
+    try:
+        converted = pd.to_numeric(values.mask(values.isna(), np.nan), errors="raise").to_numpy(
+            dtype=float, na_value=np.nan
+        )
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"{name} confidence must be numeric or missing") from exc
+    if np.isinf(converted).any():
+        raise ValueError(f"{name} confidence must be finite or missing")
+    return pd.Series(converted, index=values.index)
+
+
+def _application_stored_review(table: pd.DataFrame) -> pd.DataFrame:
+    """Prepare scalar evidence columns for HDF5 without changing the caller's table."""
+    stored = table.copy(deep=True)
+    for name, values in table.items():
+        if any(not pd.api.types.is_scalar(value) for value in values):
+            raise ValueError(f"Review column {name!r} must contain scalar serializable evidence")
+        if isinstance(values.dtype, pd.CategoricalDtype):
+            categories = values.cat.categories
+            if isinstance(categories.dtype, pd.StringDtype):
+                stored[name] = values.cat.rename_categories(categories.astype(object))
+            elif not (
+                pd.api.types.is_numeric_dtype(categories.dtype)
+                or all(isinstance(value, str) for value in categories)
+            ):
+                raise ValueError(f"Review column {name!r} has unsupported categorical evidence")
+        elif pd.api.types.is_object_dtype(values.dtype) or isinstance(values.dtype, pd.StringDtype):
+            present = values.loc[~values.isna()]
+            if all(isinstance(value, str) for value in present):
+                stored[name] = values.astype(object).where(values.notna(), "")
+            elif all(isinstance(value, (bool, np.bool_)) for value in present):
+                stored[name] = pd.array(values, dtype="boolean")
+            elif pd.api.types.is_numeric_dtype(pd.Series(present.tolist()).dtype):
+                stored[name] = pd.to_numeric(values, errors="raise")
+            else:
+                raise ValueError(f"Review column {name!r} needs scalar strings or numeric evidence")
+        elif pd.api.types.is_float_dtype(values.dtype):
+            # AnnData does not support pandas FloatingArray in HDF5; numpy NaN
+            # preserves missing confidence without modifying the supplied table.
+            stored[name] = values.to_numpy(dtype=float, na_value=np.nan)
+        elif not pd.api.types.is_numeric_dtype(values.dtype):
+            raise ValueError(f"Review column {name!r} has an unsupported serialization dtype")
+    return stored
+
+
+def _invalidate_application_consensus(obs, namespace, key_added, cluster_key):
+    """Remove only the saved consensus and alias owned by this output key."""
+    previous = namespace.get("annotation_consensus_params")
+    if not isinstance(previous, dict) or previous.get("key_added") != key_added:
+        return obs
+    alias = previous.get("lineage_key")
+    if isinstance(alias, str) and alias and alias not in {cluster_key, "cell_compartment"}:
+        obs = obs.drop(columns=alias, errors="ignore")
+    namespace.pop("annotation_consensus_table", None)
+    namespace.pop("annotation_consensus_params", None)
+    return obs
+
+
 def build_annotation_consensus(
     adata: AnnData,
     cluster_key: str,
@@ -1997,46 +2112,57 @@ def build_annotation_consensus(
     """
     Apply consensus annotation labels and return the review table.
 
-    This is a semantic wrapper around ``apply_final_annotation`` for the standard
-    analysis workflow. It keeps final labels cell-level while preserving the
-    cluster-level evidence table in ``uns``.
+    This wrapper retains the cluster-level table in ``uns`` and refreshes the
+    requested lineage alias on every call. All validation and serialization
+    precede changes to the supplied AnnData. Explicit ``needs_review=False`` is
+    only a caller declaration, not independently verified scientific approval.
     """
-    if annotation_review_table is None:
-        annotation_review_table = (
-            adata.uns.get("sclucid", {})
-            .get("analysis", {})
-            .get("annotation", {})
-            .get("annotation_review_table")
+    if adata.is_view:
+        raise ValueError(
+            "Annotation mutation requires an owned AnnData, not a view; copy explicitly first"
         )
+    staged_uns, annotation_ns = _annotation_application_namespace(adata)
+    if annotation_review_table is None:
+        annotation_review_table = annotation_ns.get("annotation_review_table")
     if not isinstance(annotation_review_table, pd.DataFrame):
         raise ValueError("annotation_review_table must be provided or stored in adata.uns.")
-
+    if lineage_key is not None:
+        if not isinstance(lineage_key, str) or not lineage_key.strip():
+            raise ValueError("lineage_key must be a nonempty string or None")
+        if lineage_key in {cluster_key, "cell_compartment", *_annotation_output_keys(key_added)} - {
+            f"{key_added}_lineage"
+        }:
+            raise ValueError("lineage_key must not overwrite grouping or other annotation fields")
+    # Applying to an obs-only object isolates both public operations without
+    # copying X, layers, raw or unrelated uns payloads.
+    working = AnnData(obs=adata.obs.copy(deep=True), uns=staged_uns)
     apply_final_annotation(
-        adata,
+        working,
         cluster_key,
         annotation_review_table,
         label_col=label_col,
         key_added=key_added,
     )
-    # Backward-compatible lineage alias: expose the caller's requested key even
-    # when apply_final_annotation produced the canonical ``{key_added}_lineage``.
     lineage_obs_key = f"{key_added}_lineage"
-    if lineage_key and lineage_key not in adata.obs.columns:
-        source_key = lineage_obs_key if lineage_obs_key in adata.obs.columns else key_added
-        adata.obs[lineage_key] = adata.obs[source_key].astype(str)
-
-    annotation_ns = (
-        adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("annotation", {})
+    if lineage_key is not None:
+        source_key = lineage_obs_key if lineage_obs_key in working.obs.columns else key_added
+        working.obs[lineage_key] = working.obs[source_key].astype(str)
+    annotation_ns = working.uns["sclucid"]["analysis"]["annotation"]
+    annotation_ns["annotation_consensus_table"] = _application_stored_review(
+        annotation_review_table
     )
-    annotation_ns["annotation_consensus_table"] = sanitize_for_hdf5(annotation_review_table)
     annotation_ns["annotation_consensus_params"] = sanitize_for_hdf5(
         {
             "cluster_key": cluster_key,
             "key_added": key_added,
             "lineage_key": lineage_key,
             "label_col": label_col,
+            "scientific_review": "DECLARED_NOT_INDEPENDENTLY_VERIFIED",
+            "scientific_validation": "NOT_EVALUATED",
         }
     )
+    adata.obs = working.obs
+    adata.uns = working.uns
     return annotation_review_table
 
 
@@ -2050,83 +2176,114 @@ def apply_final_annotation(
     status_col: str = "needs_review",
     key_added: str = "cell_type_final",
 ) -> AnnData:
+    """Apply unambiguous cluster labels atomically without retaining stale fields.
+
+    Partial tables remain supported: unlisted clusters or absent labels become
+    ``Unknown`` and require review. Missing status values likewise require
+    review; supplied status values must be actual booleans. Explicit false keeps
+    the historical ``accepted`` output label as a caller declaration only.
+    Omitted confidence/hierarchy fields remove this key's earlier derived values.
+    The input table and expression matrices are not modified.
     """
-    Apply final cluster-level annotation labels back to cell-level `.obs`.
-    """
-    if cluster_key not in adata.obs.columns:
-        raise KeyError(f"'{cluster_key}' not found in adata.obs.")
-    if annotation_review_table is None:
-        annotation_review_table = (
-            adata.uns.get("sclucid", {})
-            .get("analysis", {})
-            .get("annotation", {})
-            .get("annotation_review_table")
+    if adata.is_view:
+        raise ValueError(
+            "Annotation mutation requires an owned AnnData, not a view; copy explicitly first"
         )
+    for name, value in [
+        ("cluster_key", cluster_key),
+        ("key_added", key_added),
+        ("label_col", label_col),
+        ("confidence_col", confidence_col),
+        ("status_col", status_col),
+    ]:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{name} must be a nonempty string")
+    if len({"cluster", label_col, confidence_col, status_col}) != 4:
+        raise ValueError("Review cluster, label, confidence and status columns must be distinct")
+    output_keys = _annotation_output_keys(key_added)
+    if cluster_key in output_keys | {"cell_compartment"} or key_added == "cell_compartment":
+        raise ValueError("Annotation output fields must not overwrite the grouping key")
+    if not adata.obs.columns.is_unique:
+        raise ValueError("Observation columns must be unique")
+    if (
+        adata.n_obs == 0
+        or not adata.obs_names.is_unique
+        or any(pd.isna(value) or not str(value).strip() for value in adata.obs_names)
+    ):
+        raise ValueError("Annotation requires nonempty cells with unique identifiers")
+    validate_annotation_cluster_ids(adata, cluster_key)
+    staged_uns, annotation_ns = _annotation_application_namespace(adata)
+    if annotation_review_table is None:
+        annotation_review_table = annotation_ns.get("annotation_review_table")
     if not isinstance(annotation_review_table, pd.DataFrame):
         raise ValueError("annotation_review_table must be provided or stored in adata.uns.")
+    if not annotation_review_table.columns.is_unique:
+        raise ValueError("Annotation review columns must be unique")
     if "cluster" not in annotation_review_table.columns:
         raise KeyError("annotation_review_table must contain a 'cluster' column.")
     if label_col not in annotation_review_table.columns:
         raise KeyError(f"'{label_col}' not found in annotation_review_table.")
 
+    table = annotation_review_table.copy(deep=True)
+    clusters = table["cluster"]
+    if any(not pd.api.types.is_scalar(value) for value in clusters) or (
+        clusters.isna().any() or clusters.astype(str).str.strip().eq("").any()
+    ):
+        raise ValueError("Review cluster IDs must be nonmissing scalar keys")
+    if clusters.duplicated().any() or clusters.astype(str).duplicated().any():
+        raise ValueError("Duplicate review cluster IDs or collision after string conversion")
+    table["cluster"] = clusters.astype(str)
     cluster_series = adata.obs[cluster_key].astype(str)
-    label_map = annotation_review_table.set_index("cluster")[label_col].astype(str).to_dict()
-    adata.obs[key_added] = pd.Categorical(cluster_series.map(label_map).fillna("Unknown"))
-
-    if confidence_col in annotation_review_table.columns:
-        conf_map = annotation_review_table.set_index("cluster")[confidence_col].to_dict()
-        adata.obs[f"{key_added}_confidence"] = pd.to_numeric(
-            cluster_series.map(conf_map), errors="coerce"
-        )
-    if status_col in annotation_review_table.columns:
-        status_map = annotation_review_table.set_index("cluster")[status_col].to_dict()
-        needs_review = cluster_series.map(status_map).fillna(True).astype(bool)
-        adata.obs[f"{key_added}_status"] = pd.Categorical(
-            np.where(needs_review, "needs_review", "accepted")
-        )
-
-    adata.obs["cell_compartment"] = _map_compartments(adata.obs[key_added])
-
-    # Write hierarchical labels if available in review table
-    def _review_column(name: str) -> pd.Series:
-        values = annotation_review_table.loc[:, name]
-        if isinstance(values, pd.DataFrame):
-            values = values.iloc[:, 0]
-        return values
-
-    for layer_col, layer_conf_col in [
-        ("lineage_label", "lineage_confidence"),
-        ("subtype_label", "subtype_confidence"),
-        ("state_label", "state_confidence"),
-    ]:
-        if layer_col in annotation_review_table.columns:
-            layer_map = pd.Series(
-                _review_column(layer_col).astype(str).to_numpy(),
-                index=annotation_review_table["cluster"],
-            ).to_dict()
-            layer_obs_key = f"{key_added}_{layer_col.replace('_label', '')}"
-            adata.obs[layer_obs_key] = pd.Categorical(
-                cluster_series.map(layer_map).fillna("Unknown")
-            )
-            if layer_conf_col in annotation_review_table.columns:
-                conf_map = pd.Series(
-                    _review_column(layer_conf_col).to_numpy(),
-                    index=annotation_review_table["cluster"],
-                ).to_dict()
-                adata.obs[f"{layer_obs_key}_confidence"] = pd.to_numeric(
-                    cluster_series.map(conf_map), errors="coerce"
-                )
-
-    annotation_ns = (
-        adata.uns.setdefault("sclucid", {}).setdefault("analysis", {}).setdefault("annotation", {})
+    extra = set(table.cluster) - set(cluster_series)
+    if extra:
+        raise ValueError(f"Review has extra unobserved clusters: {sorted(extra)}")
+    table = table.set_index("cluster")
+    labels = cluster_series.map(_application_labels(table[label_col])).fillna("Unknown")
+    needs_review = pd.Series(True, index=table.index, dtype=bool)
+    if status_col in table:
+        for cluster, value in table[status_col].items():
+            if isinstance(value, (bool, np.bool_)):
+                needs_review.loc[cluster] = bool(value)
+            elif not pd.api.types.is_scalar(value) or not pd.isna(value):
+                raise ValueError(f"{status_col} must contain boolean values or missing status")
+    mapped_status = cluster_series.map(needs_review).astype("boolean").fillna(True)
+    mapped_status |= labels.eq("Unknown")
+    updated = adata.obs.drop(columns=list(output_keys - {key_added}), errors="ignore").copy()
+    updated = _invalidate_application_consensus(updated, annotation_ns, key_added, cluster_key)
+    updated[key_added] = pd.Categorical(labels)
+    updated[f"{key_added}_status"] = pd.Categorical(
+        np.where(mapped_status, "needs_review", "accepted")
     )
+    if confidence_col in table:
+        updated[f"{key_added}_confidence"] = cluster_series.map(
+            _application_confidence(table[confidence_col], confidence_col)
+        )
+    updated["cell_compartment"] = _map_compartments(updated[key_added])
+    for layer in ["lineage", "subtype", "state"]:
+        label, confidence = f"{layer}_label", f"{layer}_confidence"
+        if confidence in table:
+            numeric = _application_confidence(table[confidence], confidence)
+        if label in table:
+            updated[f"{key_added}_{layer}"] = pd.Categorical(
+                cluster_series.map(_application_labels(table[label])).fillna("Unknown")
+            )
+            if confidence in table:
+                updated[f"{key_added}_{layer}_confidence"] = cluster_series.map(numeric)
     annotation_ns[f"{key_added}_apply_params"] = sanitize_for_hdf5(
         {
             "cluster_key": cluster_key,
             "label_col": label_col,
             "confidence_col": confidence_col,
             "status_col": status_col,
-            "n_labels": int(adata.obs[key_added].nunique()),
+            "n_labels": int(updated[key_added].nunique()),
+            "missing_clusters": sorted(set(cluster_series) - set(table.index)),
+            "status_source": (
+                "caller_declared_boolean" if status_col in table else "default_needs_review"
+            ),
+            "scientific_review": "DECLARED_NOT_INDEPENDENTLY_VERIFIED",
+            "scientific_validation": "NOT_EVALUATED",
         }
     )
+    adata.obs = updated
+    adata.uns = staged_uns
     return adata

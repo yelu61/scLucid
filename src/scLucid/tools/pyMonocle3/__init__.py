@@ -1,8 +1,11 @@
 """
-pyMonocle3 - Python implementation of Monocle3 for trajectory analysis (R-free)
+pyMonocle3 - native MST trajectory prototype (R-free)
 
-This package provides a complete, R-free Python implementation of Monocle3
-for single-cell trajectory analysis.
+This package supplies experimental Python geometry helpers. It is not a complete
+implementation of R Monocle3. A kNN minimum spanning forest and distances from
+declared roots describe embedding geometry, not observed lineage or elapsed time.
+Gene graph tests use an explicit cell-permutation null, not independent-patient
+inference. Pruning, principal-node rooting and loop closure are unsupported.
 
 Main Components
 ---------------
@@ -31,7 +34,8 @@ Example:
 >>> cds = reduce_dimension(cds, reduction_method='UMAP')
 >>> cds = cluster_cells(cds)
 >>> cds = learn_graph(cds)
->>> cds = order_cells(cds)
+>>> # Choose roots from external biological/design evidence; this is illustrative.
+>>> cds = order_cells(cds, root_cells=[0])
 >>>
 >>> # Visualize
 >>> fig, ax = plot_cells(cds, color_cells_by='pseudotime')

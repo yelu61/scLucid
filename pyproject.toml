@@ -62,6 +62,12 @@ dependencies = [
 # Experimental malignant expression programs (author backend pinned for parity).
 programs = ["cnmf==1.7.1"]
 
+# Q08 fixed-prior activity: native numerical/P-value contract audited at this release.
+regulators = ["decoupler==2.1.6"]
+
+# Q13 per-sample ligand-receptor candidates: LIANA CellPhoneDB/Connectome contract audited at this release.
+interactions = ["liana==1.7.1"]
+
 # Core analysis: doublet detection, annotation, clustering
 analysis = [
     "igraph",         # Graph backend for canonical Leiden clustering
@@ -142,6 +148,9 @@ ambient = [
 
 # Install everything
 all = [
+    "scLucid[programs]",
+    "scLucid[regulators]",
+    "scLucid[interactions]",
     "scLucid[analysis]",
     "scLucid[integration]",
     "scLucid[de]",
@@ -192,6 +201,7 @@ scLucid = [
     "resources/**/*.csv.gz",
     "resources/**/*.gmt",
     "resources/**/*.md",
+    "tools/trajectory/*.R",
 ]
 
 # ===================================================================

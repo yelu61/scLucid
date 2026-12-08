@@ -206,8 +206,8 @@ def deconvolve_tme(
     profiler = TMEProfiler(cell_type_key=cell_type_key)
     profiler.fit(adata)
 
-    # Store results
-    adata.uns[f"{key_added}_proportions"] = profiler.proportions_
+    # Store a named mapping: AnnData cannot persist a pandas Series in uns.
+    adata.uns[f"{key_added}_proportions"] = profiler.proportions_.to_dict()
     adata.uns[f"{key_added}_immune_score"] = profiler.immune_score_
     adata.uns[f"{key_added}_stromal_score"] = profiler.stromal_score_
     adata.uns[f"{key_added}_malignant_score"] = profiler.malignant_score_

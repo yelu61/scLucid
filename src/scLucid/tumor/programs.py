@@ -27,6 +27,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import silhouette_score
 from sklearn.utils.sparsefuncs import mean_variance_axis
 
+from ..utils import _table_io
 from ..utils.helpers import _matrix_fingerprint, assert_raw_counts
 
 __all__ = ["run_malignant_programs", "load_program_run"]
@@ -130,7 +131,7 @@ def load_program_run(output_dir):
         path = (root / name).resolve()
         if not path.is_relative_to(root) or not path.is_file() or _file_hash(path) != expected:
             raise ValueError(f"Missing or changed program artifact: {name}")
-    result = {key: pd.read_json(root / name, orient="table") for key, name in tables.items()}
+    result = {key: _table_io.read_table(root / name) for key, name in tables.items()}
     result["manifest"] = manifest
     return result
 
@@ -391,6 +392,7 @@ def run_malignant_programs(
         config=config,
         versions=versions,
         source_sha256=_file_hash(__file__),
+        table_io_source_sha256=_file_hash(_table_io.__file__),
         counts_sha256=_matrix_fingerprint(counts),
         cell_ids=list(obs.index),
         gene_ids=list(adata.var_names),
@@ -654,7 +656,7 @@ def run_malignant_programs(
         }
         manifest["tables"] = {key: f"{attempt.name}/{key}.json" for key in _TABLES}
         for key, name in manifest["tables"].items():
-            result[key].to_json(root / name, orient="table", double_precision=15)
+            _table_io.write_table(root / name, result[key])
         manifest["artifacts"] = {
             str(p.relative_to(root)): _file_hash(p) for p in attempt.rglob("*") if p.is_file()
         }

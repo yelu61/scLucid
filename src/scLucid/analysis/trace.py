@@ -1135,7 +1135,8 @@ def build_malignancy_interpretation_summary(adata: AnnData, *, config: Any) -> d
             }
         )
         summary["low_tumor_purity_warning"] = bool(
-            summary["suspect_or_malignant_fraction"] < summary["low_tumor_purity_threshold"]
+            summary.get("purity_assessment_status") != "insufficient_evidence"
+            and summary["suspect_or_malignant_fraction"] < summary["low_tumor_purity_threshold"]
         )
     if score_key in adata.obs:
         scores = pd.to_numeric(adata.obs[score_key], errors="coerce")

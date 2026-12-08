@@ -6,13 +6,35 @@ trees from single-cell data.
 """
 
 import logging
+from numbers import Real
 from typing import Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 from anndata import AnnData
+from scipy import sparse
 
 log = logging.getLogger(__name__)
+
+
+def _distance_values(frame):
+    if (
+        not isinstance(frame, pd.DataFrame)
+        or len(frame) < 2
+        or not frame.index.is_unique
+        or not frame.index.equals(frame.columns)
+    ):
+        raise ValueError("Distance matrix requires at least two unique, aligned clone labels")
+    values = frame.to_numpy()
+    if (
+        values.dtype.kind not in "iuf"
+        or not np.isfinite(values).all()
+        or (values < 0).any()
+        or not np.allclose(values, values.T, rtol=1e-12, atol=1e-12)
+        or not np.allclose(np.diag(values), 0, rtol=0, atol=1e-12)
+    ):
+        raise ValueError("Distances must be finite, nonnegative, symmetric and zero-diagonal")
+    return values.astype(float, copy=True)
 
 
 class PhylogenyBuilder:
@@ -22,7 +44,7 @@ class PhylogenyBuilder:
     Parameters
     ----------
     method : str
-        Tree building method ("nj", "upgma", "ml")
+        Distance-tree method ("nj" or "upgma"); no ancestral direction is inferred.
     distance_metric : str
         Distance metric for tree construction
 
@@ -37,6 +59,10 @@ class PhylogenyBuilder:
         method: str = "nj",
         distance_metric: str = "euclidean",
     ):
+        if not isinstance(method, str) or method not in {"nj", "upgma"}:
+            raise ValueError(f"Unknown distance-tree method: {method!r}")
+        if not isinstance(distance_metric, str) or not distance_metric.strip():
+            raise ValueError("distance_metric must be an explicit scipy distance metric name")
         self.method = method
         self.distance_metric = distance_metric
         self.tree_: Optional[Dict] = None
@@ -50,7 +76,11 @@ class PhylogenyBuilder:
         variant_key: Optional[str] = None,
     ) -> Dict:
         """
-        Build phylogenetic tree from clonal data.
+        Build a descriptive distance tree of supplied clone means.
+
+        The caller must supply one coherent clone namespace. Clone labels and
+        expression/variant distances do not establish measured lineage or a
+        biological root. Requested variant sources never fall back to expression.
 
         Parameters
         ----------
@@ -68,36 +98,82 @@ class PhylogenyBuilder:
         dict
             Phylogenetic tree structure
         """
-        # Get clone-level data
-        clones = adata.obs[clone_key].unique()
-        n_clones = len(clones)
-
-        if use_variants and variant_key and variant_key in adata.obsm:
-            # Use variant data
-            clone_data = self._aggregate_by_clone(
-                adata.obsm[variant_key], adata.obs[clone_key], clones
-            )
+        if not isinstance(self.method, str) or self.method not in {"nj", "upgma"}:
+            raise ValueError(f"Unknown distance-tree method: {self.method!r}")
+        if not isinstance(adata, AnnData) or not adata.n_obs or not adata.obs_names.is_unique:
+            raise ValueError("A nonempty AnnData with unique cell identifiers is required")
+        if clone_key not in adata.obs or not adata.obs.columns.is_unique:
+            raise ValueError("An explicit clone column and unique observation columns are required")
+        labels = adata.obs[clone_key]
+        if any(
+            not isinstance(value, (str, Real))
+            or isinstance(value, (bool, np.bool_))
+            or pd.isna(value)
+            or not str(value).strip()
+            or (not isinstance(value, str) and not np.isfinite(value))
+            for value in labels
+        ):
+            raise ValueError("Clone labels must be complete nonempty strings or finite numbers")
+        clones = labels.unique()
+        if len(clones) < 2 or len(set(map(str, clones))) != len(clones):
+            raise ValueError("At least two unambiguous observed clone labels are required")
+        if type(use_variants) is not bool:
+            raise ValueError("use_variants must be explicitly boolean")
+        if use_variants:
+            if (
+                not isinstance(variant_key, str)
+                or not variant_key.strip()
+                or variant_key not in adata.obsm
+            ):
+                raise ValueError("Requested variant_key must name an existing obsm source")
+            source = adata.obsm[variant_key]
+            source_name = f"obsm:{variant_key}"
         else:
-            # Use expression data (mean per clone)
-            clone_data = self._aggregate_by_clone(adata.X, adata.obs[clone_key], clones)
-            if hasattr(clone_data, "toarray"):
-                clone_data = clone_data.toarray()
+            if variant_key is not None:
+                raise ValueError("variant_key requires use_variants=True")
+            source, source_name = adata.X, "X"
+        if (
+            source is None
+            or len(source.shape) != 2
+            or source.shape[0] != adata.n_obs
+            or not source.shape[1]
+        ):
+            raise ValueError("Selected source must be a nonempty cell-by-feature matrix")
+        values = source.data if sparse.issparse(source) else np.asarray(source)
+        if values.dtype.kind not in "biuf" or not np.isfinite(values).all():
+            raise ValueError("Selected source must contain finite real numeric values")
+        clone_data = self._aggregate_by_clone(source, labels, clones)
 
         # Calculate distance matrix
         from scipy.spatial.distance import pdist, squareform
 
         distances = pdist(clone_data, metric=self.distance_metric)
-        self.distance_matrix_ = pd.DataFrame(squareform(distances), index=clones, columns=clones)
+        distance_matrix = pd.DataFrame(squareform(distances), index=clones, columns=clones)
 
         # Build tree
         if self.method == "nj":
-            self.tree_ = self._neighbor_joining(self.distance_matrix_)
+            tree = self._neighbor_joining(distance_matrix)
         elif self.method == "upgma":
-            self.tree_ = self._upgma(self.distance_matrix_)
+            tree = self._upgma(distance_matrix)
         else:
             raise ValueError(f"Unknown method: {self.method}")
 
-        return self.tree_
+        tree["audit"] = {
+            "method": self.method,
+            "distance_metric": self.distance_metric,
+            "data_source": source_name,
+            "aggregation": "clone_mean",
+            "clone_key": clone_key,
+            "n_cells": adata.n_obs,
+            "n_clones": len(clones),
+            "inference_level": "descriptive_distance_tree",
+            "scientific_validation": "NOT_EVALUATED",
+            "lineage_verified": False,
+            "root_interpretation": "display_root_not_ancestral",
+            "claim_boundary": "Distances among supplied clone labels; expression or variant similarity does not independently establish measured lineage, timing or progression.",
+        }
+        self.distance_matrix_, self.tree_ = distance_matrix, tree
+        return tree
 
     def _aggregate_by_clone(
         self,
@@ -108,22 +184,22 @@ class PhylogenyBuilder:
         """Aggregate data by clone."""
         aggregated = []
         for clone in clones:
-            mask = clone_labels == clone
-            clone_data = data[mask].mean(axis=0)
-            aggregated.append(clone_data)
-        return np.array(aggregated)
+            mask = (clone_labels == clone).to_numpy()
+            selected = data.iloc[mask] if isinstance(data, pd.DataFrame) else data[mask]
+            aggregated.append(np.asarray(selected.mean(axis=0)).reshape(-1))
+        return np.vstack(aggregated)
 
     def _neighbor_joining(self, distance_matrix: pd.DataFrame) -> Dict:
         """
         Build tree using Neighbor-Joining algorithm.
 
-        This is a simplified implementation of NJ.
+        Active matrix positions stay separate from persistent tree node IDs.
         """
         n = len(distance_matrix)
         labels = list(distance_matrix.index)
 
         # Initialize
-        dm = distance_matrix.values.copy()
+        dm = _distance_values(distance_matrix)
         active = list(range(n))
         nodes = [{"id": i, "label": labels[i], "children": [], "height": 0.0} for i in range(n)]
         next_node_id = n
@@ -132,12 +208,12 @@ class PhylogenyBuilder:
             # Calculate Q matrix
             q = np.zeros((len(active), len(active)))
 
-            for i, ii in enumerate(active):
-                for j, jj in enumerate(active):
+            for i in range(len(active)):
+                for j in range(len(active)):
                     if i != j:
-                        r_i = np.sum([dm[ii, kk] for kk in active if kk != ii])
-                        r_j = np.sum([dm[jj, kk] for kk in active if kk != jj])
-                        q[i, j] = (len(active) - 2) * dm[ii, jj] - r_i - r_j
+                        r_i = dm[i].sum()
+                        r_j = dm[j].sum()
+                        q[i, j] = (len(active) - 2) * dm[i, j] - r_i - r_j
 
             # Find minimum Q
             np.fill_diagonal(q, np.inf)
@@ -146,10 +222,10 @@ class PhylogenyBuilder:
             ii, jj = active[i], active[j]
 
             # Calculate branch lengths
-            r_i = np.sum([dm[ii, kk] for kk in active if kk != ii])
-            r_j = np.sum([dm[jj, kk] for kk in active if kk != jj])
+            r_i = dm[i].sum()
+            r_j = dm[j].sum()
 
-            d_ij = dm[ii, jj]
+            d_ij = dm[i, j]
             limb_i = d_ij / 2 + (r_i - r_j) / (2 * (len(active) - 2))
             limb_j = d_ij - limb_i
 
@@ -166,22 +242,19 @@ class PhylogenyBuilder:
 
             # Update distance matrix
             new_distances = []
-            for kk in active:
+            for k, kk in enumerate(active):
                 if kk != ii and kk != jj:
-                    new_d = (dm[ii, kk] + dm[jj, kk] - d_ij) / 2
+                    new_d = (dm[i, k] + dm[j, k] - d_ij) / 2
                     new_distances.append(new_d)
 
             # Update active list
-            active = [k for k in active if k != ii and k != jj] + [next_node_id]
+            retained = [k for k, node_id in enumerate(active) if node_id not in {ii, jj}]
+            active = [active[k] for k in retained] + [next_node_id]
 
             # Update distance matrix
             new_dm = np.zeros((len(active), len(active)))
-            old_active = [k for k in active[:-1]]
-            for i_new, i_old in enumerate(old_active):
-                for j_new, j_old in enumerate(old_active):
-                    new_dm[i_new, j_new] = dm[i_old, j_old]
-
-            for i_new, i_old in enumerate(old_active):
+            new_dm[:-1, :-1] = dm[np.ix_(retained, retained)]
+            for i_new in range(len(retained)):
                 new_dm[i_new, -1] = new_distances[i_new]
                 new_dm[-1, i_new] = new_distances[i_new]
 
@@ -211,7 +284,7 @@ class PhylogenyBuilder:
         n = len(distance_matrix)
         labels = list(distance_matrix.index)
 
-        dm = distance_matrix.values.copy()
+        dm = _distance_values(distance_matrix)
         active = list(range(n))
         nodes = [
             {"id": i, "label": labels[i], "children": [], "height": 0.0, "size": 1}
@@ -239,6 +312,8 @@ class PhylogenyBuilder:
                 "children": [nodes[ii], nodes[jj]],
                 "height": height,
                 "size": nodes[ii]["size"] + nodes[jj]["size"],
+                "branch_length_i": height - nodes[ii]["height"],
+                "branch_length_j": height - nodes[jj]["height"],
             }
             nodes.append(new_node)
 
@@ -253,13 +328,12 @@ class PhylogenyBuilder:
                     new_distances.append(new_d)
 
             # Update active list
-            active = [k for k in active if k != ii and k != jj] + [next_node_id]
+            retained = [k for k, node_id in enumerate(active) if node_id not in {ii, jj}]
+            active = [active[k] for k in retained] + [next_node_id]
 
             # Update distance matrix
             new_dm = np.zeros((len(active), len(active)))
-            for i_new in range(len(active) - 1):
-                for j_new in range(len(active) - 1):
-                    new_dm[i_new, j_new] = dm[i_new, j_new]
+            new_dm[:-1, :-1] = dm[np.ix_(retained, retained)]
 
             for i_new in range(len(active) - 1):
                 new_dm[i_new, -1] = new_distances[i_new]
@@ -268,6 +342,7 @@ class PhylogenyBuilder:
             dm = new_dm
             next_node_id += 1
 
+        nodes[-1]["is_root"] = True
         return nodes[-1]
 
     def root_tree(self, tree: Dict, outgroup: Optional[str] = None) -> Dict:
@@ -303,9 +378,13 @@ def build_phylogenetic_tree(
     adata: AnnData,
     clone_key: str = "clone_id",
     method: str = "nj",
+    *,
+    use_variants: bool = False,
+    variant_key: Optional[str] = None,
+    distance_metric: str = "euclidean",
 ) -> Dict:
     """
-    Build phylogenetic tree from single-cell data.
+    Build a descriptive distance tree, retaining its source and proxy audit.
 
     Parameters
     ----------
@@ -314,15 +393,21 @@ def build_phylogenetic_tree(
     clone_key : str
         Column containing clone IDs
     method : str
-        Tree building method
+        "nj" or "upgma"; neither establishes ancestral direction.
+    use_variants : bool
+        Select the explicit obsm variant matrix instead of expression X.
+    variant_key : str, optional
+        Required existing obsm key when use_variants=True; otherwise must be None.
+    distance_metric : str
+        Explicit scipy pairwise distance metric, default "euclidean".
 
     Returns:
     -------
     dict
         Phylogenetic tree structure
     """
-    builder = PhylogenyBuilder(method=method)
-    return builder.build_phylogenetic_tree(adata, clone_key)
+    builder = PhylogenyBuilder(method=method, distance_metric=distance_metric)
+    return builder.build_phylogenetic_tree(adata, clone_key, use_variants, variant_key)
 
 
 def root_tree(tree: Dict, outgroup: Optional[str] = None) -> Dict:

@@ -12,6 +12,7 @@ import pandas as pd
 from scipy.stats import hypergeom
 from statsmodels.stats.multitest import multipletests
 
+from ..utils._table_io import read_table
 from .programs import _feature_divisors, _file_hash, _integer, _write_json, load_program_run
 from .programs_joint import _save_tables
 
@@ -32,7 +33,7 @@ def _read_analysis(directory):
         if not path.is_relative_to(root) or not path.is_file() or _file_hash(path) != digest:
             raise ValueError(f"Missing or changed analysis artifact: {name}")
     return {
-        **{k: pd.read_json(root / p, orient="table") for k, p in record["tables"].items()},
+        **{k: read_table(root / p) for k, p in record["tables"].items()},
         "manifest": record,
     }
 
@@ -50,6 +51,19 @@ def _save(directory, tables, settings, parents):
     return {**tables, "manifest": record}
 
 
+def _discovery_patient_roles(values):
+    """Retain known real units while flagging missing or pooled provenance."""
+    if not isinstance(values, list) or not values:
+        return [], False
+    known = [
+        value
+        for value in values
+        if isinstance(value, str) and value.strip() and value != "__pooled__"
+    ]
+    complete = len(known) == len(values) and len(set(known)) == len(known)
+    return sorted(set(known)), complete
+
+
 def freeze_program_reference(source_dir, *, output_dir, definition_note: str) -> dict:
     """Freeze a local N1, joint N2 root or N3 catalogue for annotation/projection.
 
@@ -60,6 +74,12 @@ def freeze_program_reference(source_dir, *, output_dir, definition_note: str) ->
     Source membership/status is preserved, never upgraded by projection.
     N3 coverage-unassigned programs remain in the catalogue but are not projected.
     No expression data or outcomes are used to choose new factors here.
+
+    ``discovery_patient_ids`` retains declared discovery roles, including joint
+    discovery patients later excluded from fitting. Actual fitted membership is
+    kept separately. ``discovery_roles_recorded`` is false when complete real
+    source identities cannot be recovered; a pooled engine identifier is not a
+    patient. Recorded roles describe provenance, not independent validation.
     """
     if not isinstance(definition_note, str) or not definition_note.strip():
         raise ValueError("Describe the frozen definition and intended use")
@@ -89,9 +109,25 @@ def freeze_program_reference(source_dir, *, output_dir, definition_note: str) ->
                 .loc[source["sampling"].selected_for_fit, ["sample_id", "patient_id"]]
                 .drop_duplicates()
             )
+            declared, declared_complete = _discovery_patient_roles(
+                source["manifest"]["settings"].get("discovery_patients")
+            )
+            fitted, fitted_complete = _discovery_patient_roles(
+                units.patient_id.drop_duplicates().tolist()
+            )
+            discovery_patient_ids = sorted(set(declared) | set(fitted))
+            discovery_roles_recorded = (
+                declared_complete and fitted_complete and set(fitted).issubset(declared)
+            )
             parents["joint_manifest_sha256"] = _file_hash(root / "analysis.json")
         else:
             units = pd.DataFrame([{"sample_id": cfg["sample_id"], "patient_id": cfg["patient_id"]}])
+            discovery_patient_ids, discovery_roles_recorded = _discovery_patient_roles(
+                [cfg.get("patient_id")]
+            )
+            discovery_roles_recorded = (
+                discovery_roles_recorded and m["scope"] == "single_specimen_exploratory"
+            )
         members = pd.DataFrame(
             [
                 {
@@ -140,11 +176,24 @@ def freeze_program_reference(source_dir, *, output_dir, definition_note: str) ->
         species, assay = cfg["species"], cfg["assay"]
         parents["meta_manifest_sha256"] = _file_hash(root / "analysis.json")
         # Source IDs only; do not require access to training files at projection time.
-        for item in source["manifest"]["parents"]["local_runs"]:
+        local_runs = source["manifest"]["parents"]["local_runs"]
+        discovery_patient_ids = []
+        discovery_roles_recorded = bool(local_runs)
+        for item in local_runs:
             fit = load_program_run(item["path"])
             if _file_hash(Path(item["path"]) / "manifest.json") != item["manifest_sha256"]:
                 raise ValueError("Changed local parent of meta-program source")
             cell_ids.extend(fit["manifest"].get("cell_ids", []))
+            local_ids, complete = _discovery_patient_roles(
+                [fit["manifest"]["config"].get("patient_id")]
+            )
+            discovery_patient_ids.extend(local_ids)
+            discovery_roles_recorded = (
+                discovery_roles_recorded
+                and complete
+                and fit["manifest"]["scope"] == "single_specimen_exploratory"
+            )
+        discovery_patient_ids = sorted(set(discovery_patient_ids))
     catalogue.index.name = "program_id"
     for field in ["patient_id", "sample_id"]:
         catalogue[f"source_{field}s"] = [
@@ -162,6 +211,8 @@ def freeze_program_reference(source_dir, *, output_dir, definition_note: str) ->
     identity = dict(
         species=species,
         assay=assay,
+        discovery_patient_ids=discovery_patient_ids,
+        discovery_roles_recorded=discovery_roles_recorded,
         parents=parents,
         catalogue=json.loads(catalogue.to_json(orient="split")),
         weights=json.loads(weights.to_json(orient="split", double_precision=15)),
@@ -183,6 +234,8 @@ def freeze_program_reference(source_dir, *, output_dir, definition_note: str) ->
             assay=assay,
             definition_note=definition_note,
             cell_ids=sorted(set(cell_ids)),
+            discovery_patient_ids=discovery_patient_ids,
+            discovery_roles_recorded=discovery_roles_recorded,
             representation="L1 relative count-space; unit gene scaling",
             scope="frozen discovery dictionary; no validated recurrence or transport",
         ),

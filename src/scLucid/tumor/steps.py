@@ -143,22 +143,48 @@ class MalignancyScoringStep(_TumorAdapterBase):
 
 
 class CNVInferenceStep(_TumorAdapterBase):
-    """Adapter for expression-based CNV inference."""
+    """Adapter for expression-derived CNV proxy evidence, not independent validation."""
 
     step_name = "cnv_inference"
     default_evidence_level = "heuristic"
+
+    def _has_explicit_source(self) -> bool:
+        fields = (
+            self.config
+            if isinstance(self.config, dict)
+            else getattr(self.config, "model_fields_set", set())
+        )
+        return "cnv_layer" in fields or _get_cfg_attr(self.config, "cnv_layer") is not None
 
     def validate_input(self, adata: AnnData) -> bool:
         valid = super().validate_input(adata)
 
         has_counts = False
         count_layer: Optional[str] = None
-        for layer in ("counts", "raw_counts", "raw"):
-            if layer in adata.layers:
-                has_counts = True
-                count_layer = layer
-                break
-        if not has_counts:
+        requested_layer = _get_cfg_attr(self.config, "cnv_layer")
+        explicit_source = self._has_explicit_source()
+        if explicit_source:
+            import numpy as np
+            from scipy.sparse import issparse
+
+            from ..analysis.annotation.expression import resolve_annotation_expression
+
+            try:
+                selected = resolve_annotation_expression(adata, layer=requested_layer)
+                values = selected.X.data if issparse(selected.X) else selected.X
+                if not np.allclose(values, np.round(values), rtol=0, atol=1e-8):
+                    raise ValueError("selected source must contain integer-valued raw counts")
+                has_counts, count_layer = True, requested_layer
+            except (KeyError, ValueError, TypeError) as exc:
+                self._validation_errors.append(f"Invalid requested CNV count source: {exc}")
+                valid = False
+        else:
+            for layer in ("counts", "raw_counts", "raw"):
+                if layer in adata.layers:
+                    has_counts = True
+                    count_layer = layer
+                    break
+        if not has_counts and not explicit_source:
             import numpy as np
             from scipy.sparse import issparse
 
@@ -180,9 +206,7 @@ class CNVInferenceStep(_TumorAdapterBase):
 
         ref_key = _get_cfg_attr(self.config, "cnv_reference_key")
         if ref_key and ref_key not in adata.obs.columns:
-            self._validation_warnings.append(
-                f"Reference key '{ref_key}' not found in adata.obs."
-            )
+            self._validation_warnings.append(f"Reference key '{ref_key}' not found in adata.obs.")
 
         self._outputs["has_count_input"] = has_counts
         self._outputs["count_layer_used"] = count_layer
@@ -192,9 +216,15 @@ class CNVInferenceStep(_TumorAdapterBase):
     def run(self, adata: AnnData, **kwargs: Any) -> AnnData:
         from .cnv.infercnv import infer_cnv
 
-        self.validate_input(adata)
+        # Reusing an adapter must not carry a prior result or evidence grade.
+        self.default_evidence_level = "heuristic"
+        self._outputs = {}
+        self._results = None
+        if not self.validate_input(adata):
+            raise ValueError("; ".join(self._validation_errors))
         ref_key = _get_cfg_attr(self.config, "cnv_reference_key")
         key_added = kwargs.get("key_added", "cnv")
+        requested_layer = _get_cfg_attr(self.config, "cnv_layer")
 
         ref_cells: Optional[Any] = None
         reference_key_to_use = "cell_type"
@@ -211,20 +241,37 @@ class CNVInferenceStep(_TumorAdapterBase):
             if has_ref:
                 ref_cells = adata.obs.loc[ref_mask, ref_key].unique().tolist()
 
-        adata = infer_cnv(
-            adata,
-            reference_cells=ref_cells,
-            reference_key=reference_key_to_use,
-            key_added=key_added,
-        )
+        # Bind explicit X through a shared temporary layer so the native legacy
+        # count heuristic cannot silently substitute a different count source.
+        temporary_layer = None
+        input_data = adata
+        if requested_layer is None and self._has_explicit_source():
+            temporary_layer = "_sclucid_cnv_counts"
+            while temporary_layer in adata.layers:
+                temporary_layer += "_"
+            adata.layers[temporary_layer] = adata.X
+            requested_layer = temporary_layer
+        try:
+            adata = infer_cnv(
+                adata,
+                reference_cells=ref_cells,
+                reference_key=reference_key_to_use,
+                key_added=key_added,
+                **({"layer": requested_layer} if requested_layer is not None else {}),
+            )
+        finally:
+            if temporary_layer is not None:
+                del input_data.layers[temporary_layer]
         cnv_summary = adata.uns.get(f"{key_added}_summary", {})
         input_quality = cnv_summary.get("input_quality", {})
         has_coords = input_quality.get(
             "has_genomic_coordinates",
             all(c in adata.var.columns for c in ("chromosome", "start", "end")),
         )
-        evidence_level = "validated_core" if (has_ref and has_coords) else "heuristic"
-        self.default_evidence_level = evidence_level  # type: ignore[misc]
+        # Reference cells and coordinates describe input support. They do not
+        # provide independent genetic truth or validate these inferred calls.
+        self._outputs["evidence_type"] = "expression_cnv_proxy"
+        self._outputs["scientific_validation"] = "NOT_EVALUATED"
 
         self._outputs["key_added"] = key_added
         self._outputs["score_key"] = f"{key_added}_score"
@@ -249,59 +296,68 @@ class MalignancyInterpretationStep(_TumorAdapterBase):
     step_name = "malignancy_interpretation"
     default_evidence_level = "heuristic"
 
-    def validate_input(self, adata: AnnData) -> bool:
+    def validate_input(self, adata: AnnData, *, annotation_key: Optional[str] = None) -> bool:
         valid = super().validate_input(adata)
-        annotation_key = _get_cfg_attr(
-            self.config, "malignancy_annotation_key", None
-        )
+        if annotation_key is None:
+            annotation_key = _get_cfg_attr(self.config, "malignancy_annotation_key", None)
         if annotation_key is None:
             annotation_key = resolve_cell_type_key(adata) or "cell_type_auto"
         if annotation_key not in adata.obs.columns:
-            fallback = resolve_cell_type_key(adata)
-            if fallback is not None:
-                self._validation_warnings.append(
-                    f"Annotation key '{annotation_key}' not found; using '{fallback}'."
-                )
-                annotation_key = fallback
-            else:
-                self._validation_errors.append(
-                    f"Annotation key '{annotation_key}' not found in adata.obs."
-                )
-                valid = False
+            self._validation_errors.append(
+                f"Annotation key '{annotation_key}' not found in adata.obs."
+            )
+            valid = False
         self._outputs["annotation_key"] = annotation_key
         return valid
 
     def run(self, adata: AnnData, **kwargs: Any) -> AnnData:
+        from numpy import bool_
+
         from .malignancy.interpretation import run_malignancy_interpretation
 
-        self.validate_input(adata)
-        annotation_key = self._outputs.get(
-            "annotation_key",
-            kwargs.get("annotation_key", "cell_type_auto"),
-        )
+        self.default_evidence_level = "heuristic"
+        self._outputs = {}
+        self._results = None
+        if not self.validate_input(adata, annotation_key=kwargs.get("annotation_key")):
+            raise ValueError("; ".join(self._validation_errors))
+        annotation_key = self._outputs["annotation_key"]
         cluster_key = kwargs.get("cluster_key")
-        cancer_type = kwargs.get(
-            "cancer_type", _get_cfg_attr(self.config, "cancer_type")
-        )
+        cancer_type = kwargs.get("cancer_type", _get_cfg_attr(self.config, "cancer_type"))
+        flags = {
+            "run_cnv": _get_cfg_attr(self.config, "run_cnv", True),
+            "run_malignancy_score": _get_cfg_attr(self.config, "run_malignancy_score", True),
+            "use_raw": _get_cfg_attr(self.config, "malignancy_use_raw", False),
+        }
+        for name, value in flags.items():
+            if not isinstance(value, (bool, bool_)):
+                raise ValueError(f"{name} must be bool, not a truthy value")
 
-        adata = run_malignancy_interpretation(
+        review_table = run_malignancy_interpretation(
             adata,
             annotation_key=annotation_key,
             cluster_key=cluster_key,
             cancer_type=cancer_type,
-            run_cnv=bool(_get_cfg_attr(self.config, "run_cnv", True)),
-            run_malignancy_score=True,
+            run_cnv=flags["run_cnv"],
+            run_malignancy_score=flags["run_malignancy_score"],
+            layer=_get_cfg_attr(self.config, "malignancy_expression_layer"),
+            use_raw=flags["use_raw"],
+            cnv_layer=_get_cfg_attr(self.config, "malignancy_cnv_layer"),
+            precomputed_signature_key=_get_cfg_attr(
+                self.config, "malignancy_precomputed_signature_key"
+            ),
+            cnv_score_key=_get_cfg_attr(self.config, "malignancy_cnv_score_key"),
+            reference_labels=_get_cfg_attr(self.config, "malignancy_reference_labels"),
         )
         self._outputs["call_key"] = "malignancy_call"
         self._outputs["score_key"] = "malignancy_interpretation_score"
-        malignancy_ns = (
-            adata.uns.get("sclucid", {}).get("analysis", {}).get("malignancy", {})
+        self._outputs["review_table_rows"] = int(review_table.shape[0])
+        self._outputs["review_table_key"] = (
+            "sclucid.analysis.malignancy.malignancy_interpretation_table"
         )
+        self._outputs["evidence_type"] = "heuristic_malignancy_interpretation"
+        self._outputs["scientific_validation"] = "NOT_EVALUATED"
+        malignancy_ns = adata.uns.get("sclucid", {}).get("analysis", {}).get("malignancy", {})
         summary = malignancy_ns.get("malignancy_interpretation_summary", {})
-        evidence_sources = summary.get("evidence_sources", [])
-        if len(evidence_sources) >= 3:
-            self.default_evidence_level = "validated_core"  # type: ignore[misc]
-
         if summary:
             self._outputs["summary"] = {
                 k: v
@@ -312,6 +368,8 @@ class MalignancyInterpretationStep(_TumorAdapterBase):
                     "n_suspect_malignant",
                     "n_non_malignant",
                     "n_unresolved",
+                    "n_evidence_complete",
+                    "n_evidence_incomplete",
                     "tumor_purity_estimate",
                     "evidence_sources",
                     "review_required",

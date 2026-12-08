@@ -19,6 +19,7 @@ from .config import (
 )
 from .diagnostics import diagnose_spatial_data_quality
 from .neighbors import build_spatial_neighbors
+from .organization import summarize_spatial_organization
 from .subset import subset_spatial_window
 from .svg import find_spatially_variable_genes
 from .trace import build_spatial_review_summary
@@ -65,6 +66,7 @@ __all__ = [
     "SpatialNeighborsConfig",
     "SpatialWindowConfig",
     "subset_spatial_window",
+    "summarize_spatial_organization",
     "SVGConfig",
     "TissueZonesConfig",
     "validate_spatial_coords",

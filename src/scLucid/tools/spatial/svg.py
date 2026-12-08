@@ -10,7 +10,7 @@ import pandas as pd
 from anndata import AnnData
 
 from .autocorr import compute_moran_i
-from .config import SVGConfig
+from .config import SpatialNeighborsConfig, SVGConfig
 from .neighbors import build_spatial_neighbors
 
 log = logging.getLogger(__name__)
@@ -36,12 +36,16 @@ def find_spatially_variable_genes(
     """
     if config is None:
         config = SVGConfig()
+    if config.method != "moran_i":
+        raise NotImplementedError(
+            f"SVG method '{config.method}' is not implemented; only 'moran_i' is supported"
+        )
 
     if config.spatial_key not in adata.obsm:
         raise KeyError(f"Spatial key '{config.spatial_key}' not found in adata.obsm")
 
     if "spatial_connectivities" not in adata.obsp:
-        build_spatial_neighbors(adata)
+        build_spatial_neighbors(adata, SpatialNeighborsConfig(spatial_key=config.spatial_key))
 
     X = adata.X
     if config.layer is not None:

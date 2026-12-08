@@ -392,10 +392,9 @@ class CNVAnalyzer:
         return Z
 
     def _compute_chromosome_scores(
-        self, Z: np.ndarray, chromosomes: Optional[np.ndarray]
+        self, Z: np.ndarray, chromosomes: Optional[np.ndarray], *, index: pd.Index
     ) -> pd.DataFrame:
-        """Compute per-chromosome median absolute Z scores."""
-        index = self.adata_work_.obs_names if self.adata_work_ is not None else None
+        """Compute per-chromosome scores using the current fit's cell index."""
 
         if chromosomes is None or len(chromosomes) == 0:
             # Global score only when coordinates unavailable
@@ -490,7 +489,9 @@ class CNVAnalyzer:
         log.info("Robust scaling complete (centered to reference, MAD-scaled)")
 
         # Step 9: compute scores
-        self.chromosome_scores_ = self._compute_chromosome_scores(Z, chromosomes)
+        self.chromosome_scores_ = self._compute_chromosome_scores(
+            Z, chromosomes, index=work.obs_names
+        )
         self.tumor_scores_ = self.chromosome_scores_.median(axis=1)
 
         # Step 10: store CNV matrix
