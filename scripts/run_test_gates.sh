@@ -45,6 +45,9 @@ python --version
 echo "==> Syntax check"
 python -m compileall -q src/scLucid tests
 
+echo "==> Research catalog documentation"
+python scripts/sync_research_catalog.py --check
+
 if ! python - <<'PY'
 import importlib.util
 raise SystemExit(0 if importlib.util.find_spec("pytest") else 1)
