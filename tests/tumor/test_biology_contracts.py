@@ -66,7 +66,7 @@ def test_malignancy_interpretation_combines_annotation_cnv_and_signature_evidenc
         cnv_score_key="cnv_score",
         run_cnv=False,
         run_malignancy_score=False,
-        malignancy_score_key="analysis_malignancy",
+        precomputed_signature_key="analysis_malignancy",
         threshold=0.55,
         suspect_threshold=0.35,
     )

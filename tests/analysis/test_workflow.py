@@ -319,6 +319,7 @@ class TestAnalysisStepResults:
             clustering=ClusteringConfig(key_added="leiden_clusters"),
             annotation=AnnotationConfig(key_added="cell_type_auto"),
             run_malignancy_interpretation=True,
+            malignancy_expression_layer="normalized",
             characterize=False,
         )
         with pytest.warns(FutureWarning, match="deprecated"):

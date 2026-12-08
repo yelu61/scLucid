@@ -14,8 +14,8 @@ from validation.analysis.run_annotation_accuracy_benchmark import (
 from validation.analysis.run_inference_contract_benchmark import run as run_inference_contract
 from validation.analysis.run_proportion_consistency_benchmark import _extract_direction
 from validation.analysis.run_pseudobulk_de_type1_error_benchmark import (
-    _fdr_at_alpha,
     _generate_null_adata,
+    _replicate_metrics,
 )
 
 
@@ -45,22 +45,27 @@ class TestAnalysisValidationScaffold:
         assert set(adata.obs.columns) >= {"sample", "condition", "cell_type"}
         assert "counts" in adata.layers
 
-    def test_fdr_at_alpha_on_uniform_pvals(self):
+    def test_raw_p_rejection_fraction_on_uniform_pvals(self):
         pvals = pd.Series(np.linspace(0.001, 0.999, 100))
-        fdr = _fdr_at_alpha(pvals, alpha=0.05)
-        assert abs(fdr - 0.05) < 0.02
+        table = pd.DataFrame(
+            {"names": [f"g{i}" for i in range(100)], "pvals": pvals, "pvals_adj": 1.0}
+        )
+        metrics = _replicate_metrics(table, alpha=0.05)
+        assert abs(metrics["raw_p_type1_error"] - 0.05) < 0.02
+        assert metrics["null_fdp"] == 0.0
 
     def test_extract_direction_handles_tuple_result(self):
         prop_df = pd.DataFrame({"sample": ["S1", "S2"], "A": [0.4, 0.6]})
         stat_df = pd.DataFrame(
-            [{"cell_type": "A", "log2_fold_change": 0.5}, {"cell_type": "B", "log2_fold_change": -0.2}]
+            [
+                {"cell_type": "A", "log2_fold_change": 0.5},
+                {"cell_type": "B", "log2_fold_change": -0.2},
+            ]
         )
         assert _extract_direction((prop_df, stat_df), "A") == 1
         assert _extract_direction((prop_df, stat_df), "B") == -1
 
-    def test_real_inference_contract_runner_records_ready_and_blocked_designs(
-        self, tmp_path
-    ):
+    def test_real_inference_contract_runner_records_ready_and_blocked_designs(self, tmp_path):
         rng = np.random.default_rng(17)
         pbmc_rows = []
         pbmc_counts = []

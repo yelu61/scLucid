@@ -375,9 +375,7 @@ class TestRunPseudobulkDE:
         assert not df.empty
         assert set(df["method"]) == {"welch_logcpm_n2"}
 
-    def test_pseudobulk_de_welch_excludes_zero_library_samples(self):
-        import numpy as np
-
+    def test_pseudobulk_de_welch_rejects_zero_library_before_unit_audit(self):
         adata = self._make_pseudobulk_adata(n_reps=2)
         zero_sample = "T_ctrl_0"
         adata.X[adata.obs["sample"].to_numpy() == zero_sample, :] = 0
@@ -392,12 +390,11 @@ class TestRunPseudobulkDE:
             method="welch_logcpm",
         )
 
-        df = run_pseudobulk_de(adata, config)
-
-        assert not df.empty
-        assert np.isfinite(df["logfoldchanges"]).all()
-        assert set(df["n_samples_condition1"]) == {1}
-        assert set(df["n_samples_condition2"]) == {2}
+        # Previously the backend silently removed this sample after the caller
+        # had counted independent units. Require a revised input/design instead
+        # of returning a table with inconsistent sample/unit counts.
+        with pytest.raises(ValueError, match="no counts after gene filtering"):
+            run_pseudobulk_de(adata, config)
 
     def test_pseudobulk_de_auto_prefers_deseq2(self, monkeypatch):
         adata = self._make_pseudobulk_adata(n_reps=3)

@@ -275,7 +275,7 @@ class TestTrajectory:
         cds = cluster_cells(cds)
         cds = partition_cells(cds)
         cds = learn_graph(cds)
-        cds = order_cells(cds)
+        cds = order_cells(cds, root_cells=cds.cell_metadata.index[0])
 
         assert "pseudotime" in cds.cell_metadata.columns
 
@@ -325,7 +325,7 @@ class TestTrajectory:
         cds = partition_cells(cds)
         cds = learn_graph(cds)
 
-        results = graph_test(cds)
+        results = graph_test(cds, n_tests=9)
 
         assert isinstance(results, pd.DataFrame)
         assert "gene" in results.columns
@@ -382,7 +382,7 @@ class TestVisualization:
         cds = cluster_cells(cds)
         cds = partition_cells(cds)
         cds = learn_graph(cds)
-        cds = order_cells(cds)
+        cds = order_cells(cds, root_cells=cds.cell_metadata.index[0])
 
         fig, ax = plot_trajectory(cds)
 
@@ -430,7 +430,7 @@ class TestFullWorkflow:
         assert cds.principal_graph is not None
 
         # Pseudotime
-        cds = order_cells(cds)
+        cds = order_cells(cds, root_cells=cds.cell_metadata.index[0])
         assert "pseudotime" in cds.cell_metadata.columns
 
         # Validation

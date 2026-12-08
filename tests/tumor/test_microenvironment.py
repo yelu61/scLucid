@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-from anndata import AnnData
+from anndata import AnnData, read_h5ad
 
 
 class TestMicroenvironment:
@@ -104,3 +104,74 @@ class TestMicroenvironment:
             InteractionAnalyzer,
         )
         assert InteractionAnalyzer
+
+
+@pytest.mark.parametrize("copy", [False, True])
+@pytest.mark.parametrize("writer", ["native", "safe"])
+def test_tme_results_persist_all_compartments_without_changing_profiler_api(tmp_path, copy, writer):
+    from scLucid.tumor.microenvironment.deconvolution import TMEProfiler, deconvolve_tme
+    from scLucid.utils import write_h5ad_safe
+
+    data = AnnData(
+        np.arange(12).reshape(6, 2),
+        obs=pd.DataFrame(
+            {
+                "cell_type": pd.Categorical(
+                    ["T cell", "T_cell", "Fibroblast", "Tumor", "Unresolved", "epithelial"]
+                )
+            },
+            index=[f"cell_{i}" for i in range(6)],
+        ),
+    )
+    data.layers["counts"] = data.X.copy()
+    data.uns["existing"] = {"retain": "source"}
+    original = data.copy()
+    profiler = TMEProfiler().fit(data)
+    assert isinstance(profiler.proportions_, pd.Series)
+    assert isinstance(profiler.get_immune_infiltration(), pd.Series)
+    assert isinstance(profiler.get_stromal_content(), pd.Series)
+
+    result = deconvolve_tme(data, copy=copy)
+    assert (result is data) is (not copy)
+    expected = {"immune": 2 / 6, "stromal": 1 / 6, "malignant": 1 / 6, "other": 2 / 6}
+    assert dict(result.uns["tme_proportions"]) == pytest.approx(expected)
+    path = tmp_path / f"tme_{writer}.h5ad"
+    if writer == "native":
+        result.write_h5ad(path)
+    else:
+        assert write_h5ad_safe(result, path) == path
+    restored = read_h5ad(path)
+
+    assert restored.uns["tme_proportions"] == pytest.approx(expected)
+    assert restored.uns["tme_immune_score"] == pytest.approx(2 / 6)
+    assert restored.uns["tme_stromal_score"] == pytest.approx(1 / 6)
+    assert restored.uns["tme_malignant_score"] == pytest.approx(1 / 6)
+    assert list(restored.uns["tme_unmapped_labels"]) == ["unresolved"]
+    assert restored.uns["tme_compartment_claim"] == result.uns["tme_compartment_claim"]
+    assert restored.uns["existing"] == original.uns["existing"]
+    pd.testing.assert_frame_equal(restored.obs, result.obs)
+    np.testing.assert_array_equal(restored.X, original.X)
+    np.testing.assert_array_equal(restored.layers["counts"], original.layers["counts"])
+    if copy:
+        pd.testing.assert_frame_equal(data.obs, original.obs)
+        assert data.uns == original.uns
+
+
+def test_tme_step_results_remain_saveable_with_custom_output_key(tmp_path):
+    from scLucid.tumor.config import TumorAnalysisConfig
+    from scLucid.tumor.steps import TMEDeconvolutionStep
+    from scLucid.utils import write_h5ad_safe
+
+    data = AnnData(
+        np.ones((3, 2)),
+        obs=pd.DataFrame({"identity": ["T cell", "Tumor", "Unknown"]}, index=["a", "b", "c"]),
+    )
+    step = TMEDeconvolutionStep(TumorAnalysisConfig(tme_cell_type_key="identity"))
+    result = step.run(data, key_added="review_tme")
+    assert result is data
+    expected = {"immune": 1 / 3, "malignant": 1 / 3, "other": 1 / 3}
+    assert step.make_step_result().outputs["proportions"] == pytest.approx(expected)
+    path = write_h5ad_safe(result, tmp_path / "step.h5ad")
+    restored = read_h5ad(path)
+    assert restored.uns["review_tme_proportions"] == pytest.approx(expected)
+    assert restored.obs.review_tme_compartment.tolist() == ["immune", "malignant", "other"]

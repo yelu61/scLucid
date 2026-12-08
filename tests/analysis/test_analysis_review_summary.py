@@ -346,14 +346,16 @@ def test_malignancy_interpretation_bridge_adds_reviewable_outputs():
         "MUC1",
         "MKI67",
         "TOP2A",
+        "MYC",
+        "TP53",
         "PTPRC",
         "CD3D",
         "COL1A1",
         "VWF",
     ]
     X = np.ones((12, len(genes)), dtype=np.float32)
-    X[:6, :6] += 6
-    X[6:, 6:] += 6
+    X[:6, :7] += 6
+    X[6:, 7:] += 6
     adata = anndata.AnnData(X=X)
     adata.var_names = genes
     adata.obs_names = [f"cell_{i}" for i in range(adata.n_obs)]
@@ -378,13 +380,15 @@ def test_malignancy_interpretation_bridge_adds_reviewable_outputs():
     assert summary["n_malignant"] > 0
     assert 0 < summary["tumor_purity_estimate"] <= 1
     assert summary["low_tumor_purity_warning"] is False
+    assert summary["review_required"] is True
+    assert table["needs_review"].all()
 
 
 def test_malignancy_interpretation_preserves_unit_interval_external_scores():
     import anndata
 
     adata = anndata.AnnData(X=np.ones((6, 2), dtype=np.float32))
-    adata.var_names = ["GeneA", "GeneB"]
+    adata.var_names = ["EPCAM", "PTPRC"]
     adata.obs_names = [f"cell_{i}" for i in range(adata.n_obs)]
     adata.obs["cell_type_auto"] = ["Epithelial cells"] * adata.n_obs
     adata.obs["external_malignancy_score"] = [1.0] * adata.n_obs
@@ -395,7 +399,7 @@ def test_malignancy_interpretation_preserves_unit_interval_external_scores():
         run_cnv=False,
         run_malignancy_score=False,
         cnv_score_key=None,
-        malignancy_score_key="external_malignancy_score",
+        precomputed_signature_key="external_malignancy_score",
     )
 
     assert (adata.obs["malignancy_interpretation_score"] > 0.5).all()

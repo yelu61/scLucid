@@ -1,7 +1,5 @@
 """Smoke + unit tests for tumor analysis workflow."""
 
-import pytest
-
 from scLucid.recommendation.schema import (
     ParameterRecommendation,
     RecommendationSection,
@@ -15,14 +13,15 @@ class TestTumorWorkflow:
             run_tumor_analysis,
             run_tumor_analysis_expert,
         )
+
         assert callable(run_tumor_analysis)
         assert callable(run_tumor_analysis_expert)
 
     def test_tumor_config_import(self):
         from scLucid.tumor.config import (
             TumorAnalysisConfig,
-            TumorWorkflowConfig,
         )
+
         config = TumorAnalysisConfig()
         assert config.run_malignancy is True
         assert config.run_tme is True
@@ -35,45 +34,109 @@ class TestTumorWorkflow:
         assert config.tissue_type == "tumor"
         assert config.use_recommendations is True
 
-    def test_run_tumor_analysis_smoke(self, integration_test_adata):
-        from scLucid.tumor.workflow import run_tumor_analysis
-        from scLucid.tumor.config import TumorWorkflowConfig
+    def test_run_tumor_analysis_smoke(self, tmp_path):
+        import numpy as np
+        import pandas as pd
+        from anndata import AnnData, read_h5ad
 
-        config = TumorWorkflowConfig.quick(
-            tissue_type="tumor",
-            cancer_type="pancreatic_adenocarcinoma",
+        from scLucid.tumor.config import TumorWorkflowConfig
+        from scLucid.tumor.workflow import run_tumor_analysis
+        from scLucid.utils import write_h5ad_safe
+        from scLucid.utils.storage import load_result
+
+        rng = np.random.default_rng(14)
+        counts = rng.poisson(3, size=(120, 200)).astype(float)
+        counts[:60, :5] += 12
+        counts[60:, 5:9] += 12
+        genes = ["EPCAM", "KRT8", "KRT18", "MKI67", "KRAS", "TP53", "PTPRC", "CD3D", "CD3E"]
+        genes += [f"gene_{i}" for i in range(191)]
+        data = AnnData(
+            counts,
+            obs=pd.DataFrame(
+                {"reference_group": ["Tumor"] * 60 + ["Normal"] * 60},
+                index=[f"cell_{i}" for i in range(120)],
+            ),
+            var=pd.DataFrame(
+                {
+                    "chromosome": ["1"] * 100 + ["2"] * 100,
+                    "start": np.arange(200),
+                    "end": np.arange(1, 201),
+                },
+                index=genes,
+            ),
         )
-        # Tumor workflow needs cell_type annotation and other metadata.
-        # Smoke-test: verify it runs without crash on basic data.
-        try:
-            result = run_tumor_analysis(integration_test_adata, config=config)
-            assert result is not None
-        except Exception as e:
-            pytest.skip(f"Tumor workflow requires richer metadata: {e}")
+        marker_path = tmp_path / "markers.json"
+        marker_path.write_text(
+            '{"types": [{"name": "Epithelial", "markers": ["EPCAM", "KRT8", "KRT18"]}, {"name": "T cell", "markers": ["PTPRC", "CD3D", "CD3E"]}]}'
+        )
+        config = TumorWorkflowConfig.quick(tissue_type="tumor")
+        config.use_recommendations = False
+        config.preprocess_config.plot = False
+        config.preprocess_config.report = False
+        config.preprocess_config.hvg.n_top_genes = 200
+        config.preprocess_config.graph.n_pcs = 10
+        config.analysis_config.plot = False
+        config.analysis_config.report = False
+        config.analysis_config.characterize = False
+        config.analysis_config.run_clustering_review = False
+        config.analysis_config.annotation.lineage_marker_config = str(marker_path)
+        config.tumor_config.cnv_reference_key = "reference_group"
+        before = config.model_dump()
+        result = run_tumor_analysis(data, config=config)
+        trace = load_result(result, "tumor", "execution_trace")
+        assert {
+            "qc",
+            "preprocessing",
+            "analysis",
+            "malignancy_interpretation",
+            "cnv_inference",
+        }.issubset(trace["steps_executed"])
+        assert all(step["status"] == "completed" for step in trace["step_results"].values())
+        assert trace["expression_sources"]["annotation"]["source"] == "raw"
+        assert trace["expression_sources"]["markers"]["source"] == "raw"
+        assert trace["expression_sources"]["cnv"]["source"] == "layer:counts"
+        assert result.obs["malignancy_call_needs_review"].all()
+        assert np.isfinite(result.obs["cnv_score"]).all()
+        assert config.model_dump() == before
+        np.testing.assert_array_equal(data.X, counts)
+        assert "cell_type_auto" not in data.obs
+        output_path = tmp_path / "core_workflow.h5ad"
+        write_h5ad_safe(result, output_path)
+        restored = read_h5ad(output_path)
+        assert (
+            load_result(restored, "tumor", "execution_trace")["expression_sources"]["annotation"][
+                "source"
+            ]
+            == "raw"
+        )
+        assert restored.obs["malignancy_call_needs_review"].all()
 
     def test_tumor_utils_import(self):
         from scLucid.tumor.utils.databases import (
-            query_cancer_gene_census,
             get_drug_targets,
             is_cancer_gene,
+            query_cancer_gene_census,
         )
+
         assert callable(query_cancer_gene_census)
         assert callable(get_drug_targets)
         assert callable(is_cancer_gene)
 
         from scLucid.tumor.utils.markers import (
-            get_tumor_markers,
-            get_immune_markers,
             get_all_markers,
+            get_immune_markers,
+            get_tumor_markers,
         )
+
         assert callable(get_tumor_markers)
         assert callable(get_immune_markers)
         assert callable(get_all_markers)
 
         from scLucid.tumor.utils.signatures import (
-            load_hallmark_signatures,
             calculate_signature_scores,
+            load_hallmark_signatures,
         )
+
         assert callable(load_hallmark_signatures)
         assert callable(calculate_signature_scores)
 
@@ -107,8 +170,8 @@ class TestDiffRecommendations:
         assert _diff_recommendations(None, {}) == {}
 
     def test_diff_records_overrides(self):
-        from scLucid.tumor.workflow import _diff_recommendations
         from scLucid.qc.config import QCWorkflowConfig
+        from scLucid.tumor.workflow import _diff_recommendations
 
         # Recommendation says min_genes=200, actual config has min_genes=300.
         qc_section = _make_section("qc", {"min_genes": 200})
@@ -221,8 +284,8 @@ class TestRunTumorStageBranches:
     """Verify _run_tumor_stage skips stages cleanly when flags are False."""
 
     def test_all_flags_off_returns_empty_steps(self):
-        from anndata import AnnData
         import numpy as np
+        from anndata import AnnData
 
         from scLucid.tumor.config import TumorAnalysisConfig
         from scLucid.tumor.workflow import _run_tumor_stage
@@ -237,8 +300,8 @@ class TestRunTumorStageBranches:
         assert warns == []
 
     def test_failing_stage_is_recorded_as_warning_and_step_result(self):
-        from anndata import AnnData
         import numpy as np
+        from anndata import AnnData
 
         from scLucid.tumor.config import TumorAnalysisConfig
         from scLucid.tumor.workflow import _run_tumor_stage
@@ -263,8 +326,8 @@ class TestTumorStageStepResults:
     """Verify structured step results are produced for tumor stage steps."""
 
     def test_tme_step_records_compartment_claim(self):
-        from anndata import AnnData
         import numpy as np
+        from anndata import AnnData
 
         from scLucid.tumor.config import TumorAnalysisConfig
         from scLucid.tumor.workflow import _run_tumor_stage
@@ -281,8 +344,8 @@ class TestTumorStageStepResults:
         assert "annotation-derived" in " ".join(tme_step.warnings)
 
     def test_therapy_step_marks_exploratory_evidence(self):
-        from anndata import AnnData
         import numpy as np
+        from anndata import AnnData
 
         from scLucid.tumor.config import TumorAnalysisConfig
         from scLucid.tumor.workflow import _run_tumor_stage
@@ -306,10 +369,11 @@ class TestTumorReviewSummary:
     """Verify the tumor review summary structure."""
 
     def test_review_summary_contains_claim_boundary(self):
+        import numpy as np
+        from anndata import AnnData
+
         from scLucid.tumor.workflow import _build_tumor_review_summary
         from scLucid.utils import StepResult
-        from anndata import AnnData
-        import numpy as np
 
         adata = AnnData(np.zeros((4, 3)))
         summary = _build_tumor_review_summary(
@@ -333,10 +397,11 @@ class TestTumorReviewSummary:
         assert summary["readiness"]["status"] == "ready"
 
     def test_review_summary_degraded_steps_lower_readiness(self):
+        import numpy as np
+        from anndata import AnnData
+
         from scLucid.tumor.workflow import _build_tumor_review_summary
         from scLucid.utils import StepResult
-        from anndata import AnnData
-        import numpy as np
 
         adata = AnnData(np.zeros((4, 3)))
         summary = _build_tumor_review_summary(
@@ -361,19 +426,26 @@ class TestTumorReviewSummary:
         assert len(summary["action_items"]) >= 1
 
     def test_review_summary_claim_boundary_is_conservative(self):
+        import numpy as np
+        from anndata import AnnData
+
         from scLucid.tumor.workflow import _build_tumor_review_summary
         from scLucid.utils import StepResult
-        from anndata import AnnData
-        import numpy as np
 
         adata = AnnData(np.zeros((4, 3)))
         summary = _build_tumor_review_summary(
             adata=adata,
             tumor_config=None,
             step_results=[
-                StepResult(name="cnv_inference", status="completed", evidence_level="validated_core"),
-                StepResult(name="tme_deconvolution", status="completed", evidence_level="heuristic"),
-                StepResult(name="therapy_prediction", status="completed", evidence_level="exploratory"),
+                StepResult(
+                    name="cnv_inference", status="completed", evidence_level="validated_core"
+                ),
+                StepResult(
+                    name="tme_deconvolution", status="completed", evidence_level="heuristic"
+                ),
+                StepResult(
+                    name="therapy_prediction", status="completed", evidence_level="exploratory"
+                ),
             ],
             warnings=[],
             cancer_type=None,
@@ -422,8 +494,8 @@ class TestTumorTraceContract:
         assert validate_tumor_review_summary(summary, raise_on_error=False) == []
 
     def test_validate_tumor_module_completeness_on_saved_namespace(self):
-        from anndata import AnnData
         import numpy as np
+        from anndata import AnnData
 
         from scLucid.tumor.trace import validate_tumor_module_completeness
         from scLucid.utils import sanitize_for_hdf5, save_result
