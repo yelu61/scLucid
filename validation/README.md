@@ -37,6 +37,27 @@ PASS labels from metric snapshots. Current availability is recorded in the
 
 ## Research-task pilots
 
+- [GSE236581 full-gene preparation](analysis/prepare_gse236581_pseudobulk.py) streams
+  the original complete matrix into 30 T-cell sample aggregates for the frozen
+  15-patient cohort. It retains all 36,027 source genes and verifies full-library
+  and prior GZMA/PRF1 sums without copying a cell matrix. The
+  [Q04→Q07 runner](analysis/run_gse236581_expression_chain.py) executes the paired
+  logCPM model, explicit directional Hallmark ORA, complete-repeat cache reuse,
+  and the prespecified coverage revision. It independently checks coefficients,
+  intervals, P/BH q and enrichment against sample counts and tested backgrounds.
+  Evidence is under `validation_outputs/work/q04_q07_gse236581_20261203/`;
+  this is development evidence, without release promotion or mechanism validation.
+
+- [Q16 Kang development runner](analysis/run_kang_q16_pilot.py): eight
+  donor-held-out CD4 folds with training-only gene selection, no-change and
+  donor-mean baselines, and an adapted official scGen backend. Separate
+  `prepare`, `fit`, `evaluate` and `verify` stages retain source/checkpoint
+  identities and frozen response errors. The
+  [protocol and results](../docs/roadmap/Q16_KANG_DEVELOPMENT_PILOT.md) describe
+  the known-stimulus scope, compatibility bridge and capture confounding.
+  Evidence is under `validation_outputs/work/q16_kang_pilot_20261203/`.
+  This pilot does not add public Q16 support or scientific release evidence.
+
 The N1–N5 program runners now live in `validation/tumor/` (moved from `scripts/`
 on 2026-11-12): `validate_malignant_programs.py`, `validate_joint_meta_programs.py`,
 `validate_program_handoff.py`, `validate_program_project_reuse.py`,
@@ -291,3 +312,13 @@ fidelity, demuxlet-grounded doublet evidence, ambient/empty-droplet contracts,
 preprocessing layer contracts, HVG marker/program preservation, and
 batch-correction diagnostic recommendations, plus PCA/neighbor/cluster handoff
 stability evidence.
+
+## Frozen real-data research chains (2026-12-03)
+
+`analysis/run_core_research_cases.py --output NEW_DIRECTORY` replays Lee CRC and
+GSE236581 through the current v0.2 graph, independent count/CLR/score and paired
+statistic checks, exact repeat reuse, explicit 20/50-cell revisions and source-bound
+review exports. It verifies saved input/output hashes and preserves historical
+runs. [Scope and remaining gaps](../docs/roadmap/CORE_RESEARCH_CHAINS.md) distinguish
+Q03/Q06 application from the unexecuted full-gene mechanism branch. Current local
+evidence: `validation_outputs/work/core_research_chains_20261203/final/`.
