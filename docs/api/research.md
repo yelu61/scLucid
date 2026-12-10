@@ -72,6 +72,84 @@ other malignancy-dependent tasks need `review.malignancy={status,evidence}`;
 registering an artifact or providing epithelial labels does not establish
 malignancy.
 
+## Build a paired R04 workflow in Python
+
+`build_r04_paired_spec` returns an ordinary `research-v0.2` dictionary. Construction
+does not open files, resolve references, probe backends or create a store. Supply
+the [input declarations](#data-management-and-reuse) and task reviews separately.
+This example uses two registered inputs in `store` and six caller-supplied reviews.
+
+```python
+inputs = {"cells": {"reference": cells_key}, "collection": {"reference": collection_key}}
+reviews = {
+    "composition": composition_review, "composition_effects": composition_effects_review,
+    "state": state_review, "state_effects": state_effects_review,
+    "de": de_review, "enrichment": enrichment_review,
+}
+```
+
+Each review must supply its own `status`, `evidence` and `limitations`. Both state
+reviews must explicitly include the same `measurement` as defined above. Missing
+declarations raise `ValueError`. The 15-line example uses synthetic column names,
+a precomputed score and a versioned gene-set collection.
+
+```python
+from scLucid.research import build_r04_paired_spec, plan_research, run_research
+spec = build_r04_paired_spec(
+    question="Which paired changes are observed?", intended_use="descriptive_association",
+    alternatives=["Sampling variation"], unanswered=["Response × Time", "Causality"],
+    requires_malignancy=False, inputs=inputs, reviews=reviews,
+    sample_col="sample", experimental_unit_col="patient", condition_col="condition",
+    contrasts=[["before", "after"]], min_samples_per_condition=3,
+    population_col="population", denominator="All synthetic cells", pseudocount=0.5,
+    score_keys=["fixed_score"], score_min_cells=2,
+    de_config=dict(method="linear_model_logcpm", layer="counts", min_cells_per_sample=2,
+                   min_counts=0, pseudocount=0.5, robust_cov_type="nonrobust"),
+    enrichment=dict(group="all", collection_id="axes-v1", direction="both", q_column="pvals_adj",
+                    q_threshold=0.05, min_abs_effect=0.5, min_set_size=1, max_set_size=50))
+plan = plan_research(spec, store)
+run = run_research(spec, store)
+```
+
+The template pairs and blocks on `experimental_unit_col`. Q03 uses
+`composition_features` and `composition_comparison`. Q06 uses `sample_summary`
+and `score_comparison` within each population. Both comparisons use `paired_t`
+with separate testing families. To omit Q06, leave out both score arguments
+and both state reviews.
+
+Q04 uses `pseudobulk_de` on the named H5AD layer. To use
+`pseudobulk_de_from_counts`, add both `counts` and `metadata` table declarations
+to `inputs` and set `de_config["layer"] = None`. Both routes fix `use_raw=False`
+and `fallback_to_cell_level=False`. Q07 binds `de.table` and `de.design` together.
+For multiple contrasts, specify `condition1` and `condition2` in `enrichment`
+to select one declared pair in its original direction.
+
+For a custom graph, pass the six research fields to `ResearchSpecBuilder`.
+The following reproduces the two tasks in `examples/02_key_api/research_expression.py`
+given its original `manual` specification. The adapter supplies its exact Q IDs.
+
+```python
+from scLucid.research import ResearchSpecBuilder
+
+de, ora = manual["tasks"]
+builder = ResearchSpecBuilder(**manual["research"])
+for name, source in manual["inputs"].items():
+    builder.add_input(name, **source)
+builder.add_task("de", "pseudobulk_de", inputs={"data": "cells"},
+                 parameters=de["parameters"], review=de["review"])
+builder.add_task("enrichment", "de_enrichment",
+                 inputs={"table": "de.table", "design": "de.design", "collection": "collection"},
+                 parameters=ora["parameters"], review=ora["review"])
+assert builder.build() == manual
+```
+
+Each `build()` returns an independent snapshot. The original planner and runtime
+still check eligibility and data. With the same sources, implementation and
+environment, an equivalent declaration reuses the same nodes in the same store.
+For [method competition](#frozen-method-competition-and-evaluation), assign the
+unchanged dictionary to `candidate["workflow"]` and pass the complete
+`method-competition-v0.1` declaration to `plan_method_competition`.
+
 ## Source-bound research review drafts
 
 `export_research_review(store_root, run_id, output_dir, *, author, findings=(),
@@ -157,7 +235,7 @@ repeat, sensitivity, figure and bounded-answer review together.
 | `population_comparison` | Q03 + Q06 | complete feature table → joint `table`, `abundance`, `state` | Explicit Welch or paired t; one joint BH family |
 | `sample_summary` | Q06 | H5AD obs → `table` | Fixed score means; low-coverage means masked for downstream inference |
 | `score_comparison` | Q06 | unit-aware sample table → `table` | Explicit Welch or paired t; BH within the declared call |
-| `pseudobulk_de` | Q04 | H5AD named counts layer → `table`, `design` | Explicit Welch log-CPM or linear-model log-CPM; no cell-level fallback |
+| `pseudobulk_de` | Q04 | H5AD named counts layer → `table`, `design` | Explicit Welch or linear-model logCPM, PyDESeq2, edgeR QLF or limma voom. Cell-level fallback is disabled. |
 | `pseudobulk_de_from_counts` | Q04 | specimen × gene `counts` and sample `metadata` tables → `table`, `design` | Actual raw sums and `n_cells`; one population; shared inference engine, explicit units and coverage |
 | `de_enrichment` | Q07 | complete DE `table` + `design` + versioned JSON `collection` → `table`, `selection`, `definition`, `audit` | Explicit contrast/adjusted-P/effect selection; tested-gene universe and source inference retained |
 | `overrepresentation` | Q07 | JSON gene set/background/collection → `table` | Offline ORA; all eligible terms, including zero overlap, in BH family |
@@ -748,18 +826,37 @@ fields. Rows are matched by sample ID; mismatched/duplicate specimens are reject
 Zero-cell specimens are retained in the input roster with zero counts and fail
 the declared coverage threshold. A supplied `library_size` must equal the input
 row sum. The returned design includes every specimen's coverage and eligibility.
-The explicit logCPM routes reject any specimen whose library becomes zero after
-gene filtering; the caller must revise the input/design before inference. This
-also applies to cell-input Q04 and prevents silently dropping a specimen after
-counting its independent biological unit.
+Supply one population per preaggregated input with `groupby=null`, `group_names=null`,
+`layer=null`, `use_raw=false`, `fallback_to_cell_level=false`, an explicit
+experimental-unit column and one of the methods below. Results use `group=all`.
+Both input routes apply coverage first and keep genes whose summed counts across
+the selected specimens reach `min_counts` for that contrast. An empty retained
+gene set blocks the contrast. A specimen with zero counts over a nonempty
+retained set causes an error. Supply the full count matrix for normalization.
 
-Supply one population per input: `groupby=null`, `group_names=null`, `layer=null`,
-`use_raw=false`, `fallback_to_cell_level=false`, an explicit experimental-unit
-column and `method=welch_logcpm` or `linear_model_logcpm`. Results use `group=all`
-within that declared population. With paired observations, declare `block_col`;
-it is always categorical. Both input routes share the same model engine.
-These approximate logCPM models normalize by the retained-gene library after
-`min_counts` filtering, not by a two-gene or arbitrary preselected signature.
+| Method | Model and statistic | Backend identity in research runs and competitions |
+| --- | --- | --- |
+| `welch_logcpm` | Independent groups only, Welch t on logCPM | Shared Python runtime |
+| `linear_model_logcpm` | OLS on logCPM with optional fixed effects | Shared Python runtime |
+| `deseq2` | Negative binomial GLM, Wald statistic, `n_cpus=1` | Python runtime and `pydeseq2` distribution |
+| `edger_qlf` | TMM normalization, edgeR quasi-likelihood F | R environment and DE script |
+| `limma_voom` | TMM normalization, voom weights, moderated t | R environment and DE script |
+
+For paired specimens, identify the patient with `experimental_unit_col` and
+`block_col`. The three count backends use one matrix with an intercept,
+categorical block indicators, `design_covariates` and a final indicator for
+`condition2`. Numeric covariates are continuous. Strings, booleans and categories
+are factors. The effect is log2 fold change for `condition2` relative to
+`condition1`. These models reject rank deficiency and zero residual degrees of
+freedom. They use BH by default with PyDESeq2 independent filtering disabled.
+At `min_counts=0`, all-zero genes remain visible as `non_estimable` with missing
+test values and are excluded from adjustment and the Q07 background.
+
+Only the two R methods invoke `config.rscript` (default `Rscript` on PATH).
+They require locally installed edgeR, limma, statmod and jsonlite. The probe
+hashes the executable, scripts, package trees and runtime libraries including
+loaded DLLs. The workflow verifies identity before cache reuse and publication.
+An explicit fit failure propagates without switching to another model.
 
 ```python
 from scLucid.analysis import run_pseudobulk_de_from_counts

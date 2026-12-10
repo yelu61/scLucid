@@ -35,8 +35,8 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
   script with `--write`.
 
 <!-- AUTO-GENERATED INVENTORY START -->
-<!-- Generated: 2026-12-03 15:57:06 by scripts/audit_public_api.py -->
-<!-- Total public symbols: 1213 -->
+<!-- Generated: 2026-12-10 14:48:01 by scripts/audit_public_api.py -->
+<!-- Total public symbols: 1215 -->
 
 ## scLucid
 
@@ -1095,6 +1095,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | Symbol | Kind | Source | Notes |
 |--------|------|--------|-------|
 | `ArtifactStore` | Function | `src/scLucid/research/__init__.py` |  |
+| `build_r04_paired_spec` | Function | `src/scLucid/research/__init__.py` |  |
 | `evaluate_method_candidates` | Function | `src/scLucid/research/__init__.py` |  |
 | `evaluate_numeric_candidates` | Function | `src/scLucid/research/__init__.py` |  |
 | `export_research_review` | Function | `src/scLucid/research/__init__.py` |  |
@@ -1108,6 +1109,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | `read_research_review` | Function | `src/scLucid/research/__init__.py` |  |
 | `read_research_run` | Function | `src/scLucid/research/__init__.py` |  |
 | `read_task_output` | Function | `src/scLucid/research/__init__.py` |  |
+| `ResearchSpecBuilder` | Function | `src/scLucid/research/__init__.py` |  |
 | `revise_research` | Function | `src/scLucid/research/__init__.py` |  |
 | `run_method_candidates` | Function | `src/scLucid/research/__init__.py` |  |
 | `run_research` | Function | `src/scLucid/research/__init__.py` |  |
@@ -1116,7 +1118,7 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 
 *No flagged symbols.*
 
-**Summary:** 17 symbols (17 stable, 0 flagged). workflow=0, config=0, class=0, function=17, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
+**Summary:** 19 symbols (19 stable, 0 flagged). workflow=0, config=0, class=0, function=19, alias=0, constant=0, trace=0, deprecated=0, uncertain=0, private_but_exposed=0.
 
 ## scLucid.tools
 
@@ -2080,13 +2082,13 @@ above the `AUTO-GENERATED` markers; they will be preserved across regenerations.
 | Workflow Orchestrator | 17 |
 | Config Class | 82 |
 | Class | 0 |
-| Function | 943 |
+| Function | 945 |
 | Alias | 22 |
 | Constant | 40 |
 | Trace / Contract | 99 |
 | Deprecated | 9 |
 | Uncertain | 0 |
 | Private-but-Exposed | 1 |
-| **Total** | **1213** |
+| **Total** | **1215** |
 
 <!-- AUTO-GENERATED INVENTORY END -->

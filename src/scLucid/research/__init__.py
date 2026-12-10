@@ -4,6 +4,7 @@ Inspect ``get_catalog()`` for exact supported branches. Engineering execution
 does not imply scientific validation or approval of a research conclusion.
 """
 
+from .builder import ResearchSpecBuilder, build_r04_paired_spec
 from .catalog import get_catalog
 from .competition import plan_method_competition, read_method_competition, run_method_candidates
 from .competition_evaluation import evaluate_method_candidates, read_method_evaluation
@@ -18,6 +19,8 @@ __all__ = [
     "ArtifactStore",
     "InputRegistry",
     "IntegrityError",
+    "ResearchSpecBuilder",
+    "build_r04_paired_spec",
     "get_catalog",
     "export_research_review",
     "read_research_review",
