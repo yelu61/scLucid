@@ -41,7 +41,7 @@ uses the older 6R/9Q vocabulary and is retained as design history.
 **Historical Q1 is not current Q01, and historical R02 is not current R02.**
 See the [explicit migration map](docs/research_catalog.md#historical-identifiers).
 
-**[Get started](#get-started)** · **[Current catalog](docs/research_catalog.md)** ·
+**[Get started](#get-started)** · **[Design freeze](docs/DESIGN_FREEZE.md)** · **[Current catalog](docs/research_catalog.md)** ·
 **[Research execution](docs/api/research.md)** · **[Two real-data chains](docs/roadmap/CORE_RESEARCH_CHAINS.md)** ·
 **[Roadmap](docs/roadmap/index.md)**
 

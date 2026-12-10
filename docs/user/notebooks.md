@@ -62,8 +62,8 @@ optional-backend validation remain separate. The notebook workflow retains
 visible parameters and scientific review pauses.
 
 The previous split audit series (`Step1A-QC_Audit.ipynb`,
-`Step1B-Preprocessing_Audit.ipynb`, and companions) is archived under
-`.archive/notebook_consolidation_20260921/`. Its benchmark-grade
+`Step1B-Preprocessing_Audit.ipynb`, and companions) is archived in Git history under
+`.archive/notebook_consolidation_20260921/` (pre-`sprint-r04-baseline`). Its benchmark-grade
 elements that are scientifically necessary for every project (QC
 reporting, retention audit, cell-cycle evidence, integration risk
 diagnostics, handoff validation) were merged into the canonical chain;

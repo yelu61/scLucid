@@ -165,7 +165,7 @@ chain in `examples/03_notebooks/`):
 4.  `Step4-Optional_Advanced_Analyses.ipynb`
 
 The earlier split audit series (`Step1A`/`Step1B` and companions) is
-archived under `.archive/notebook_consolidation_20260921/`; its
+archived in Git history under `.archive/notebook_consolidation_20260921/` (pre-`sprint-r04-baseline`); its
 scientifically necessary content was merged into the canonical chain.
 
 Expected output:

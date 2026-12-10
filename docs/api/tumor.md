@@ -358,7 +358,7 @@ quadratic distance calculations; large-cohort memory scalability is unvalidated.
 
 The reproducible engineering pilot is
 `validation/tumor/validate_malignant_programs.py`. Acceptance and limitations are recorded
-in the [N0/N1 work plan](../roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n0n1-execution-record-2026-10-14).
+in the archived N0/N1 work plan (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`).
 Programs are overlapping expression activities, not exclusive types, clones,
 validated malignancy calls, recurrent meta-programs or clinical predictors.
 
@@ -484,7 +484,7 @@ This is a scLucid adaptation, not exact Gavish algorithm reproduction.
 
 The real-data pilot and sensitivities are reproducible with
 `validation/tumor/validate_joint_meta_programs.py`. The
-[N2/N3 execution record](../roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n2n3-execution-record-2026-10-14)
+archived N2/N3 execution record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 separates engineering acceptance from biological recurrence/transfer claims.
 N4 annotation and Q1/Q2 handoff are described below. N5 adds bounded distinct-project
 reuse; independent biological evaluation remains open. These helpers are not stable
@@ -630,7 +630,7 @@ before inference. Clinical prediction and independent validation remain N5 work.
 
 `validation/tumor/validate_program_handoff.py` runs the development pilot and supports
 `--replay-of` for fresh-process comparison. See the
-[N4 execution record](../roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n4-execution-record-2026-10-14).
+archived N4 execution record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`).
 
 ## Cross-project reuse and validation boundaries (experimental N5)
 
@@ -638,7 +638,7 @@ before inference. Clinical prediction and independent validation remain N5 work.
 and joint paths on Lee CRC, with ordinary NMF and author cNMF 1.7.1. It does not
 introduce a second fitting implementation or promote experimental helpers into
 the stable namespace. The
-[N5 execution record](../roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-execution-record-2026-10-14)
+archived N5 execution record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 owns the dataset audit, bounded design, observed failures and acceptance evidence.
 
 Before reusing these APIs across studies:
@@ -721,7 +721,7 @@ python validation/tumor/summarize_program_stability.py --run validation_outputs/
   --output validation_outputs/stability_pairs
 ```
 
-The [N5 stability extension](../roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-stability-extension-2026-10-14)
+The archived N5 stability extension (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 records the 94 configurations, sampling/optimizer comparisons, legacy projection
 equivalence and remaining scientific limits. There is no automatic choice of a
 new gene panel, patient budget, preferred backend or clinical program.

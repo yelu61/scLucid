@@ -507,7 +507,7 @@ checks from the discussion support the following bounded distinctions:
 Q01–Q18 IDs. Use the [migration map](research_catalog.md#historical-identifiers)
 and current executable catalog for new specifications; preserve historical runs.
 
-Implementation update (2026-09-18): sample-level abundance/state tables, two-visit change comparisons, leave-one-unit sensitivity, and frozen-pair ecosystem validation now have callable APIs and synthetic regression checks. See [implementation scope and evidence](sample_research_tasks_20260918.md). This does not establish real-cohort performance or complete Q1/Q2 scientific validation.
+Implementation update (2026-09-18): sample-level abundance/state tables, two-visit change comparisons, leave-one-unit sensitivity, and frozen-pair ecosystem validation now have callable APIs and synthetic regression checks. See the archived implementation scope (`docs/archive/legacy_reviews_202609/sample_research_tasks_20260918.md`). This does not establish real-cohort performance or complete Q1/Q2 scientific validation.
 
 This catalog is the canonical map of scLucid's composable analytical questions.
 The [research entries](#research-entry-cards) provide the upper-level context;
@@ -1268,24 +1268,24 @@ violations or external performance. Evidence is in the sibling
   remain explicit results. Outcome-free discovery does not establish prognosis,
   treatment benefit or causal cooperation with TME states.
 
-The [Phase 4 work plan](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#malignant-expression-programs-nmf-cnmf-and-meta-programs)
+The archived Phase 4 work plan (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 owns the source audit, N0–N5 design, output contracts and acceptance criteria;
 the [roadmap](roadmap/index.md#next-bounded-work-malignant-expression-programs)
-owns scheduling. The [N0/N1 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n0n1-execution-record-2026-10-14)
+owns scheduling. The archived N0/N1 execution record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 documents the experimental single-specimen subset. The
-[N2/N3 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n2n3-execution-record-2026-10-14)
+archived N2/N3 execution record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 documents patient-balanced joint discovery, frozen projection and patient-weighted
 local meta-program matching, retaining private/unassigned programs. In the two-patient
 development pilot, both NMF and cNMF yield no recurrent candidate at cosine 0.85;
 the prespecified 0.75 sensitivity yields one two-patient candidate. LOO relative
 residuals around 0.963 do not establish reliable cross-patient transport. This is
 engineering and descriptive discovery evidence. The
-[N4 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n4-execution-record-2026-10-14)
+archived N4 execution record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 adds frozen count-space reference projection, background-explicit ORA and
 specimen-level features retaining source/private and missingness statuses.
 Annotation does not upgrade recurrence evidence. With two patients Q2 remains
 non-estimable; no real-data condition contrast was supplied for Q1. The
-[N5 execution record](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-execution-record-2026-10-14)
+archived N5 execution record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 adds a source-audited Lee CRC engineering pilot. CMS1–4 tumor epithelial labels
 remain candidates without orthogonal malignancy validation. Within-study held-out
 projection, normal epithelial controls and descriptive technical correlations do
@@ -1293,7 +1293,7 @@ not establish independent recurrence or clinical transport. PDAC projection into
 CRC explicitly relaxes measured-gene coverage and keeps the original dictionary;
 its feature definition differs from full-coverage projection. Independent
 scientific validation remains outstanding.
-The [N5 stability extension](roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-stability-extension-2026-10-14)
+The archived N5 stability extension (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 resolves explicit all-zero-column handling without deleting genes or changing
 frozen projection coverage. Its 94 configurations and 272 within-design pairs
 separate optimizer, sampling and patient-allocation effects. cNMF is insensitive

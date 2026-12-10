@@ -84,7 +84,7 @@ with explicit per-cell parameter review. The product-facing sequence is:
   gene review, optional CNV analysis
 
 The earlier split audit series (`Step1A/Step1B` and companions) is
-archived under `.archive/notebook_consolidation_20260921/`; its
+archived in Git history under `.archive/notebook_consolidation_20260921/` (pre-`sprint-r04-baseline`); its
 scientifically necessary content (QC reporting, cell-cycle evidence,
 integration diagnostics, handoff validation) was merged into the
 canonical chain above.

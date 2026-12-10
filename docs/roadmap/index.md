@@ -772,7 +772,7 @@ its remaining scientific limits. Current manuscript scheduling is owned by the
 The initial 2026-10-14 audit found ordinary NMF in CNV and specialized tool workflows,
 plus reusable scoring/sample-feature support, but no malignant single-cell
 cNMF or cross-patient meta-program implementation. The
-[Phase 4 design and acceptance plan](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#malignant-expression-programs-nmf-cnmf-and-meta-programs)
+archived Phase 4 design and acceptance plan (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 retains both single-specimen discovery followed by patient-level matching and
 joint patient-balanced discovery followed by frozen-basis projection. Q4 supplies
 versioned program features to Q1/Q2; it does not replace their statistical units
@@ -789,21 +789,21 @@ not authorization for the deferred broader methods backlog.
 Current status: **N0–N4 scoped engineering acceptance complete**. The experimental
 single-specimen implementation, pinned author backend, reference checks and
 Moncada PDAC-A execution/replay are described in the
-[N0/N1 record](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n0n1-execution-record-2026-10-14).
+archived N0/N1 record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`).
 Patient-balanced joint discovery, frozen projection and private-preserving
 meta-program matching are described in the
-[N2/N3 record](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n2n3-execution-record-2026-10-14).
+archived N2/N3 record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`).
 The two-patient pilot yields no recurrent candidate at cosine 0.85, and its
 LOO residuals do not support reliable transport. Frozen annotation/ORA and
 specimen-level Q1/Q2 handoff are described in the
-[N4 record](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n4-execution-record-2026-10-14).
+archived N4 record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`).
 N5 now adds bounded Lee CRC reuse of both paths and frozen dictionaries; see the
-[N5 record](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-execution-record-2026-10-14).
+archived N5 record (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`).
 Official annotation/count-probe checks support input compatibility. Candidate
 tumor epithelial labels lack independent malignancy evidence; CRC held-out
 patients are within-study, and PDAC-to-CRC projection is a cross-organ stress
 test. Independent biology, stable API promotion and release gates remain open.
-The [N5 stability extension](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md#n5-stability-extension-2026-10-14)
+The archived N5 stability extension (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
 adds opt-in retention of measured all-zero genes, independent sampling/optimizer
 seeds and 94 fixed-panel configurations. All runs complete, but basis/activity
 sensitivity persists; balancing is not a universal numerical-stability guarantee.
@@ -1044,16 +1044,18 @@ Its compatibility field `downstream_feature_development` refers to broad feature
 expansion; `FROZEN` does not prohibit bounded Q1/Q2 prototypes or necessary fixes.
 Neither permission supplies missing task inputs nor promotes scientific readiness.
 
-## Topic work plans
+## Topic work plans (archived)
 
-- [Phase 1: Core API And Contracts](PHASE_1_CORE_API_AND_CONTRACTS.md)
-- [Phase 2: QC Evidence Benchmark](PHASE_2_QC_EVIDENCE_BENCHMARK.md)
-- [Phase 3: Preprocess Analysis Validation](PHASE_3_PREPROCESS_ANALYSIS_VALIDATION.md)
-- [Phase 4: Tumor Research Tasks](PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md)
-- [Phase 5: Ecosystem Relationships](PHASE_5_TUMOR_ECOSYSTEM_MODELING.md)
-- [Phase 6: Knowledge Evidence Infrastructure](PHASE_6_KNOWLEDGE_EVIDENCE_INFRASTRUCTURE.md)
-- [Phase 7: Support Evidence And R/Python Parity](PHASE_7_SUPPORT_EVIDENCE_AND_R_PYTHON_PARITY.md)
-- [Phase 8: Release And Manuscript](PHASE_8_RELEASE_MANUSCRIPT_AND_SUBMISSION.md)
+These historical topic phase notes are archived under `docs/archive/roadmap_phases/` and superseded for active sprint execution by [Design Freeze Charter](../DESIGN_FREEZE.md) and [M0 R04 Sprint Lock](M0_R04_SPRINT_LOCK.md):
+
+- Phase 1: Core API And Contracts (`docs/archive/roadmap_phases/PHASE_1_CORE_API_AND_CONTRACTS.md`)
+- Phase 2: QC Evidence Benchmark (`docs/archive/roadmap_phases/PHASE_2_QC_EVIDENCE_BENCHMARK.md`)
+- Phase 3: Preprocess Analysis Validation (`docs/archive/roadmap_phases/PHASE_3_PREPROCESS_ANALYSIS_VALIDATION.md`)
+- Phase 4: Tumor Research Tasks (`docs/archive/roadmap_phases/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md`)
+- Phase 5: Ecosystem Relationships (`docs/archive/roadmap_phases/PHASE_5_TUMOR_ECOSYSTEM_MODELING.md`)
+- Phase 6: Knowledge Evidence Infrastructure (`docs/archive/roadmap_phases/PHASE_6_KNOWLEDGE_EVIDENCE_INFRASTRUCTURE.md`)
+- Phase 7: Support Evidence And R/Python Parity (`docs/archive/roadmap_phases/PHASE_7_SUPPORT_EVIDENCE_AND_R_PYTHON_PARITY.md`)
+- Phase 8: Release And Manuscript (`docs/archive/roadmap_phases/PHASE_8_RELEASE_MANUSCRIPT_AND_SUBMISSION.md`)
 
 Phase 6/7 resources are added only when the chosen task needs them. Retained
 phase estimates and candidate checklists do not override this schedule or the

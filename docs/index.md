@@ -29,6 +29,7 @@ alternatives. It does not infer scientific success from execution completion.
 
 ## Start here
 
+- [Design freeze charter and R04 sprint scope](DESIGN_FREEZE.md)
 - [Current R/Q/function catalog](research_catalog.md)
 - [Research design and claim boundaries](CLAIM_EVIDENCE_MAP.md)
 - [Executable task graphs and review exports](api/research.md)

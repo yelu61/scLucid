@@ -73,6 +73,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Research Questions:
+      - Design Freeze Charter: DESIGN_FREEZE.md
       - Current R/Q Catalog: research_catalog.md
       - Real-Data Research Chains: roadmap/CORE_RESEARCH_CHAINS.md
       - Research Entries And Q Tasks: CLAIM_EVIDENCE_MAP.md
@@ -132,11 +133,3 @@ nav:
       - M0 Literature And Study Designs: M0_LITERATURE_PARADIGM_MATRIX_20261110.md
       - Roadmap:
           - Q16 Kang Development Pilot: roadmap/Q16_KANG_DEVELOPMENT_PILOT.md
-          - Phase 1 — Core API And Contracts: roadmap/PHASE_1_CORE_API_AND_CONTRACTS.md
-          - Phase 2 — QC Evidence Benchmark: roadmap/PHASE_2_QC_EVIDENCE_BENCHMARK.md
-          - Phase 3 — Preprocess Analysis Validation: roadmap/PHASE_3_PREPROCESS_ANALYSIS_VALIDATION.md
-          - Phase 4 — Tumor Interpretation Case Studies: roadmap/PHASE_4_TUMOR_INTERPRETATION_CASE_STUDIES.md
-          - Phase 5 — Tumor Ecosystem Modeling: roadmap/PHASE_5_TUMOR_ECOSYSTEM_MODELING.md
-          - Phase 6 — Knowledge Evidence Infrastructure: roadmap/PHASE_6_KNOWLEDGE_EVIDENCE_INFRASTRUCTURE.md
-          - Phase 7 — Support Evidence And R/Python Parity: roadmap/PHASE_7_SUPPORT_EVIDENCE_AND_R_PYTHON_PARITY.md
-          - Phase 8 — Release Manuscript And Submission: roadmap/PHASE_8_RELEASE_MANUSCRIPT_AND_SUBMISSION.md
