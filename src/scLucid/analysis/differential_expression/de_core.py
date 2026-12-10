@@ -24,6 +24,8 @@ from scipy import sparse, stats
 from ...base_config import apply_config_overrides
 from ...utils.helpers import assert_raw_counts, sanitize_for_hdf5
 from ..config import (
+    _COUNT_MODEL_METHODS,
+    _R_PSEUDOBULK_METHODS,
     CompareConditionsConfig,
     CompareGroupsConfig,
     ConservedMarkersConfig,
@@ -892,19 +894,14 @@ def _validate_pseudobulk_model_design(
     condition1: str,
     condition2: str,
     covariates: List[str],
-) -> None:
-    """Reject missing, constant, nonfinite, or aliased adjustment designs."""
-    if not covariates:
-        return
+    block_col: Optional[str] = None,
+) -> pd.DataFrame:
+    """Build a treatment-coded matrix with the requested condition coefficient last."""
     selected = meta[meta[condition_key].astype(str).isin([condition1, condition2])].copy()
-    if selected.empty:
-        return
-    matrices = [np.ones((selected.shape[0], 1), dtype=float)]
-    condition_matrix = pd.get_dummies(
-        selected[condition_key].astype(str), drop_first=True, dtype=float
-    )
-    matrices.append(condition_matrix.to_numpy())
-    for covariate in covariates:
+    terms = [pd.DataFrame({"Intercept": 1.0}, index=selected.index)]
+    continuous = []
+    factors = ([block_col] if block_col else []) + list(covariates)
+    for i, covariate in enumerate(dict.fromkeys(factors)):
         if covariate not in selected.columns:
             raise KeyError(f"Covariate '{covariate}' not found in pseudobulk metadata")
         if selected[covariate].isna().any():
@@ -914,23 +911,36 @@ def _validate_pseudobulk_model_design(
                 f"Covariate '{covariate}' has fewer than two levels in contrast "
                 f"'{condition2}_vs_{condition1}' and cannot be estimated."
             )
-        if _continuous_covariate(selected[covariate]):
+        if covariate != block_col and _continuous_covariate(selected[covariate]):
             values = selected[covariate].to_numpy(dtype=float)
             if not np.isfinite(values).all():
                 raise ValueError(f"Continuous covariate '{covariate}' must be finite")
-            # Center/scale for a stable rank check without changing model semantics.
-            matrices.append(((values - values.mean()) / values.std())[:, None])
+            name = f"cov_{i}"
+            continuous.append(name)
+            terms.append(pd.DataFrame({name: values}, index=selected.index))
         else:
             covariate_matrix = pd.get_dummies(
-                selected[covariate].astype(str), drop_first=True, dtype=float
+                selected[covariate].astype(str), prefix=f"cov_{i}", drop_first=True, dtype=float
             )
-            matrices.append(covariate_matrix.to_numpy())
-    design_matrix = np.column_stack(matrices)
-    if np.linalg.matrix_rank(design_matrix) < design_matrix.shape[1]:
+            if covariate_matrix.shape[1] != selected[covariate].nunique() - 1:
+                raise ValueError(f"Ambiguous factor labels in covariate '{covariate}'")
+            terms.append(covariate_matrix)
+    design = pd.concat(terms, axis=1)
+    design["condition2"] = selected[condition_key].astype(str).eq(condition2).astype(float)
+    # Scale only the rank check. Fit continuous covariates on their declared scale.
+    check = design.copy()
+    for name in continuous:
+        values = design[name].to_numpy()
+        scale = values.std()
+        if not np.isfinite(scale) or scale == 0:
+            raise ValueError("Continuous covariate has no estimable variation at float precision")
+        check[name] = (values - values.mean()) / scale
+    if np.linalg.matrix_rank(check) < design.shape[1]:
         raise ValueError(
             f"Pseudobulk design for '{condition2}_vs_{condition1}' is rank deficient; "
             "condition and one or more covariates/blocks are not separately identifiable."
         )
+    return design
 
 
 def _audit_pseudobulk_contrast_design(
@@ -1671,6 +1681,65 @@ def _run_descriptive_single_sample_pseudobulk(
     )
 
 
+def _count_model_inputs(
+    counts, meta, condition_key, condition1, condition2, min_counts, block_col, design_covariates
+):
+    """Apply the contrast and count threshold once, before backend-specific normalization."""
+    design = _validate_pseudobulk_model_design(
+        meta,
+        condition_key=condition_key,
+        condition1=condition1,
+        condition2=condition2,
+        covariates=design_covariates or [],
+        block_col=block_col,
+    )
+    if len(design) <= design.shape[1]:
+        raise ValueError(
+            f"Pseudobulk design for '{condition2}_vs_{condition1}' has no residual degrees "
+            "of freedom. Check the number of complete pairs and adjustment terms."
+        )
+    # PyDESeq2 can warn and still return finite statistics for a numerically singular fit.
+    if np.linalg.matrix_rank(design) < design.shape[1]:
+        raise ValueError(
+            f"Pseudobulk design for '{condition2}_vs_{condition1}' is numerically rank deficient "
+            "on the supplied scale. Check continuous covariate units."
+        )
+    selected = counts.loc[design.index]
+    totals = selected.sum(axis=0)
+    retained = totals.index[totals >= min_counts]
+    # An all-zero gene retained at min_counts=0 cannot enter the fitted/BH family.
+    # Restore its non-estimable row in the complete Q04 table for the Q07 audit.
+    fitted = selected.loc[:, (totals >= min_counts) & (totals > 0)]
+    if len(retained) and fitted.sum(axis=1).le(0).any():
+        raise ValueError("A pseudobulk specimen has no counts after gene filtering")
+    # Both public routes have already validated integrality. Nullable pandas integers
+    # otherwise yield an object array, which PyDESeq2 cannot consume.
+    return fitted.astype(np.int64, copy=False), design, retained
+
+
+def _count_model_table(result, retained, design, condition1, condition2, method):
+    """Restore the declared universe and use the same aliases and contrast in all models."""
+    result = result.reindex(retained).copy()
+    test = ["logfoldchanges", "scores", "pvals", "pvals_adj"]
+    estimable = np.isfinite(result[test]).all(axis=1)
+    result.loc[~estimable, test] = np.nan
+    result["status"] = np.where(estimable, "ok", "non_estimable")
+    result["names"] = result.index.astype(str)
+    result["gene"] = result["names"]
+    result["log2fc"] = result["logfoldchanges"]
+    result["statistic"] = result["scores"]
+    result["pval"] = result["pvals"]
+    result["padj"] = result["pvals_adj"]
+    result["condition1"] = condition1
+    result["condition2"] = condition2
+    result["contrast"] = f"{condition2}_vs_{condition1}"
+    result["direction"] = f"{condition2} - {condition1}"
+    result["n_samples_condition1"] = int(design["condition2"].eq(0).sum())
+    result["n_samples_condition2"] = int(design["condition2"].eq(1).sum())
+    result["method"] = method
+    return result.sort_values(["pvals_adj", "pvals"], na_position="last").reset_index(drop=True)
+
+
 def _run_pydeseq2_de(
     counts: pd.DataFrame,
     meta: pd.DataFrame,
@@ -1679,84 +1748,87 @@ def _run_pydeseq2_de(
     condition2: str,
     min_counts: int,
     p_adjust_method: str,
+    *,
+    block_col: Optional[str] = None,
+    design_covariates: Optional[List[str]] = None,
 ) -> pd.DataFrame:
-    """Run DESeq2 on pseudobulk counts via pydeseq2."""
+    """Fit PyDESeq2 with the explicit fixed-effects design and a numeric Wald contrast."""
+    fitted, design, retained = _count_model_inputs(
+        counts, meta, condition_key, condition1, condition2, min_counts, block_col, design_covariates
+    )
+    if fitted.empty:
+        return pd.DataFrame()
     try:
         from pydeseq2.dds import DeseqDataSet
         from pydeseq2.ds import DeseqStats
     except ImportError as exc:
         raise ImportError("pydeseq2 is not installed") from exc
 
-    selected = meta[meta[condition_key].astype(str).isin([condition1, condition2])].copy()
-    if selected.empty:
-        return pd.DataFrame()
-
-    selected_counts = counts.loc[selected.index].round().astype(int)
-    keep = selected_counts.sum(axis=0) >= min_counts
-    selected_counts = selected_counts.loc[:, keep]
-    if selected_counts.empty:
-        return pd.DataFrame()
-
-    design_col = "__condition"
-    selected = pd.DataFrame(index=selected.index)
-    selected[design_col] = pd.Categorical(
-        meta.loc[selected.index, condition_key].astype(str),
-        categories=[condition1, condition2],
-        ordered=False,
-    )
-
     dds = DeseqDataSet(
-        counts=selected_counts,
-        metadata=selected,
-        design=f"~{design_col}",
+        counts=fitted,
+        metadata=pd.DataFrame(index=design.index),
+        design=design,
         quiet=True,
         n_cpus=1,
     )
     dds.deseq2()
+    # A degenerate dispersion prior can still produce finite-looking Wald tests.
+    if "prior_disp_var" in dds.uns and not np.isfinite(dds.uns["prior_disp_var"]):
+        raise ValueError(
+            "PyDESeq2 could not estimate the dispersion prior. "
+            "Review the variation and number of retained genes."
+        )
+    contrast = np.zeros(design.shape[1])
+    contrast[-1] = 1.0
     deseq_stats = DeseqStats(
         dds,
-        contrast=[design_col, condition2, condition1],
+        contrast=contrast,
+        independent_filter=False,  # use the prespecified min_counts universe
         quiet=True,
         n_cpus=1,
     )
     deseq_stats.summary()
-    result = deseq_stats.results_df.copy()
-
-    rename_map = {
-        "log2FoldChange": "logfoldchanges",
-        "pvalue": "pvals",
-        "padj": "pvals_adj",
-        "stat": "scores",
-        "baseMean": "base_mean",
-    }
-    result = result.rename(columns=rename_map)
-    result["names"] = result.index.astype(str)
-    result["gene"] = result["names"]
-    if "logfoldchanges" in result:
-        result["log2fc"] = result["logfoldchanges"]
-    if "scores" in result:
-        result["statistic"] = result["scores"]
-    if "pvals" in result:
-        result["pval"] = result["pvals"]
-    if "pvals_adj" not in result and "pvals" in result:
+    result = deseq_stats.results_df.rename(
+        columns={
+            "log2FoldChange": "logfoldchanges",
+            "pvalue": "pvals",
+            "padj": "pvals_adj",
+            "stat": "scores",
+            "baseMean": "base_mean",
+        }
+    )
+    # PyDESeq2 0.5 uses a final grid search for two-coefficient designs only.
+    # A failed multivariable LFC fit must not be reported as a tested gene.
+    if design.shape[1] > 2 and "_LFC_converged" in dds.var:
+        result.loc[dds.var["_LFC_converged"].eq(False), "pvals"] = np.nan
+    if p_adjust_method != "fdr_bh" or result["pvals"].isna().any():
         result["pvals_adj"] = _benjamini_hochberg(result["pvals"], method=p_adjust_method)
-    if "pvals_adj" in result:
-        result["padj"] = result["pvals_adj"]
+    return _count_model_table(result, retained, design, condition1, condition2, "deseq2")
 
-    n1 = int((selected[design_col].astype(str) == condition1).sum())
-    n2 = int((selected[design_col].astype(str) == condition2).sum())
-    result["condition1"] = condition1
-    result["condition2"] = condition2
-    result["contrast"] = f"{condition2}_vs_{condition1}"
-    result["direction"] = f"{condition2} - {condition1}"
-    result["n_samples_condition1"] = n1
-    result["n_samples_condition2"] = n2
-    result["method"] = "deseq2"
 
-    sort_cols = [col for col in ["pvals_adj", "pvals"] if col in result.columns]
-    if sort_cols:
-        result = result.sort_values(sort_cols, na_position="last")
-    return result.reset_index(drop=True)
+def _run_r_de(counts, meta, config, condition1, condition2):
+    fitted, design, retained = _count_model_inputs(
+        counts,
+        meta,
+        config.condition_key,
+        condition1,
+        condition2,
+        config.min_counts,
+        config.block_col,
+        config.design_covariates,
+    )
+    if fitted.empty:
+        return pd.DataFrame()
+    from ._r_runtime import run_r_pseudobulk
+
+    result = run_r_pseudobulk(
+        fitted,
+        design,
+        method=config.method,
+        rscript=config.rscript,
+        p_adjust_method=config.p_adjust_method,
+    )
+    return _count_model_table(result, retained, design, condition1, condition2, config.method)
 
 
 def run_pseudobulk_de(
@@ -1768,10 +1840,10 @@ def run_pseudobulk_de(
     Run sample-level pseudobulk DE for one or more condition contrasts.
 
     This is the preferred path for condition-level DEG when biological sample
-    replicates are available. If a contrast has only one sample in either
-    condition and ``fallback_to_cell_level=True``, it falls back to the legacy
-    cell-level ``compare_conditions``/``compare_groups`` path and marks the
-    result as exploratory.
+    replicates are available. Explicit PyDESeq2, edgeR QLF and limma voom
+    fits use the declared fixed effects and never switch models on failure.
+    Only ``method="auto"`` can opt into exploratory cell-level fallback when
+    biological replication is insufficient.
     """
     if config is None:
         active_config = PseudobulkDEConfig(**kwargs)
@@ -1832,7 +1904,7 @@ def _run_pseudobulk_de(adata, active_config, *, aggregated=None):
     )
     if experimental_unit_col == active_config.condition_key:
         raise ValueError("experimental_unit_col cannot be the condition column")
-    ignored_covariate_methods = {"deseq2", "welch_logcpm", "cell_level_fallback"}
+    ignored_covariate_methods = {"welch_logcpm", "cell_level_fallback"}
     if design_covariates and active_config.method in ignored_covariate_methods:
         raise ValueError(
             f"method='{active_config.method}' does not model design_covariates/block_col. "
@@ -1919,6 +1991,15 @@ def _run_pseudobulk_de(adata, active_config, *, aggregated=None):
         n_units1 = int(contrast_design["experimental_units_per_condition"][condition1])
         n_units2 = int(contrast_design["experimental_units_per_condition"][condition2])
 
+        if (
+            active_config.method in _COUNT_MODEL_METHODS
+            and active_config.block_col
+            and (min(n_units1, n_units2) < 2 or contrast_design["n_repeated_units"] == 1)
+        ):
+            raise ValueError(
+                f"Paired {active_config.method} for '{condition2}_vs_{condition1}' requires "
+                "at least two complete independent pairs after coverage filtering."
+            )
         if min(n_units1, n_units2) < active_config.min_samples_per_condition:
             log.warning(
                 f"Skipping {group_label} {condition2} vs {condition1}: "
@@ -1931,7 +2012,12 @@ def _run_pseudobulk_de(adata, active_config, *, aggregated=None):
             return pd.DataFrame(), design_audit
 
         has_formal_replicates = min(n_units1, n_units2) >= 2
-        if has_formal_replicates and design_covariates:
+        # Count models build and validate the actual fitted matrix together.
+        if (
+            has_formal_replicates
+            and design_covariates
+            and active_config.method not in _COUNT_MODEL_METHODS
+        ):
             _validate_pseudobulk_model_design(
                 meta,
                 condition_key=active_config.condition_key,
@@ -2097,6 +2183,8 @@ def _run_pseudobulk_de(adata, active_config, *, aggregated=None):
                 p_adjust_method=active_config.p_adjust_method,
                 pseudocount=active_config.pseudocount,
             )
+        elif active_config.method in _R_PSEUDOBULK_METHODS and has_formal_replicates:
+            result = _run_r_de(counts, meta, active_config, condition1, condition2)
         elif should_try_deseq2:
             try:
                 result = _run_pydeseq2_de(
@@ -2107,15 +2195,12 @@ def _run_pseudobulk_de(adata, active_config, *, aggregated=None):
                     condition2=condition2,
                     min_counts=active_config.min_counts,
                     p_adjust_method=active_config.p_adjust_method,
+                    block_col=active_config.block_col,
+                    design_covariates=active_config.design_covariates,
                 )
             except Exception as exc:
                 if active_config.method == "deseq2":
-                    log.warning(
-                        f"Skipping {group_label} {condition2} vs {condition1}: "
-                        f"DESeq2 failed ({exc})"
-                    )
-                    design_audit["reason"] = f"DESeq2 failed: {exc}"
-                    return pd.DataFrame(), design_audit
+                    raise
                 log.warning(
                     f"DESeq2 failed for {group_label} {condition2} vs {condition1}; "
                     f"falling back to Welch logCPM ({exc})"
@@ -2206,6 +2291,13 @@ def _run_pseudobulk_de(adata, active_config, *, aggregated=None):
         )
         design_audit["method_used"] = sorted(tagged["method"].astype(str).unique().tolist())
         design_audit["n_tested_genes"] = int(tagged.shape[0])
+        if active_config.method in _COUNT_MODEL_METHODS:
+            # n_tested_genes binds the complete row roster for Q07, including failures.
+            failed = int(tagged["status"].eq("non_estimable").sum())
+            design_audit["n_non_estimable_genes"] = failed
+            design_audit["n_estimable_genes"] = len(tagged) - failed
+            if failed:
+                design_audit["reason"] = f"{failed} retained gene(s) have non-estimable tests."
         return tagged, design_audit
 
     if active_config.n_jobs > 1 and len(tasks) > 1:

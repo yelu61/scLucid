@@ -347,28 +347,18 @@ def plan_method_competition(specification, store_root=None):
 
 
 def _distributions(workflow):
-    names = (
-        {"scikit-learn"}
-        if any(task["adapter"].startswith("program_") for task in workflow["tasks"])
-        else set()
-    )
-    for task in workflow["tasks"]:
-        names.update(ADAPTERS[task["adapter"]].distributions)
-        if (
-            task["adapter"] == "program_discovery"
-            and task["parameters"]["config"]["method"] == "cnmf"
-        ):
-            names.add("cnmf")
-    return names
+    from .workflow import _task_distributions
+
+    return set().union(*(_task_distributions(task) for task in workflow["tasks"]))
 
 
 def _candidate_environments(workflow):
-    from .workflow import _external_environment
+    from .workflow import _external_environment, _task_uses_external_environment
 
     return {
         task["id"]: _external_environment(ADAPTERS[task["adapter"]], task["parameters"])
         for task in workflow["tasks"]
-        if ADAPTERS[task["adapter"]].environment_probe is not None
+        if _task_uses_external_environment(task)
     }
 
 

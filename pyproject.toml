@@ -201,6 +201,7 @@ scLucid = [
     "resources/**/*.csv.gz",
     "resources/**/*.gmt",
     "resources/**/*.md",
+    "analysis/differential_expression/*.R",
     "tools/trajectory/*.R",
 ]
 

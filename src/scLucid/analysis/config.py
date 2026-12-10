@@ -172,6 +172,11 @@ class CompareConditionsConfig(ComparisonConfig):
     n_top_genes: int = Field(default=50, ge=1)
 
 
+_R_PSEUDOBULK_METHODS = frozenset({"edger_qlf", "limma_voom"})
+_COUNT_MODEL_METHODS = _R_PSEUDOBULK_METHODS | {"deseq2"}
+_Q04_METHODS = _COUNT_MODEL_METHODS | {"welch_logcpm", "linear_model_logcpm"}
+
+
 class PseudobulkDEConfig(SclucidBaseConfig):
     """Configuration for sample-level pseudobulk differential expression."""
 
@@ -196,12 +201,17 @@ class PseudobulkDEConfig(SclucidBaseConfig):
     method: Literal[
         "auto",
         "deseq2",
+        "edger_qlf",
+        "limma_voom",
         "welch_logcpm",
         "linear_model_logcpm",
         "statsmodels_glm",
         "statsmodels_gee",
         "cell_level_fallback",
     ] = Field(default="auto")
+    rscript: str = Field(
+        default="Rscript", description="Rscript executable for edger_qlf and limma_voom only."
+    )
     design_covariates: List[str] = Field(
         default_factory=list,
         description=(
@@ -237,7 +247,7 @@ class PseudobulkDEConfig(SclucidBaseConfig):
         default=None,
         description=(
             "Optional sample-level blocking column, typically patient or donor. "
-            "It is included as a categorical covariate in linear_model_logcpm."
+            "It enters the design as a categorical fixed effect for paired models."
         ),
     )
     experimental_unit_col: Optional[str] = Field(
@@ -262,6 +272,13 @@ class PseudobulkDEConfig(SclucidBaseConfig):
     p_adjust_method: Literal["fdr_bh", "bonferroni"] = Field(default="fdr_bh")
     key_added: str = Field(default="pseudobulk_de")
     n_jobs: int = Field(default=1, ge=1)
+
+    @field_validator("block_col")
+    @classmethod
+    def validate_block_col(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not value.strip():
+            raise ValueError("block_col must be a nonempty column name or None")
+        return value
 
     @field_validator("contrasts")
     @classmethod

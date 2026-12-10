@@ -5,12 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .config import PseudobulkDEConfig
+from .config import _Q04_METHODS, PseudobulkDEConfig
 
 
 def _validate_counts_config(config):
-    if config.method not in {"welch_logcpm", "linear_model_logcpm"}:
-        raise ValueError("Preaggregated counts require an explicit logCPM model")
+    if config.method not in _Q04_METHODS:
+        raise ValueError(f"Preaggregated counts require an explicit model: {sorted(_Q04_METHODS)}")
     if config.layer is not None or config.use_raw or config.fallback_to_cell_level:
         raise ValueError(
             "Preaggregated counts require layer=None, use_raw=False and no cell fallback"
@@ -56,8 +56,9 @@ def run_pseudobulk_de_from_counts(
     returned design audit. No cell-level fallback or automatic model selection
     is available. Return ``table`` and ``design`` for the Q04 → Q07 handoff.
 
-    These are approximate logCPM models; input aggregation, population labels
-    and the suitability of the inferential model still require scientific review.
+    Choose Welch or linear-model logCPM, PyDESeq2, edgeR QLF or limma voom.
+    Paired models require a categorical block. Input aggregation, population
+    labels and the suitability of the model still require scientific review.
     """
     supplied = {**(config.model_dump() if config is not None else {}), **kwargs}
     if set(supplied) - PseudobulkDEConfig.model_fields.keys():
@@ -85,6 +86,8 @@ def run_pseudobulk_de_from_counts(
     if set(metadata[active.sample_col]) != set(counts.index):
         raise ValueError("Metadata and counts must contain exactly the same specimens")
     meta = metadata.set_index(active.sample_col, drop=False).loc[counts.index].copy()
+    # Grouping by the sample column must also work when it is the independent unit.
+    meta.index.name = None
     for name in required - {"n_cells"}:
         values = meta[name]
         if values.isna().any() or values.astype(str).str.strip().eq("").any():

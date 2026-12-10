@@ -14,7 +14,7 @@ import anndata as ad
 import pandas as pd
 
 from ..utils._table_io import read_table, write_table
-from .adapters import ADAPTERS, _validate_pseudobulk_config
+from .adapters import ADAPTERS
 from .annotations import apply_annotations, read_annotations, write_annotations
 from .artifact_types import DIRECTORY_KINDS
 from .catalog import CATALOG_VERSION, get_catalog
@@ -199,8 +199,6 @@ def plan_workflow(specification, store_root=None):
                 )
             validate_clone_annotations(task)
             adapter.validate(task["parameters"])
-            if task["adapter"] == "pseudobulk_de":
-                _validate_pseudobulk_config(task["parameters"]["config"])
             task_map[tid] = task
             return True
 
@@ -559,9 +557,26 @@ def _external_environment(adapter, parameters):
     return json.loads(json.dumps(identity, sort_keys=True, allow_nan=False))
 
 
+_PSEUDOBULK_ADAPTERS = {"pseudobulk_de", "pseudobulk_de_from_counts"}
+
+
+def _task_uses_external_environment(task):
+    """Only the two R methods of the shared Q04 adapters need an external probe."""
+    if task["adapter"] in _PSEUDOBULK_ADAPTERS:
+        from ..analysis.config import _R_PSEUDOBULK_METHODS
+
+        return task["parameters"]["config"]["method"] in _R_PSEUDOBULK_METHODS
+    return ADAPTERS[task["adapter"]].environment_probe is not None
+
+
 def _task_distributions(task):
     """Scope optional software to its caller, retaining existing program backends."""
     distributions = set(ADAPTERS[task["adapter"]].distributions)
+    if (
+        task["adapter"] in _PSEUDOBULK_ADAPTERS
+        and task["parameters"]["config"]["method"] == "deseq2"
+    ):
+        distributions.add("pydeseq2")
     if task["adapter"].startswith("program_"):
         distributions.add("scikit-learn")
     if task["adapter"] == "program_discovery" and task["parameters"]["config"]["method"] == "cnmf":
@@ -638,7 +653,7 @@ def run_workflow(specification, store_root, *, return_failed=False):
     def probe_environment(tid, phase, *, initial=False):
         task, state = tasks[tid], record["tasks"][tid]
         adapter = ADAPTERS[task["adapter"]]
-        if adapter.environment_probe is None:
+        if not _task_uses_external_environment(task):
             return
         try:
             identity = _external_environment(adapter, task["parameters"])

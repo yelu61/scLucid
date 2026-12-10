@@ -4,7 +4,7 @@
 
 `run_pseudobulk_de_from_counts` accepts real specimen-by-gene raw sums and sample
 metadata including `n_cells`, condition and biological unit. It uses the same
-logCPM inference engine as cell-input `run_pseudobulk_de`, retains actual coverage
+five explicit Q04 models as cell-input `run_pseudobulk_de`, retains actual coverage
 and returns a table/design pair for Q04→Q07. See the
 [input contract and example](research.md#pseudobulk-differential-expression-to-gene-set-interpretation).
 

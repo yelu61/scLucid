@@ -338,8 +338,16 @@ def _pseudobulk_counts(counts, metadata, *, config):
     return run_pseudobulk_de_from_counts(counts, metadata, config=PseudobulkDEConfig(**validated))
 
 
+def _pseudobulk_environment(parameters):
+    from ..analysis.differential_expression._r_runtime import pseudobulk_backend_environment
+
+    config = parameters["config"]
+    return pseudobulk_backend_environment(config["method"], rscript=config.get("rscript", "Rscript"))
+
+
 def _validate_pseudobulk_config(config, *, aggregated=False):
     from ..analysis import PseudobulkDEConfig
+    from ..analysis.config import _Q04_METHODS
 
     required = {
         "sample_col",
@@ -357,10 +365,8 @@ def _validate_pseudobulk_config(config, *, aggregated=False):
         raise ValueError(f"Pseudobulk config must declare {sorted(required)}")
     if set(config) - PseudobulkDEConfig.model_fields.keys():
         raise ValueError("Unknown pseudobulk config fields")
-    if config["method"] not in {"welch_logcpm", "linear_model_logcpm"}:
-        raise ValueError(
-            "Scheduler currently supports explicit welch_logcpm or linear_model_logcpm"
-        )
+    if config["method"] not in _Q04_METHODS:
+        raise ValueError(f"Scheduler requires an explicit Q04 method: {sorted(_Q04_METHODS)}")
     if config["fallback_to_cell_level"] is not False:
         raise ValueError("Pseudobulk scheduler disables cell-level fallback")
     if aggregated:
@@ -457,7 +463,12 @@ ADAPTERS = {
         {"data": "h5ad"},
         {"table": "table", "design": "json"},
         _pseudobulk,
-        ["Explicit log-CPM model only; raw counts layer and independent-unit design are required."],
+        [
+            "Explicit logCPM, PyDESeq2, edgeR QLF or limma voom model. "
+            "A raw counts layer and independent-unit design are required."
+        ],
+        parameter_validator=lambda params: _validate_pseudobulk_config(params["config"]),
+        environment_probe=_pseudobulk_environment,
     ),
     "pseudobulk_de_from_counts": _adapter(
         ["Q04"],
@@ -466,11 +477,12 @@ ADAPTERS = {
         _pseudobulk_counts,
         [
             "One declared population; raw sample sums and actual n_cells coverage are required. "
-            "Shares the cell-input logCPM inference engine; no cell-level fallback."
+            "Shares the five explicit Q04 models and disables cell-level fallback."
         ],
         parameter_validator=lambda params: _validate_pseudobulk_config(
             params["config"], aggregated=True
         ),
+        environment_probe=_pseudobulk_environment,
     ),
     "covariation": _adapter(
         ["Q11"],

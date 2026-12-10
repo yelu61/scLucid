@@ -59,7 +59,8 @@ _QUESTIONS = [
         "Q04",
         "Which genes differ within a defined population across conditions?",
         ["analysis.run_pseudobulk_de", "analysis.run_pseudobulk_de_from_counts"],
-        "Explicit count source and independent units; a cell contrast is not replicate-level inference.",
+        "Declare raw counts and independent units. Paired models support linear-model logCPM, "
+        "PyDESeq2, edgeR QLF and limma voom. Welch logCPM requires independent groups.",
     ),
     (
         "Q05",
