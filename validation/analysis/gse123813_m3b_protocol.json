@@ -1,0 +1,197 @@
+{
+  "schema_version": "m3b-r04-protocol-v1",
+  "entry": "R04",
+  "stage": "M3b",
+  "status": "PRESPECIFIED_BEFORE_EXPRESSION_ACCESS",
+  "scientific_validation": "NOT_EVALUATED",
+  "freeze": {
+    "required_tag": "m3b-r04-freeze-v1",
+    "prerequisites": [
+      "Record the week 3 C1 empirical FDR gate for all paired backends. A failure blocks M3b.",
+      "Record the C2 go or scope-narrowing decision on GSE236581.",
+      "Tag this card and the preparation code before obtaining or opening independent counts."
+    ],
+    "one_shot": true,
+    "post_hoc_threshold_changes": false,
+    "automatic_winner_selection": false,
+    "report_all_branches_including": ["no_association_detected", "not_estimable", "empty_selection"]
+  },
+  "cohort": {
+    "accession": "GSE123813",
+    "study": "Yost et al., Nature Medicine 2019, BCC, site-matched pre/post anti-PD-1 monotherapy",
+    "audit_date": "2026-12-08",
+    "blinding_status": "METADATA_ONLY_UNTOUCHED",
+    "manifest": {
+      "path": "validation_outputs/work/m0_independent_cohort_audit_20261208/independent_cohort_manifest.json",
+      "sha256": "21a9d6ed436922b520db04aa9dfcd8a270d0d2f1ae873a2575ae5c872e03fa3c"
+    },
+    "metadata_files": {
+      "tcell_metadata": {
+        "path": "validation_outputs/work/m0_independent_cohort_audit_20261208/gse123813/GSE123813_bcc_tcell_metadata.txt.gz",
+        "sha256": "baf6e34744ba110f869cf348aa83525bd20fc6ca3c3b572f2255610cd16c981e",
+        "n_rows": 33106,
+        "columns": ["cell.id", "patient", "treatment", "cluster", "UMAP1", "UMAP2"]
+      },
+      "all_metadata": {
+        "path": "validation_outputs/work/m0_independent_cohort_audit_20261208/gse123813/GSE123813_bcc_all_metadata.txt.gz",
+        "sha256": "8fad3be2c9777f9b56f7dcade4a54d1d71d6157e8a9f86711e6e75b509bd5235",
+        "n_rows": 53030,
+        "role": "FACS sort-gate exclusion audit only"
+      }
+    },
+    "counts": {
+      "filename": "GSE123813_bcc_scRNA_counts.txt.gz",
+      "sha256_at_registration": null,
+      "expected_cell_columns": 53030,
+      "selection": "Require each tcell_metadata cell.id exactly once by identity. Validate every field including excluded cells."
+    },
+    "patient_ids": ["su001", "su002", "su003", "su004", "su005", "su006", "su007", "su008", "su009", "su010", "su012"],
+    "n_complete_pairs": 11,
+    "n_specimens": 22,
+    "specimen_id": "patient|treatment",
+    "experimental_unit": "patient",
+    "estimand": "Paired post minus pre change in captured T cells. Patients are independent units."
+  },
+  "Q03": {
+    "adapters": ["composition_features", "composition_comparison"],
+    "whole_tme": {
+      "included": false,
+      "reason": "Heterogeneous FACS sort-gate proportions confound whole-TME composition. su009, su010 and su012 have only CD45+ CD3+ captures at both times."
+    },
+    "denominator": "All captured T cells in tcell_metadata within each specimen",
+    "population_col": "cluster",
+    "substates": ["Th17", "CD8_mem", "Naive", "Tregs", "CD8_act", "Tfh", "CD8_ex", "CD8_eff", "CD8_ex_act"],
+    "n_complete_pairs": 11,
+    "preserve_zero_cells": true,
+    "transform": "CLR of the complete nine-part count vector, natural log after adding the pseudocount",
+    "pseudocount": 0.5,
+    "method": "paired_t",
+    "pairing_col": "patient",
+    "contrasts": [["pre", "post"]],
+    "multiplicity": "BH across the nine CLR contrasts, separate from Q06",
+    "q_threshold": 0.05
+  },
+  "Q04": {
+    "adapter": "pseudobulk_de_from_counts",
+    "primary_universe": "All 33106 tcell_metadata cells, raw gene sums per specimen",
+    "n_complete_pairs": 11,
+    "backends": ["linear_model_logcpm", "deseq2", "edger_qlf", "limma_voom"],
+    "config": {
+      "sample_col": "specimen",
+      "condition_key": "treatment",
+      "experimental_unit_col": "patient",
+      "block_col": "patient",
+      "contrasts": [["pre", "post"]],
+      "min_cells_per_sample": 20,
+      "min_samples_per_condition": 3,
+      "min_counts": 10,
+      "pseudocount": 0.5,
+      "robust_cov_type": "nonrobust",
+      "p_adjust_method": "fdr_bh",
+      "design_covariates": [],
+      "layer": null,
+      "use_raw": false,
+      "fallback_to_cell_level": false
+    },
+    "competition": "Set method to each listed backend on identical raw counts, complete pairs and total-count >=10 gene filter per branch. Record environment fingerprints and report all methods. BH within each method and contrast.",
+    "q_threshold": 0.05,
+    "coarse_groups": {
+      "CD8": ["CD8_mem", "CD8_act", "CD8_ex", "CD8_eff", "CD8_ex_act"],
+      "Th_Treg": ["Th17", "Tfh", "Tregs"],
+      "Naive": ["Naive"]
+    },
+    "grouping_rule": "Disjoint unions of author substates only. Naive has no assigned CD4/CD8 lineage. Its identical coarse and substate inputs count as one sensitivity contrast."
+  },
+  "Q06": {
+    "adapters": ["sample_summary", "score_comparison"],
+    "origin": "external_fixed",
+    "evaluation_role": "independent_evaluation",
+    "source_spec": {
+      "path": "validation/analysis/gse236581_expression_spec.json",
+      "sha256": "d80ebe8b09b3119f7a608b2af2738952408c2d4664f71919d623c5b44f62bd57"
+    },
+    "definition_version": "scLucid-preview-20261005-v1",
+    "score_key": "cytolytic_2gene_log1p",
+    "genes": ["GZMA", "PRF1"],
+    "scale_factor": 10000,
+    "cell_score": "0.5 * (log1p(10000 * GZMA_raw_UMI / full_gene_library_UMI) + log1p(10000 * PRF1_raw_UMI / full_gene_library_UMI))",
+    "sample_score": "Arithmetic mean of cell scores over all tcell_metadata cells in each specimen before any Q04 gene filtering.",
+    "missing_rule": "Require unique symbols without substitutions. Missing genes or any zero cell library make the affected score not_estimable. Never impute zero.",
+    "method": "paired_t",
+    "pairing_col": "patient",
+    "contrasts": [["pre", "post"]],
+    "primary_min_cells": 20,
+    "sensitivity_min_cells": 50,
+    "min_complete_pairs": 3,
+    "confidence_level": 0.95,
+    "multiplicity": "One fixed all-T contrast. Components are descriptive only."
+  },
+  "Q07": {
+    "adapter": "de_enrichment",
+    "analysis": "Hallmark ORA",
+    "source": "Bind table and design to the same Q04 task, backend, population, coverage and contrast for each call.",
+    "background": "All and only genes in that full Q04 contrast with finite pvals, pvals_adj and logfoldchanges. No pooled, selected-only or genome-wide background.",
+    "collection": {
+      "path": "src/scLucid/resources/human_hallmark_v2025.gmt",
+      "sha256": "f22066af72e215ccb7b89d88e492c07e1eef17534c2ca7b0f9902cfecbbdd8e9",
+      "collection_id": "local-human-hallmark-f22066af72e215cc",
+      "n_terms": 50
+    },
+    "group": "all",
+    "condition1": "pre",
+    "condition2": "post",
+    "q_column": "pvals_adj",
+    "q_threshold": 0.05,
+    "min_abs_effect": 0.5,
+    "effect_scale": "log2 fold change, post minus pre",
+    "directions": ["up", "down"],
+    "min_set_size": 5,
+    "max_set_size": 500,
+    "multiplicity": "Term BH separately within each directional call at 0.05. Preserve empty selections and non-estimable contrasts without relaxing either cutoff."
+  },
+  "paired_coverage_audit": {
+    "source": "Blinded tcell_metadata only. Count a patient if both specimens meet the threshold within the indicated population. These thresholds do not filter the Q03 roster.",
+    "min_cells_per_sample": [20, 50],
+    "expected_complete_pairs": {
+      "all": [11, 11],
+      "coarse/CD8": [11, 9],
+      "coarse/Th_Treg": [11, 8],
+      "coarse/Naive": [10, 3],
+      "substates/Th17": [10, 6],
+      "substates/CD8_mem": [8, 7],
+      "substates/Naive": [10, 3],
+      "substates/Tregs": [8, 6],
+      "substates/CD8_act": [2, 0],
+      "substates/Tfh": [5, 1],
+      "substates/CD8_ex": [1, 1],
+      "substates/CD8_eff": [3, 1],
+      "substates/CD8_ex_act": [0, 0]
+    }
+  },
+  "sensitivity_revisions": [
+    {
+      "id": "coverage50",
+      "tasks": ["Q04", "Q06", "Q07"],
+      "population": "all T",
+      "min_cells_per_sample": [20, 50],
+      "expected_complete_pairs": [11, 11]
+    },
+    {
+      "id": "strata",
+      "tasks": ["Q04", "Q07"],
+      "populations": ["Q04.coarse_groups", "Q03.substates"],
+      "min_cells_per_sample": [20, 50],
+      "rule": "Apply each threshold to both specimens per patient within each stratum. Retain the zero-cell roster in input. Report eligible IDs, exclusions and not_estimable for fewer than three complete pairs."
+    },
+    {
+      "id": "fixed_state_influence",
+      "tasks": ["Q06"],
+      "rule": "Leave one patient out at primary coverage and report GZMA and PRF1 components descriptively."
+    }
+  ],
+  "review": "Archive every source-linked branch, eligibility, direction, effect, uncertainty, adjusted P value and failure reason. Sensitivities assess stability and cannot replace the primary analysis.",
+  "claim_boundary": {
+    "supported_scope": "Paired treatment-period remodeling in captured T cells only. T-substate mixture, capture, sampling and elapsed time remain alternative explanations.",
+    "unanswered": ["Response × Time interaction", "Treatment causality", "Response prediction", "Cell-intrinsic mechanism or killing activity", "Whole-TME abundance"]
+  }
+}
